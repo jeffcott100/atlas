@@ -1,5 +1,5 @@
 (function(){
-const CFG = window.SCORE_CONFIG, ME = 'jeff', KEY = 'passport.v1';
+const CFG = window.SCORE_CONFIG, ME = 'jeff', KEY = 'passport.v2';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const A2FIX = {FRA:'FR',NOR:'NO',KOS:'XK',CYN:'CY',SOL:'SO'};
@@ -18,22 +18,33 @@ const user = id => S.users.find(u=>u.id===id);
 let FEATURES = [], BYCODE = {};
 const codeOf = f => f.properties.ADM0_A3;
 const placesOf = code => PLACES[code] || genericPlaces(code);
-const placeList = code => { const p = placesOf(code); return [].concat(p.C,p.B,p.U,p.N); };
+const placeList = code => { const p = placesOf(code); return [].concat(p.city,p.site,p.nature); };
 const flag = code => { const f = BYCODE[code]; let a2 = A2FIX[code] || (f && f.properties.ISO_A2); if(!a2 || a2.length!==2) return '🏳️'; return String.fromCodePoint(...[...a2.toUpperCase()].map(c=>127397+c.charCodeAt(0))); };
 const cname = code => BYCODE[code] ? BYCODE[code].properties.NAME : code;
 
 // ---------- scoring ----------
+const rw = (list, seen) => { let n=0, d=0; list.forEach((x,i)=>{ d+=1/(i+1); if(seen.has(x)) n+=1/(i+1); }); return d?n/d*100:0; };
 function stats(uid, code){
   const ts = S.trips.filter(t=>t.user===uid && t.country===code);
   if(!ts.length) return null;
-  const list = placeList(code), seen = new Set();
-  ts.forEach(t=>(t.places||[]).forEach(p=>{ if(list.includes(p)) seen.add(p); }));
+  const p = placesOf(code), size = p.size||'medium', iconic = p.iconic||[], all = new Set();
+  ts.forEach(t=>(t.places||[]).forEach(x=>all.add(x)));
+  const cityList = p.city.filter(c=>!iconic.includes(c)).slice(0, CFG.cityCap[size]);
+  const inList = x => p.city.includes(x)||p.site.includes(x)||p.nature.includes(x);
+  const seenCity = p.city.filter(x=>all.has(x)), seenSite = p.site.filter(x=>all.has(x)), seenNat = p.nature.filter(x=>all.has(x));
+  const cityExtras = seenCity.filter(x=>!cityList.includes(x)&&!iconic.includes(x)).length, offList = [...all].filter(x=>!inList(x));
+  const iconicSeen = iconic.filter(x=>all.has(x));
+  const cities = Math.min(100, rw(cityList, all) + iconicSeen.length*CFG.iconicBonus[size] + cityExtras*CFG.extraCredit);
+  // sites + natural wonders, each ranked within its own list
+  let n=0,d=0; [p.site,p.nature].forEach(l=>l.forEach((x,i)=>{ d+=1/(i+1); if(all.has(x)) n+=1/(i+1); }));
+  const sites = Math.min(100, (d?n/d*100:0) + offList.length*CFG.extraCredit);
   const weeks = ts.reduce((a,t)=>a+(+t.weeks||0),0);
-  const pl = seen.size/list.length, tm = 1-Math.exp(-weeks/CFG.timeScaleWeeks), tr = 1-Math.exp(-ts.length/CFG.tripsScale);
-  const w = CFG.weights;
-  return { uid, trips: ts.length, weeks, seen:[...seen], total:list.length,
-    parts:{places:pl*w.places*100, time:tm*w.time*100, trips:tr*w.trips*100},
-    score: (pl*w.places + tm*w.time + tr*w.trips)*100 };
+  const depth = 100*(1-Math.exp(-weeks*7/CFG.depthK[size])), freq = 100*(1-Math.exp(-ts.length/CFG.freqM));
+  const u = user(uid), born = u && u.born===code ? CFG.bornHere : 0, w = CFG.weights;
+  const parts = {cities:cities*w.cities, sites:sites*w.sites, depth:depth*w.depth, freq:freq*w.freq, born};
+  return { uid, trips: ts.length, weeks, seenCity, seenSite, seenNat, offList, iconicSeen, cityCount:cityList.length+iconic.length,
+    siteCount:p.site.length+p.nature.length, seen:[...all], parts,
+    score: Math.min(100, parts.cities+parts.sites+parts.depth+parts.freq+born) };
 }
 function board(code){ return S.users.map(u=>stats(u.id,code)).filter(Boolean).sort((a,b)=>b.score-a.score); }
 function allCountries(){ return [...new Set(S.trips.map(t=>t.country))]; }
@@ -44,8 +55,8 @@ function summary(){
     const b = board(c); if(!b.length) return;
     leads[b[0].uid].push(c);
     const mine = b.find(x=>x.uid===ME);
-    status[c] = b[0].uid===ME ? (b[1] && b[0].score-b[1].score < CFG.contestedMargin ? 'contested' : 'mine')
-              : mine ? 'contested' : 'other';
+    // contested = 2+ travelers have been there; a sole visitor owns it
+    status[c] = b.length>1 ? 'contested' : b[0].uid===ME ? 'mine' : 'other';
     if(status[c]==='contested') contested.push(c);
   });
   return { leads, contested, status };
@@ -132,10 +143,11 @@ function breakdownCard(s, rank, leaderScore){
       <div><b>${esc(u.name)}${s.uid===ME?' (you)':''}</b>${lead?` <span class="crown" style="background:${u.color}">👑 Leads</span>`:`<div class="sub">${pct(leaderScore-s.score)} behind</div>`}</div>
       <div class="score">${pct(s.score)}</div></div>
     <div class="bar"><b style="width:${s.score}%;background:${u.color}"></b></div>
-    <div class="bd"><span>Places ${s.seen.length}/${s.total} (40%)</span><span>${s.parts.places.toFixed(2)}</span>
-      <span>Time ${+s.weeks.toFixed(1)} wk (35%)</span><span>${s.parts.time.toFixed(2)}</span>
-      <span>Trips ${s.trips} (25%)</span><span>${s.parts.trips.toFixed(2)}</span></div>
-    <div class="places">${s.seen.length?esc(s.seen.join(' · ')):'No listed places yet'}</div></div>`;
+    <div class="bd"><span>Cities ${s.seenCity.length}/${s.cityCount} (50%)</span><span>${s.parts.cities.toFixed(2)}</span>
+      <span>Sites + nature ${s.seenSite.length+s.seenNat.length}/${s.siteCount} (30%)</span><span>${s.parts.sites.toFixed(2)}</span>
+      <span>Depth ${Math.round(s.weeks*7)} days (10%)</span><span>${s.parts.depth.toFixed(2)}</span>
+      <span>Frequency ${s.trips} trips (10%)</span><span>${s.parts.freq.toFixed(2)}</span>${s.parts.born?`<span>Born here</span><span>+${s.parts.born.toFixed(2)}</span>`:''}</div>
+    <div class="places">${s.seen.length?[['🏙 City',s.seenCity],['🏛 Site',s.seenSite],['🌲 Natural wonder',s.seenNat],['➕ Extra',s.offList]].filter(x=>x[1].length).map(([l,v])=>`<b>${l}</b> ${esc(v.join(' · '))}`).join('<br>'):'No listed places yet'}</div></div>`;
 }
 function showCountry(code){
   const b = board(code), p = placesOf(code), mine = b.find(x=>x.uid===ME);
@@ -144,10 +156,10 @@ function showCountry(code){
   if(!b.length) html += `<div class="sub">Nobody has claimed this one yet.</div>`;
   else {
     const L = user(b[0].uid);
-    html += `<div class="sub">${b[0].uid===ME?'You lead':esc(L.name)+' leads'} · ${b.length} ${b.length===1?'traveler':'travelers'} ${mine&&b[0].uid!==ME?'· <span style="color:var(--gold)">contested</span>':''}</div><h3>Head to head</h3>`;
+    html += `<div class="sub">${b[0].uid===ME?'You lead':esc(L.name)+' leads'} · ${b.length} ${b.length===1?'traveler':'travelers'} ${b.length>1?'· <span style="color:var(--gold)">contested</span>':''}</div><h3>Head to head</h3>`;
     html += b.map((s,i)=>breakdownCard(s,i,b[0].score)).join('');
   }
-  html += `<h3>What counts here</h3><div class="places">Capital: ${esc(p.C.join(', '))}<br>Big cities: ${esc(p.B.join(', '))}<br>UNESCO: ${esc(p.U.join(', '))}<br>National parks: ${esc(p.N.join(', '))}</div>
+  html += `<h3>What counts here</h3><div class="places">Cities: ${esc(p.city.join(', '))}${p.iconic?'<br>Iconic: '+esc(p.iconic.join(', ')):''}<br>Sites: ${esc(p.site.join(', '))}<br>Natural wonders: ${esc(p.nature.join(', '))}</div>
     <button class="btn" onclick="location.hash='#/add/${code}'">＋ Log a trip to ${esc(cname(code))}</button>`;
   openSheet(html, 'half');
 }
@@ -202,7 +214,7 @@ function manualForm(pre, prefill){
    <button class="btn" id="fSave">Save trip</button><div id="fPreview" class="sub" style="margin-top:10px;text-align:center"></div>`;
   const draw = () => {
     const c = $('#fCountry').value, p = placesOf(c);
-    $('#fPlaces').innerHTML = [['C','Capital'],['B','City'],['U','UNESCO'],['N','Park']].flatMap(([k,l])=>p[k].map(n=>`<button class="chip" data-p="${esc(n)}" title="${l}">${k==='U'?'🏛 ':k==='N'?'🌲 ':k==='C'?'★ ':''}${esc(n)}</button>`)).join('');
+    $('#fPlaces').innerHTML = [['city','City'],['site','Site'],['nature','Natural wonder']].flatMap(([k,l])=>p[k].map(n=>`<button class="chip" data-p="${esc(n)}" title="${l}">${k==='site'?'🏛 ':k==='nature'?'🌲 ':'🏙 '}${esc(n)}</button>`)).join('');
     $('#fPlaces').querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>ch.classList.toggle('on'));
     if(!PLACES[c]) $('#fPlaces').insertAdjacentHTML('beforeend','<div class="sub" style="width:100%">Placeholder list for this country (real lists coming).</div>');
   };

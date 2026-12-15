@@ -1,51 +1,57 @@
-// ===== Score weights: edit freely =====
+// ===== Passport index: edit freely, all tuning lives here =====
+// composite = sites*w.sites + cities*w.cities + depth*w.depth + freq*w.freq (+ bornHere), capped at 100
 window.SCORE_CONFIG = {
-  weights: { places: 0.40, time: 0.35, trips: 0.25 },
-  // diminishing returns: score = 1 - exp(-x / halfScale)
-  timeScaleWeeks: 26,   // ~26 weeks => 63% of time score; living there (1yr+) => ~87%+
-  tripsScale: 4,        // 4 trips => 63% of trip score
-  contestedMargin: 0,   // reserved: lead margin (pts) still shown as contested; 0 = only when you trail
+  weights: { cities: 0.50, sites: 0.30, depth: 0.10, freq: 0.10 },
+  // City list counted per country size (top N, 1/rank weighted); iconic cities always count + flat bonus pts
+  cityCap:     { micro:5, small:5, medium:5, large:10, massive:10 },
+  iconicBonus: { micro:15, small:12, medium:8, large:5, massive:3 },
+  extraCredit: 3,        // pts per off-list city/site (within its category score, capped at 100)
+  // Depth = 100*(1-e^(-days/k)); bigger countries need more days
+  depthK:      { micro:5, small:10, medium:20, large:40, massive:80 },
+  freqM: 3,              // Frequency = 100*(1-e^(-trips/m))
+  bornHere: 10,          // flat boost if born in the country (pending Jeff)
 };
 
-// Place lists per country (U = UNESCO site, N = national park, C = capital, B = big city)
-// Countries not listed get a generic list (capital + 9 placeholder places).
+// Places per country, ranked best-first within each category: city / site / nature (natural wonder).
+// size: micro|small|medium|large|massive. iconic: small cities pinned with a bonus.
 window.PLACES = {
-  FRA:{C:['Paris'],B:['Lyon','Marseille','Nice','Bordeaux'],U:['Mont-Saint-Michel','Versailles','Loire Valley','Carcassonne'],N:['Écrins','Calanques','Vanoise']},
-  ITA:{C:['Rome'],B:['Milan','Naples','Florence','Venice'],U:['Pompeii','Amalfi Coast','Cinque Terre','Dolomites','Pisa Square'],N:['Gran Paradiso','Stelvio']},
-  ESP:{C:['Madrid'],B:['Barcelona','Seville','Valencia','Bilbao'],U:['Alhambra','Sagrada Família','Santiago de Compostela','Toledo'],N:['Teide','Picos de Europa','Doñana']},
-  PRT:{C:['Lisbon'],B:['Porto','Faro','Braga'],U:['Sintra','Douro Valley','Évora','Belém Tower'],N:['Peneda-Gerês']},
-  GBR:{C:['London'],B:['Edinburgh','Manchester','Glasgow','Liverpool'],U:['Stonehenge','Bath','Giant’s Causeway','Lake District'],N:['Snowdonia','Peak District','Cairngorms']},
-  DEU:{C:['Berlin'],B:['Munich','Hamburg','Cologne','Frankfurt'],U:['Cologne Cathedral','Neuschwanstein Region','Wadden Sea','Museum Island'],N:['Black Forest','Bavarian Forest','Saxon Switzerland']},
-  NLD:{C:['Amsterdam'],B:['Rotterdam','Utrecht','The Hague'],U:['Kinderdijk','Canal Ring','Wadden Sea NL'],N:['Hoge Veluwe']},
-  CHE:{C:['Bern'],B:['Zurich','Geneva','Basel','Lausanne'],U:['Jungfrau-Aletsch','Lavaux','Old Bern'],N:['Swiss National Park']},
-  GRC:{C:['Athens'],B:['Thessaloniki','Heraklion'],U:['Acropolis','Delphi','Meteora','Olympia','Rhodes Old Town'],N:['Mount Olympus','Samaria Gorge']},
-  NOR:{C:['Oslo'],B:['Bergen','Trondheim','Tromsø'],U:['Geirangerfjord','Bryggen','Røros'],N:['Jotunheimen','Lofoten Region']},
-  ISL:{C:['Reykjavík'],B:['Akureyri'],U:['Þingvellir','Vatnajökull','Surtsey'],N:['Snæfellsjökull','Skaftafell']},
-  USA:{C:['Washington DC'],B:['New York','Los Angeles','Chicago','San Francisco','Miami'],U:['Statue of Liberty','Grand Canyon','Yellowstone','Independence Hall'],N:['Yosemite','Zion','Glacier','Acadia']},
-  CAN:{C:['Ottawa'],B:['Toronto','Montreal','Vancouver','Calgary'],U:['Old Québec','Rideau Canal','Canadian Rockies'],N:['Banff','Jasper','Pacific Rim']},
-  MEX:{C:['Mexico City'],B:['Guadalajara','Monterrey','Cancún','Oaxaca'],U:['Chichén Itzá','Teotihuacan','Palenque','Guanajuato'],N:['Cañón del Sumidero','Tulum NP']},
-  BRA:{C:['Brasília'],B:['Rio de Janeiro','São Paulo','Salvador','Manaus'],U:['Iguaçu','Ouro Preto','Pantanal'],N:['Chapada Diamantina','Lençóis Maranhenses','Tijuca']},
-  ARG:{C:['Buenos Aires'],B:['Córdoba','Mendoza','Rosario'],U:['Los Glaciares','Iguazú','Quebrada de Humahuaca'],N:['Nahuel Huapi','Tierra del Fuego']},
-  PER:{C:['Lima'],B:['Cusco','Arequipa'],U:['Machu Picchu','Nazca Lines','Chan Chan'],N:['Huascarán','Manu']},
-  JPN:{C:['Tokyo'],B:['Osaka','Kyoto','Sapporo','Fukuoka'],U:['Kyoto Temples','Mount Fuji','Hiroshima Peace Memorial','Nara','Himeji Castle'],N:['Nikko','Fuji-Hakone-Izu']},
-  THA:{C:['Bangkok'],B:['Chiang Mai','Phuket','Pattaya'],U:['Ayutthaya','Sukhothai'],N:['Khao Sok','Doi Inthanon','Khao Yai']},
-  VNM:{C:['Hanoi'],B:['Ho Chi Minh City','Da Nang','Huế'],U:['Hạ Long Bay','Hội An','Phong Nha'],N:['Cát Tiên','Ba Bể']},
-  IDN:{C:['Jakarta'],B:['Denpasar','Yogyakarta','Surabaya'],U:['Borobudur','Komodo','Prambanan'],N:['Mount Bromo','Lorentz']},
-  AUS:{C:['Canberra'],B:['Sydney','Melbourne','Brisbane','Perth'],U:['Sydney Opera House','Great Barrier Reef','Uluru','Blue Mountains'],N:['Kakadu','Daintree']},
-  NZL:{C:['Wellington'],B:['Auckland','Christchurch','Queenstown'],U:['Te Wahipounamu','Tongariro'],N:['Fiordland','Abel Tasman','Aoraki']},
-  MAR:{C:['Rabat'],B:['Marrakesh','Casablanca','Fes','Tangier'],U:['Fes Medina','Aït Benhaddou','Essaouira'],N:['Toubkal']},
-  ZAF:{C:['Pretoria'],B:['Cape Town','Johannesburg','Durban'],U:['Robben Island','Cape Floral Region','iSimangaliso'],N:['Kruger','Table Mountain']},
-  EGY:{C:['Cairo'],B:['Alexandria','Luxor','Aswan'],U:['Giza Pyramids','Abu Simbel','Valley of the Kings'],N:['Ras Mohammed']},
-  IND:{C:['New Delhi'],B:['Mumbai','Bangalore','Jaipur','Kolkata'],U:['Taj Mahal','Hampi','Red Fort','Khajuraho'],N:['Ranthambore','Jim Corbett']},
-  TUR:{C:['Ankara'],B:['Istanbul','Izmir','Antalya'],U:['Hagia Sophia','Cappadocia','Ephesus','Pamukkale'],N:['Olympos']},
-  HRV:{C:['Zagreb'],B:['Split','Dubrovnik'],U:['Dubrovnik Old Town','Diocletian’s Palace','Plitvice'],N:['Krka','Paklenica']},
-  CZE:{C:['Prague'],B:['Brno','Ostrava'],U:['Prague Center','Český Krumlov','Kutná Hora'],N:['Bohemian Switzerland']},
-  AUT:{C:['Vienna'],B:['Salzburg','Innsbruck','Graz'],U:['Schönbrunn','Hallstatt','Wachau'],N:['Hohe Tauern']},
-  IRL:{C:['Dublin'],B:['Cork','Galway'],U:['Skellig Michael','Brú na Bóinne'],N:['Killarney','Connemara']},
-  CHN:{C:['Beijing'],B:['Shanghai','Xi’an','Chengdu','Guangzhou'],U:['Great Wall','Forbidden City','Terracotta Army'],N:['Zhangjiajie','Jiuzhaigou']},
-  KOR:{C:['Seoul'],B:['Busan','Incheon','Daegu'],U:['Gyeongju','Changdeokgung','Jeju Volcanic Island'],N:['Seoraksan','Bukhansan']},
+  FRA:{"size":"large","city":["Paris","Lyon","Marseille","Nice","Bordeaux"],"site":["Mont-Saint-Michel","Versailles","Loire Valley","Carcassonne"],"nature":["Écrins","Calanques","Vanoise"],"iconic":["Carcassonne"]},
+  ITA:{"size":"large","city":["Rome","Milan","Naples","Florence","Venice"],"site":["Pompeii","Amalfi Coast","Cinque Terre","Dolomites","Pisa Square"],"nature":["Gran Paradiso","Stelvio"],"iconic":["Venice"]},
+  ESP:{"size":"large","city":["Madrid","Barcelona","Seville","Valencia","Bilbao"],"site":["Alhambra","Sagrada Família","Santiago de Compostela","Toledo"],"nature":["Teide","Picos de Europa","Doñana"]},
+  PRT:{"size":"small","city":["Lisbon","Porto","Faro","Braga"],"site":["Sintra","Douro Valley","Évora","Belém Tower"],"nature":["Peneda-Gerês"]},
+  GBR:{"size":"medium","city":["London","Edinburgh","Manchester","Glasgow","Liverpool"],"site":["Stonehenge","Bath","Giant’s Causeway","Lake District"],"nature":["Snowdonia","Peak District","Cairngorms"]},
+  DEU:{"size":"large","city":["Berlin","Munich","Hamburg","Cologne","Frankfurt"],"site":["Cologne Cathedral","Neuschwanstein Region","Wadden Sea","Museum Island"],"nature":["Black Forest","Bavarian Forest","Saxon Switzerland"]},
+  NLD:{"size":"small","city":["Amsterdam","Rotterdam","Utrecht","The Hague"],"site":["Kinderdijk","Canal Ring","Wadden Sea NL"],"nature":["Hoge Veluwe"]},
+  CHE:{"size":"small","city":["Zurich","Bern","Geneva","Basel","Lausanne"],"site":["Jungfrau-Aletsch","Lavaux","Old Bern"],"nature":["Swiss National Park"]},
+  GRC:{"size":"medium","city":["Athens","Thessaloniki","Heraklion"],"site":["Acropolis","Delphi","Meteora","Olympia","Rhodes Old Town"],"nature":["Mount Olympus","Samaria Gorge"]},
+  NOR:{"size":"medium","city":["Oslo","Bergen","Trondheim","Tromsø"],"site":["Geirangerfjord","Bryggen","Røros"],"nature":["Jotunheimen","Lofoten Region"]},
+  ISL:{"size":"small","city":["Reykjavík","Akureyri"],"site":["Þingvellir","Vatnajökull","Surtsey"],"nature":["Snæfellsjökull","Skaftafell"]},
+  USA:{"size":"massive","city":["New York","Washington DC","Los Angeles","Chicago","San Francisco","Miami"],"site":["Statue of Liberty","Grand Canyon","Yellowstone","Independence Hall"],"nature":["Yosemite","Zion","Glacier","Acadia"]},
+  CAN:{"size":"massive","city":["Toronto","Ottawa","Montreal","Vancouver","Calgary"],"site":["Old Québec","Rideau Canal","Canadian Rockies"],"nature":["Banff","Jasper","Pacific Rim"]},
+  MEX:{"size":"large","city":["Mexico City","Cancún","Oaxaca","Guadalajara","Monterrey"],"site":["Chichén Itzá","Teotihuacan","Palenque","Guanajuato"],"nature":["Cañón del Sumidero","Tulum NP"],"iconic":["Oaxaca"]},
+  BRA:{"size":"massive","city":["Rio de Janeiro","Brasília","São Paulo","Salvador","Manaus"],"site":["Iguaçu","Ouro Preto","Pantanal"],"nature":["Chapada Diamantina","Lençóis Maranhenses","Tijuca"]},
+  ARG:{"size":"large","city":["Buenos Aires","Córdoba","Mendoza","Rosario"],"site":["Los Glaciares","Iguazú","Quebrada de Humahuaca"],"nature":["Nahuel Huapi","Tierra del Fuego"]},
+  PER:{"size":"large","city":["Lima","Cusco","Arequipa"],"site":["Machu Picchu","Nazca Lines","Chan Chan"],"nature":["Huascarán","Manu"]},
+  JPN:{"size":"large","city":["Tokyo","Kyoto","Osaka","Sapporo","Fukuoka"],"site":["Kyoto Temples","Mount Fuji","Hiroshima Peace Memorial","Nara","Himeji Castle"],"nature":["Nikko","Fuji-Hakone-Izu"]},
+  THA:{"size":"large","city":["Bangkok","Chiang Mai","Phuket","Pattaya"],"site":["Ayutthaya","Sukhothai"],"nature":["Khao Sok","Doi Inthanon","Khao Yai"]},
+  VNM:{"size":"medium","city":["Ho Chi Minh City","Hanoi","Da Nang","Huế"],"site":["Hạ Long Bay","Hội An","Phong Nha"],"nature":["Cát Tiên","Ba Bể"]},
+  IDN:{"size":"large","city":["Jakarta","Denpasar","Yogyakarta","Surabaya"],"site":["Borobudur","Komodo","Prambanan"],"nature":["Mount Bromo","Lorentz"]},
+  AUS:{"size":"massive","city":["Sydney","Canberra","Melbourne","Brisbane","Perth"],"site":["Sydney Opera House","Great Barrier Reef","Uluru","Blue Mountains"],"nature":["Kakadu","Daintree"]},
+  NZL:{"size":"medium","city":["Auckland","Wellington","Christchurch","Queenstown"],"site":["Te Wahipounamu","Tongariro"],"nature":["Fiordland","Abel Tasman","Aoraki"]},
+  MAR:{"size":"medium","city":["Marrakesh","Rabat","Casablanca","Fes","Tangier"],"site":["Fes Medina","Aït Benhaddou","Essaouira"],"nature":["Toubkal"],"iconic":["Fes"]},
+  ZAF:{"size":"large","city":["Cape Town","Pretoria","Johannesburg","Durban"],"site":["Robben Island","Cape Floral Region","iSimangaliso"],"nature":["Kruger","Table Mountain"]},
+  EGY:{"size":"large","city":["Cairo","Alexandria","Luxor","Aswan"],"site":["Giza Pyramids","Abu Simbel","Valley of the Kings"],"nature":["Ras Mohammed"]},
+  IND:{"size":"massive","city":["Mumbai","New Delhi","Bangalore","Jaipur","Kolkata"],"site":["Taj Mahal","Hampi","Red Fort","Khajuraho"],"nature":["Ranthambore","Jim Corbett"]},
+  TUR:{"size":"large","city":["Istanbul","Ankara","Izmir","Antalya"],"site":["Hagia Sophia","Cappadocia","Ephesus","Pamukkale"],"nature":["Olympos"]},
+  HRV:{"size":"small","city":["Zagreb","Split","Dubrovnik"],"site":["Dubrovnik Old Town","Diocletian’s Palace","Plitvice"],"nature":["Krka","Paklenica"]},
+  CZE:{"size":"small","city":["Prague","Brno","Ostrava"],"site":["Prague Center","Český Krumlov","Kutná Hora"],"nature":["Bohemian Switzerland"]},
+  AUT:{"size":"small","city":["Vienna","Salzburg","Innsbruck","Graz"],"site":["Schönbrunn","Hallstatt","Wachau"],"nature":["Hohe Tauern"]},
+  IRL:{"size":"small","city":["Dublin","Cork","Galway"],"site":["Skellig Michael","Brú na Bóinne"],"nature":["Killarney","Connemara"]},
+  CHN:{"size":"massive","city":["Beijing","Shanghai","Xi’an","Chengdu","Guangzhou"],"site":["Great Wall","Forbidden City","Terracotta Army"],"nature":["Zhangjiajie","Jiuzhaigou"]},
+  KOR:{"size":"medium","city":["Seoul","Busan","Incheon","Daegu"],"site":["Gyeongju","Changdeokgung","Jeju Volcanic Island"],"nature":["Seoraksan","Bukhansan"]},
+  MNE:{"size":"small","city":["Kotor","Budva","Podgorica","Herceg Novi","Cetinje"],"site":["Kotor Old Town","Ostrog Monastery","Sveti Stefan","Perast"],"nature":["Bay of Kotor","Durmitor","Lake Skadar"],"iconic":["Kotor"]},
 };
-window.genericPlaces = function(code){ return {C:['Capital'],B:['Big city 1','Big city 2','Big city 3'],U:['UNESCO site 1','UNESCO site 2','UNESCO site 3'],N:['National park 1','National park 2']}; };
+window.genericPlaces = function(code){ return {size:'medium',city:['Capital','Big city 1','Big city 2','Big city 3'],site:['UNESCO site 1','UNESCO site 2','UNESCO site 3'],nature:['National park 1','National park 2']}; };
 
 window.SEED_USERS = [
   {id:'jeff', name:'Jeff', color:'#e0554f'},
@@ -73,6 +79,9 @@ window.SEED_TRIPS = [
  ['jeff','PER','2012-06-01',2,['Lima','Cusco','Machu Picchu']],
  ['jeff','THA','2013-01-05',3,['Bangkok','Chiang Mai','Ayutthaya','Doi Inthanon','Phuket']],
  ['jeff','ESP','2016-05-16',1,['Barcelona','Sagrada Família']],
+ ['jeff','BRA','2014-06-12',2,['Rio de Janeiro','São Paulo','Tijuca','Iguaçu']],
+ ['jeff','BRA','2019-02-28',1,['Salvador']],
+ ['jeff','MNE','2022-06-01',2,['Kotor','Budva','Podgorica','Kotor Old Town','Ostrog Monastery','Bay of Kotor']],
  ['jeff','CRI','2018-03-01',1,['Capital','National park 1','National park 2']],
  ['marianne','FRA','1995-01-01',780,['Paris','Lyon','Bordeaux','Mont-Saint-Michel','Loire Valley','Versailles','Écrins']],
  ['marianne','ITA','2017-07-01',1,['Rome','Amalfi Coast','Naples','Pompeii']],
@@ -91,8 +100,12 @@ window.SEED_TRIPS = [
  ['joan','ITA','2023-09-01',1,['Naples','Pompeii']],
  ['joan','ARG','2016-02-01',3,['Buenos Aires','Mendoza','Los Glaciares','Iguazú']],
  ['joan','BRA','2016-02-22',2,['Rio de Janeiro','Iguaçu','Tijuca']],
- ['joan','MEX','2017-12-01',2,['Mexico City','Oaxaca','Guadalajara','Palenque']],
- ['joan','JPN','2024-04-01',1,['Tokyo','Mount Fuji']],
+ ['joan','MEX','2017-12-01',2,['Mexico City','Oaxaca','Guadalajara','Palenque','Teotihuacan']],
+ ['joan','MEX','2020-11-01',2,['Cancún','Chichén Itzá','Monterrey']],
+ ['joan','FRA','2019-09-01',1,['Paris']],
+ ['joan','MAR','2023-03-01',1,['Marrakesh']],
+ ['joan','JPN','2024-04-01',2,['Tokyo','Mount Fuji','Kyoto','Kyoto Temples','Osaka','Hiroshima Peace Memorial']],
+ ['joan','JPN','2025-10-01',1,['Sapporo','Fukuoka','Nikko']],
  ['joan','USA','2012-07-01',3,['New York','Chicago','Los Angeles']],
  ['joan','PER','2016-03-15',1,['Lima','Cusco','Machu Picchu','Nazca Lines']],
  ['lydia','AUS','2005-01-01',260,['Sydney','Melbourne','Canberra','Sydney Opera House','Great Barrier Reef','Uluru','Blue Mountains','Brisbane','Daintree']],
