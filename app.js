@@ -31,7 +31,7 @@ const geoOf = (code, name) => (window.PLACE_GEO||{})[code+'|'+name];
 function flagColors(code){ if(FLAG_COLORS[code]) return FLAG_COLORS[code]; let h=0; for(const ch of code) h=(h*31+ch.charCodeAt(0))%360; return [`hsl(${h},60%,48%)`,'#ffffff',`hsl(${(h+150)%360},55%,50%)`]; }
 // Pip: Passport's traveling mascot. Outfit = flag colors, prop = country emoji.
 function mascot(code, cls=''){
-  const [a,b,c] = flagColors(code), prop = COUNTRY_PROP[code] || '📍', id = 'm'+code+Math.random().toString(36).slice(2,6), ol = '#3a3340';
+  const [a,b,c] = flagColors(code), prop = COUNTRY_PROP[code] || '🌍', id = 'm'+code+Math.random().toString(36).slice(2,6), ol = '#3a3340';
   return `<svg class="${cls}" viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">
    <ellipse cx="58" cy="134" rx="32" ry="5" fill="rgba(60,45,20,.12)"/>
    <rect x="40" y="116" width="11" height="16" rx="5" fill="${ol}"/><rect x="63" y="116" width="11" height="16" rx="5" fill="${ol}"/>
@@ -43,9 +43,6 @@ function mascot(code, cls=''){
    <circle cx="45" cy="68" r="5.5" fill="${ol}"/><circle cx="71" cy="68" r="5.5" fill="${ol}"/><circle cx="47" cy="66" r="1.8" fill="#fff"/><circle cx="73" cy="66" r="1.8" fill="#fff"/>
    <ellipse cx="36" cy="78" rx="6" ry="3.6" fill="#ff9e9e" opacity=".6"/><ellipse cx="80" cy="78" rx="6" ry="3.6" fill="#ff9e9e" opacity=".6"/>
    <path d="M51 78 Q58 85 65 78" stroke="${ol}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-   <path d="M30 40 Q32 14 58 14 Q84 14 86 40 Z" fill="${a}" stroke="${ol}" stroke-width="2.6" stroke-linejoin="round"/>
-   <rect x="31" y="31" width="54" height="7" fill="${c}" stroke="${ol}" stroke-width="2"/>
-   <ellipse cx="58" cy="41" rx="42" ry="6.5" fill="${a}" stroke="${ol}" stroke-width="2.6"/>
    <path d="M96 92 Q106 86 104 76" stroke="${ol}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
    <circle cx="104" cy="74" r="5" fill="#fff4e4" stroke="${ol}" stroke-width="2.2"/>
    <text x="104" y="66" font-size="24" text-anchor="middle">${prop}</text>
@@ -167,6 +164,8 @@ function route(){
   if(h[0]==='passport') return showPassport();
   if(h[0]==='leaderboard') return showLeaderboard();
   if(h[0]==='add') return showAdd(h[1]);
+  if(h[0]==='compare') return showCompare(h[1]);
+  if(h[0]==='share') return showShare();
   if(h[0]==='profile') return showProfile(h[1]||ME);
   closeSheet();
 }
@@ -210,7 +209,7 @@ const mapFilter = { off:new Set(), visited:false };
 function drawCountryMap(code, b){
   if(!window.L) return;
   MAP = L.map('cmap', {zoomControl:false, attributionControl:true, scrollWheelZoom:false});
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {subdomains:'abcd', maxZoom:18, attribution:'© OpenStreetMap © CARTO'}).addTo(MAP);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:18, className:'lighttiles', attribution:'© OpenStreetMap contributors'}).addTo(MAP);
   const L0 = b[0] && user(b[0].uid), fc = L0 ? L0.color : '#bbbbbb';
   const outline = BYCODE[code] ? L.geoJSON(BYCODE[code], {style:{color:fc, weight:2, fillColor:mix(fc,.5), fillOpacity:.28}}).addTo(MAP) : null;
   const p = placesOf(code), names = [...new Set([].concat(p.city,p.site,p.nature))];
@@ -250,7 +249,8 @@ function showPassport(){
   let html = `<h2>My passport</h2><div class="sub">Every flag you've earned. Tap one to open the country.</div>
    <div class="pstats"><div><b>${mine.length}</b><small>Countries</small></div><div><b>${conts.size}</b><small>Continents</small></div><div><b>${mine.filter(x=>x.lead).length}</b><small>Leading</small></div></div>
    <div class="seg">${[['year','By year'],['continent','Continent'],['az','A to Z']].map(([k,l])=>`<button data-m="${k}" class="${pMode===k?'on':''}">${l}</button>`).join('')}</div>`;
-  html += keys.map(k=>`<div class="pgroup"><h3>${esc(k)} <em>${groups[k].length} ${groups[k].length===1?'country':'countries'}</em></h3><div class="fgrid">${groups[k].sort((a,b)=>pMode==='year'?a.first.localeCompare(b.first):cname(a.c).localeCompare(cname(b.c))).map(x=>`<div class="fcard" onclick="location.hash='#/country/${x.c}'" style="${x.lead?'border-color:'+mix(user(ME).color,.4):''}">${x.lead?'<span class="cr">👑</span>':''}${flagUrl(x.c)?`<img src="${flagUrl(x.c)}" alt="" loading="lazy">`:'<div style="font-size:40px">🏳️</div>'}<b>${esc(cname(x.c))}</b><small>${pMode==='year'?pct(x.s.score):x.year+' · '+x.s.trips+(x.s.trips===1?' trip':' trips')}</small></div>`).join('')}</div></div>`).join('');
+  if(pMode==='year'){ keys=['all']; groups={all:mine.sort((x,y)=>y.first.localeCompare(x.first))}; }
+  html += keys.map(k=>`<div class="pgroup">${k==='all'?'':`<h3>${esc(k)} <em>${groups[k].length} ${groups[k].length===1?'country':'countries'}</em></h3>`}<div class="fgrid">${groups[k].sort((a,b)=>pMode==='year'?b.first.localeCompare(a.first):cname(a.c).localeCompare(cname(b.c))).map(x=>`<div class="fcard" onclick="location.hash='#/country/${x.c}'" style="${x.lead?'border-color:'+mix(user(ME).color,.4):''}">${x.lead?'<span class="cr">👑</span>':''}${flagUrl(x.c)?`<img src="${flagUrl(x.c)}" alt="" loading="lazy">`:'<div style="font-size:40px">🏳️</div>'}<b>${esc(cname(x.c))}</b><small>${pMode==='year'?x.year+' · '+pct(x.s.score):x.year+' · '+x.s.trips+(x.s.trips===1?' trip':' trips')}</small></div>`).join('')}</div></div>`).join('');
   openSheet(html,'full');
   body.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ pMode=b.dataset.m; showPassport(); });
 }
@@ -274,7 +274,7 @@ function showCelebrate(code){
 function showLeaderboard(){
   const rows = S.users.map(u=>({u, n:SUM.leads[u.id].length, visited:allCountries().filter(c=>stats(u.id,c)).length})).sort((a,b)=>b.n-a.n||b.visited-a.visited);
   let html = `<h2>Leaderboard</h2><div class="sub">Ranked by countries led. Highest score in a country leads it.</div><h3>Friends league</h3><div class="lb">`;
-  html += rows.map((r,i)=>`<div class="card" style="cursor:pointer" onclick="location.hash='#/profile/${r.u.id}'"><div class="row"><div class="rank">${i+1}</div><div class="av" style="background:${r.u.color}">${esc(r.u.name[0])}</div><div><b>${esc(r.u.name)}${r.u.id===ME?' (you)':''}</b><div class="sub">${r.visited} visited · ${SUM.leads[r.u.id].slice(0,8).map(c=>flagImg(c,18)).join(' ')}</div></div><div class="score">${r.n}</div></div></div>`).join('');
+  html += rows.map((r,i)=>`<div class="card" style="cursor:pointer" onclick="location.hash='#/profile/${r.u.id}'"><div class="row"><div class="rank">${i+1}</div><div class="av" style="background:${r.u.color}">${esc(r.u.name[0])}</div><div><b>${esc(r.u.name)}${r.u.id===ME?' (you)':''}</b><div class="sub">${r.visited} visited · ${SUM.leads[r.u.id].slice(0,8).map(c=>flagImg(c,18)).join(' ')}</div></div><div class="score">${r.n}</div></div>${r.u.id!==ME?`<button class="chip vs" onclick="event.stopPropagation();location.hash='#/compare/${r.u.id}'">⚔️ Compare with ${esc(r.u.name)}</button>`:`<button class="chip vs" onclick="event.stopPropagation();location.hash='#/share'">📤 Share my map</button>`}</div>`).join('');
   html += `</div><h3>Closest races</h3><div class="clist">`;
   const races = allCountries().map(c=>({c,b:board(c)})).filter(x=>x.b.length>1).sort((a,b)=>(a.b[0].score-a.b[1].score)-(b.b[0].score-b.b[1].score)).slice(0,6);
   html += races.map(({c,b})=>`<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(user(b[0].uid).name)} ${pct(b[0].score)} vs ${esc(user(b[1].uid).name)} ${pct(b[1].score)}</div></div><div class="score" style="font-size:14px;color:var(--gold)">+${(b[0].score-b[1].score).toFixed(2)}</div></div></div>`).join('');
@@ -283,7 +283,7 @@ function showLeaderboard(){
 function showProfile(uid){
   const u = user(uid) || user(ME), cs = allCountries().filter(c=>stats(u.id,c)).map(c=>({c,s:stats(u.id,c),b:board(c)})).sort((a,b)=>b.s.score-a.s.score);
   const weeks = cs.reduce((a,x)=>a+x.s.weeks,0);
-  let html = `<div class="row"><div class="av" style="background:${u.color};width:52px;height:52px;font-size:22px">${esc(u.name[0])}</div><div><h2 style="margin:0">${esc(u.name)}</h2><div class="sub">${u.id===ME?'Your passport':'Friend'}</div></div></div>
+  let html = `<div class="row"><div class="av" style="background:${u.color};width:52px;height:52px;font-size:22px">${esc(u.name[0])}</div><div><h2 style="margin:0">${esc(u.name)}</h2><div class="sub">${u.id===ME?'Your passport':'Friend'}</div></div></div>${u.id!==ME?`<button class="btn" onclick="location.hash='#/compare/${u.id}'">⚔️ Compare 1v1</button>`:`<button class="btn ghost" onclick="location.hash='#/share'">📤 Share my map</button>`}
    <div class="stat"><div><b>${SUM.leads[u.id].length}</b><small>Led</small></div><div><b>${cs.length}</b><small>Visited</small></div><div><b>${Math.round(weeks)}</b><small>Weeks away</small></div></div>`;
   if(u.id===ME) html += `<label>Your color</label><input type="color" id="myColor" value="${u.color}" style="height:44px;padding:4px">`;
   html += `<h3>Countries</h3><div class="clist">` + cs.map(({c,s,b})=>{ const lead=b[0].uid===u.id; return `<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${s.trips} trips · ${+s.weeks.toFixed(1)} wk · ${lead?'<span style="color:'+u.color+'">leading</span>':'#'+(b.findIndex(x=>x.uid===u.id)+1)+' of '+b.length}</div></div><div class="score" style="font-size:16px">${pct(s.score)}</div></div></div>`; }).join('') + `</div>`;
@@ -296,6 +296,79 @@ function showProfile(uid){
   const mc = $('#myColor'); if(mc) mc.oninput = e => { user(ME).color = e.target.value; document.documentElement.style.setProperty('--jeff', e.target.value); save(); refresh(); };
   body.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ S.trips = S.trips.filter(t=>t.id!==b.dataset.del); save(); refresh(); showProfile(ME); toast('Trip deleted'); });
   const rb = $('#resetBtn'); if(rb) rb.onclick = () => { if(confirm('Reset all trips to the demo data?')){ S = seed(); save(); refresh(); showProfile(ME); toast('Demo data restored'); } };
+}
+
+// ---------- 1v1 compare ----------
+const CONT_ORDER = ['Europe','Asia','North America','South America','Africa','Oceania'];
+function vsData(oid){
+  const visitedBy = id => new Set(allCountries().filter(c=>stats(id,c)));
+  const mv = visitedBy(ME), tv = visitedBy(oid), cat = {};
+  new Set([...mv,...tv]).forEach(c=>{
+    const lead = board(c)[0].uid, m = mv.has(c), t = tv.has(c);
+    cat[c] = m&&t ? (lead===ME?'you':lead===oid?'them':'other') : m ? (lead===ME?'onlyyou':'other') : (lead===oid?'onlythem':'other');
+  });
+  const ml = SUM.leads[ME], tl = SUM.leads[oid], common = [...mv].filter(c=>tv.has(c));
+  return {mv, tv, cat, ml, tl, common};
+}
+function showCompare(oid){
+  const o = user(oid); if(!o || oid===ME){ location.hash='#/leaderboard'; return; }
+  const me = user(ME), d = vsData(oid);
+  const col = {you:me.color, them:o.color, onlyyou:mix(me.color,.55), onlythem:mix(o.color,.55), other:'#cfc6b8'};
+  const lab = {you:'You lead', them:esc(o.name)+' leads', onlyyou:'Only you', onlythem:'Only '+esc(o.name), other:'Both, someone else leads'};
+  const tile = (v,l,c) => `<div><b style="${c?'color:'+c:''}">${v}</b><small>${l}</small></div>`;
+  let html = `<div class="vshead"><div class="av" style="background:${me.color}">${esc(me.name[0])}</div><span>vs</span><div class="av" style="background:${o.color}">${esc(o.name[0])}</div><h2 style="margin:0 0 0 6px">You vs ${esc(o.name)}</h2></div>
+   <div class="sub">Each country is colored by who leads it on score.</div>
+   <div id="vsmap"></div>
+   <div class="mlegend" id="vslegend">${Object.keys(col).map(k=>`<span><i style="background:${col[k]}"></i>${lab[k]}</span>`).join('')}</div>
+   <div class="stat vsstat">${tile(d.tv.size, esc(o.name)+"'s total")}${tile(d.ml.length,'You lead',me.color)}${tile(d.tl.length,esc(o.name)+' leads',o.color)}${tile(d.common.length,'In common')}</div>
+   <h3>Continent race</h3><div class="race">`;
+  const conts = CONT_ORDER.concat([...new Set([...d.ml,...d.tl].map(continentOf))].filter(c=>!CONT_ORDER.includes(c)));
+  html += conts.map(ct=>{
+    const a = d.ml.filter(c=>continentOf(c)===ct).length, b = d.tl.filter(c=>continentOf(c)===ct).length, tot = Math.max(a+b,1);
+    const verdict = a>b ? `<em style="color:${me.color}">You lead</em>` : b>a ? `<em style="color:${o.color}">${esc(o.name)} leads</em>` : `<em>Tied</em>`;
+    return `<div class="rrow"><div class="rtop"><b>${esc(ct)}</b>${verdict}</div><div class="rbar"><i style="width:${a/tot*100}%;background:${me.color}"></i><i style="width:${b/tot*100}%;background:${o.color}"></i></div><div class="rnum"><span>${a}</span><span>${b}</span></div></div>`;
+  }).join('') + `</div><button class="btn" onclick="location.hash='#/share'">📤 Share my map</button>`;
+  openSheet(html,'full');
+  if(!window.L) return;
+  MAP = L.map('vsmap', {zoomControl:false, attributionControl:false, scrollWheelZoom:false, worldCopyJump:false, minZoom:0}).setView([25,10], 0.6);
+  L.geoJSON({type:'FeatureCollection', features:FEATURES}, {style:f=>{ const k = d.cat[codeOf(f)]; return {color:'#fff', weight:.6, fillColor:k?col[k]:'#ece6da', fillOpacity:1}; },
+    onEachFeature:(f,l)=>{ const k=d.cat[codeOf(f)]; if(k) l.bindPopup(`<b>${esc(cname(codeOf(f)))}</b><br>${lab[k]}`); }}).addTo(MAP);
+  MAP.fitBounds([[-56,-170],[78,180]]);
+}
+
+// ---------- share card ----------
+function drawShareCard(){
+  const W=1080, H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
+  const me=user(ME), visited=allCountries().filter(c=>stats(ME,c)), led=new Set(SUM.leads[ME]), vis=new Set(visited), conts=new Set(visited.map(continentOf));
+  x.fillStyle='#fbf6ee'; x.fillRect(0,0,W,H);
+  x.fillStyle='#fff'; x.beginPath(); x.roundRect(48,48,W-96,H-96,48); x.fill();
+  x.fillStyle='#3a3340'; x.font='600 64px Fredoka, sans-serif'; x.fillText('Pass', 100, 160); const pw=x.measureText('Pass').width; x.fillStyle=me.color; x.fillText('port', 100+pw, 160);
+  x.fillStyle='#8a8090'; x.font='700 32px Nunito, sans-serif'; x.fillText(me.name+"'s world", 100, 210);
+  const mx=100, my=260, mw=W-200, mh=mw/2.1;
+  x.fillStyle='#eef5f7'; x.beginPath(); x.roundRect(mx-20,my-20,mw+40,mh+40,28); x.fill();
+  const P=([lng,lat])=>[mx+(lng+180)/360*mw, my+(84-lat)/(84+58)*mh];
+  FEATURES.forEach(f=>{ const g=f.geometry, polys = g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[]; const c=codeOf(f);
+    x.fillStyle = led.has(c)?me.color : vis.has(c)?mix(me.color,.6) : '#e4ddd0'; x.strokeStyle='#fff'; x.lineWidth=1;
+    polys.forEach(p=>{ x.beginPath(); p.forEach(r=>r.forEach((pt,i)=>{ const [a,b]=P(pt); i?x.lineTo(a,b):x.moveTo(a,b); })); x.fill('evenodd'); x.stroke(); }); });
+  const sy = my+mh+70, bw=(W-200-40)/3;
+  [[led.size,'Countries led',me.color],[visited.length,'Countries visited','#3a3340'],[conts.size,'Continents','#3a3340']].forEach(([v,l,c],i)=>{
+    const bx=100+i*(bw+20); x.fillStyle='#fbf6ee'; x.beginPath(); x.roundRect(bx,sy,bw,200,28); x.fill();
+    x.textAlign='center'; x.fillStyle=c; x.font='600 96px Fredoka, sans-serif'; x.fillText(v, bx+bw/2, sy+115); x.fillStyle='#8a8090'; x.font='800 26px Nunito, sans-serif'; x.fillText(l.toUpperCase(), bx+bw/2, sy+165); x.textAlign='left'; });
+  const ly=sy+270; [[me.color,'Led'],[mix(me.color,.6),'Visited']].forEach(([c,l],i)=>{ x.fillStyle=c; x.beginPath(); x.arc(118+i*200,ly,16,0,7); x.fill(); x.fillStyle='#3a3340'; x.font='700 30px Nunito, sans-serif'; x.fillText(l,145+i*200,ly+10); });
+  x.fillStyle='#8a8090'; x.font='700 28px Nunito, sans-serif'; x.textAlign='right'; x.fillText('claim the world with friends', W-100, ly+10);
+  return cv;
+}
+async function showShare(){
+  openSheet(`<h2>Share your map</h2><div class="sub">A card of the countries you lead and have visited.</div><div class="sharewrap"><img id="shareImg" alt="Share card"></div><button class="btn" id="shareBtn">📤 Share</button><button class="btn ghost" id="dlBtn">⬇️ Download PNG</button>`,'full');
+  try{ await document.fonts.ready; }catch(e){}
+  const cv = drawShareCard(); $('#shareImg').src = cv.toDataURL('image/png');
+  const blob = await new Promise(r=>cv.toBlob(r,'image/png')), file = new File([blob],'passport-map.png',{type:'image/png'});
+  const dl = () => { const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='passport-map.png'; a.click(); };
+  $('#dlBtn').onclick = dl;
+  $('#shareBtn').onclick = async () => {
+    if(navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file], title:'My Passport map', text:`I lead ${SUM.leads[ME].length} countries on Passport`}); }catch(e){} }
+    else { dl(); toast('Sharing not supported here, downloaded instead'); }
+  };
 }
 
 // ---------- add trip ----------
