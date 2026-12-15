@@ -7,7 +7,8 @@
 <title>Passport</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <div id="globe"></div>
@@ -15,38 +16,39 @@
 
 <header id="top">
   <div class="tl"><button id="menuBtn" class="burger" aria-label="Menu">☰</button></div>
-  <div class="brand"><div class="word">Passport</div>
-    <svg width="70" height="11" viewBox="0 0 90 14"><path d="M2,10 Q30,-4 88,4" fill="none" stroke="#3b9dff" stroke-width="1.5"/></svg></div>
+  <div class="brand"><div class="word">Pass<b>port</b></div><div class="tagline">claim the world with friends</div></div>
   <div class="counters">
-    <div class="lbl">Countries won</div><div id="wonCount" class="big">0</div>
-    <div class="lbl" style="margin-top:6px">Contested</div><div id="contCount" class="mid">0</div>
-    <div id="flags" class="flags"></div>
+    <div class="pill"><b id="wonCount">0</b><small>Led</small></div>
+    <div class="pill gold"><b id="contCount">0</b><small>Contested</small></div>
   </div>
 </header>
 
 <div id="legend"></div>
-<div id="hint">Drag to rotate · scroll to zoom · tap a country for the head-to-head</div>
+<div id="hint">Drag to spin · tap a country to open it</div>
 
 <nav id="nav">
   <a href="#/" data-r="home"><span>🌍</span>Globe</a>
-  <a href="#/leaderboard" data-r="leaderboard"><span>🏆</span>Leaderboard</a>
+  <a href="#/passport" data-r="passport"><span>🎌</span>Passport</a>
   <a href="#/add" data-r="add"><span class="plus">＋</span>Add trip</a>
-  <a href="#/profile" data-r="profile"><span>👤</span>Profile</a>
+  <a href="#/leaderboard" data-r="leaderboard"><span>🏆</span>Ranks</a>
+  <a href="#/profile" data-r="profile"><span>🙂</span>Me</a>
 </nav>
 
 <section id="sheet" class="sheet hidden"><div class="grab"></div><button class="close" id="sheetClose" aria-label="Close">✕</button><div id="sheetBody"></div></section>
 
 <div id="menuBg" class="hidden"></div>
 <aside id="menu" class="hidden">
-  <div class="mhead"><div class="word sm">Passport</div><span id="menuClose" class="x">✕</span></div>
+  <div class="mhead"><div class="word sm">Pass<b>port</b></div><span id="menuClose" class="x">✕</span></div>
   <div class="tabs"><button data-t="games" class="on">Games</button><button data-t="explore">Explore</button></div>
   <div id="menuBody"></div>
 </aside>
 <div id="toast" class="hidden"></div>
+<div id="celebrate" class="hidden"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/globe.gl@2/dist/globe.gl.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exifr@7/dist/full.umd.js"></script>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="data.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
