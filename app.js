@@ -27,6 +27,13 @@ const iso2 = code => { const f = BYCODE[code]; const a2 = A2FIX[code] || (f && f
 const flagImg = (code, w=28) => { const a = iso2(code); return a ? `<img class="fimg" src="https://flagcdn.com/w160/${a}.png" alt="" style="width:${w}px;height:${Math.round(w*2/3)}px">` : `<span style="font-size:${w*.7}px">🏳️</span>`; };
 const flagUrl = code => { const a = iso2(code); return a ? `https://flagcdn.com/w320/${a}.png` : ''; };
 const mix = (hex, t) => { const n = parseInt(hex.slice(1),16), r=n>>16, g=(n>>8)&255, b=n&255, m = x => Math.round(x+(255-x)*t); return '#'+[m(r),m(g),m(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); };
+const SYM = {
+  'City':'<path d="M3 21V10l5-3v14M8 21V5l7-2v18M15 21V9l6 2v10M2 21h20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  'UNESCO':'<path d="M3 9l9-5 9 5H3zM5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 20h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
+  'National park':'<path d="M12 2l5 7h-3l4 6h-4l3 4H7l3-4H6l4-6H7z" fill="currentColor"/><path d="M12 19v3" stroke="currentColor" stroke-width="2"/>',
+  'Natural wonder':'<path d="M2 20l7-12 4 6 3-4 6 10z" fill="currentColor"/><path d="M7.5 10.5L9 8l1.6 2.4" fill="none" stroke="#fff" stroke-width="1.3"/>',
+  'Other':'<circle cx="12" cy="10" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 22s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z" fill="none" stroke="currentColor" stroke-width="2"/>' };
+const symSvg = (t,sz) => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}">${SYM[t]||SYM.Other}</svg>`;
 const TYPES = { 'City':{c:'#4f6bd8',i:'🏙️'}, 'UNESCO':{c:'#e08a1e',i:'🏛️'}, 'National park':{c:'#2f9a5f',i:'🌲'}, 'Natural wonder':{c:'#1fa3b8',i:'⛰️'}, 'Other':{c:'#9a5cc6',i:'📍'} };
 const BANNERS = new Set('FR IT ES PT GB DE NL CH GR NO IS US CA MX BR AR PE JP TH VN ID AU NZ MA ZA EG IN TR HR CZ AT IE CN KR ME'.split(' '));
 const bannerUrl = code => { const a = iso2(code); return a && BANNERS.has(a.toUpperCase()) ? `assets/countries/${a.toUpperCase()}.webp` : ''; };
@@ -80,7 +87,7 @@ function summary(){
   });
   return { leads, contested, status };
 }
-const pct = x => x.toFixed(2)+'%';
+const pct = x => x.toFixed(1)+'%';
 
 // ---------- globe ----------
 let G, SUM;
@@ -168,10 +175,10 @@ function breakdownCard(s, rank, leaderScore){
       <div><b>${esc(u.name)}${s.uid===ME?' (you)':''}</b>${lead?` <span class="crown" style="background:${u.color}">👑 Leads</span>`:`<div class="sub">${pct(leaderScore-s.score)} behind</div>`}</div>
       <div class="score">${pct(s.score)}</div></div>
     <div class="bar"><b style="width:${s.score}%;background:${u.color}"></b></div>
-    <div class="bd"><span>Cities ${s.seenCity.length}/${s.cityCount} (50%)</span><span>${s.parts.cities.toFixed(2)}</span>
-      <span>Sites + nature ${s.seenSite.length+s.seenNat.length}/${s.siteCount} (30%)</span><span>${s.parts.sites.toFixed(2)}</span>
-      <span>Depth ${Math.round(s.weeks*7)} days (10%)</span><span>${s.parts.depth.toFixed(2)}</span>
-      <span>Frequency ${s.trips} trips (10%)</span><span>${s.parts.freq.toFixed(2)}</span>${s.parts.born?`<span>Born here</span><span>+${s.parts.born.toFixed(2)}</span>`:''}</div>
+    <div class="bd"><span>Cities ${s.seenCity.length}/${s.cityCount} (50%)</span><span>${s.parts.cities.toFixed(1)}</span>
+      <span>Sites + nature ${s.seenSite.length+s.seenNat.length}/${s.siteCount} (30%)</span><span>${s.parts.sites.toFixed(1)}</span>
+      <span>Depth ${Math.round(s.weeks*7)} days (10%)</span><span>${s.parts.depth.toFixed(1)}</span>
+      <span>Frequency ${s.trips} trips (10%)</span><span>${s.parts.freq.toFixed(1)}</span>${s.parts.born?`<span>Born here</span><span>+${s.parts.born.toFixed(1)}</span>`:''}</div>
     <div class="places">${s.seen.length?Object.keys(TYPES).map(t=>[TYPES[t].i+' '+t, s.seen.filter(x=>typeOf(s.code,x)===t)]).filter(x=>x[1].length).map(([l,v])=>`<b>${l}</b> ${esc(v.join(' · '))}`).join('<br>'):'No listed places yet'}</div></div>`;
 }
 function showCountry(code){
@@ -184,9 +191,9 @@ function showCountry(code){
     ${L?`<span class="lead"><i style="background:${L.color}"></i>${b[0].uid===ME?'You lead':esc(L.name)+' leads'} · ${pct(b[0].score)}</span>`:`<span class="lead"><i style="background:#ddd"></i>Unclaimed</span>`}
     ${b.length>1?`<span class="lead cont">⚔️ Contested · ${b.length} travelers</span>`:''}</div></div>`;
   html += `<div class="tiles">${tile('⭐', mine?mine.score.toFixed(1)+'%':'–','Your score')}${tile('📅', mine?Math.round(mine.weeks*7):0,'Days')}${tile('✈️', myTrips.length,'Trips')}${tile('📍', mine?mine.seen.length:0,'Places')}</div>`;
-  html += `<h3>On the map</h3><div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}"><span class="tb" style="background:${v.c}"></span>${t}</button>`).join('')}<button class="fchip" data-t="visited"><span class="tb hol"></span>Visited only</button></div>
+  html += `<h3>On the map</h3><div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}"><span class="tsym" style="color:${v.c}">${symSvg(t,13)}</span>${t}</button>`).join('')}<button class="fchip" data-t="visited"><span class="tb hol"></span>Visited only</button></div>
    <div id="cmap"></div>
-   <div class="mlegend"><span><i class="full"></i>You visited</span><span><i class="hol"></i>Not yet</span><span>Tap a dot for its name</span></div>`;
+   <div class="mlegend"><span><i class="sv">${symSvg("City",9)}</i>You visited</span><span><i class="sn">${symSvg("City",9)}</i>Not yet</span><span>Tap a symbol for its name</span></div>`;
   if(b.length){ html += `<h3>Head to head</h3>` + b.map((s,i)=>breakdownCard(s,i,b[0].score)).join(''); }
   else html += `<h3>Head to head</h3><div class="card sub">Nobody has claimed this one yet. Be the first.</div>`;
   html += `<h3>What counts here</h3><div class="places">${Object.keys(TYPES).map(t=>{ const l=[].concat(p.city,p.site,p.nature).filter(x=>typeOf(code,x)===t); return l.length?`<b>${TYPES[t].i} ${t}:</b> ${esc(l.join(', '))}`:''; }).filter(Boolean).join('<br>')}${p.iconic?'<br><b>⭐ Iconic:</b> '+esc(p.iconic.join(', ')):''}</div>
@@ -200,7 +207,8 @@ function drawCountryMap(code, b){
   MAP = L.map('cmap', {zoomControl:false, attributionControl:true, scrollWheelZoom:false});
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:18, attribution:'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'}).addTo(MAP);
   const L0 = b[0] && user(b[0].uid), fc = L0 ? L0.color : '#bbbbbb';
-  const outline = BYCODE[code] ? L.geoJSON(BYCODE[code], {style:{color:fc, weight:1.5, fillColor:fc, fillOpacity:.18}}).addTo(MAP) : null;
+  const contested = b.length>1;
+  const outline = BYCODE[code] ? L.geoJSON(BYCODE[code], {interactive:false, style:{color:contested?'#fff':fc, weight:contested?2:1.2, opacity:contested?.85:.7, dashArray:contested?'6 5':null, fillColor:fc, fillOpacity:L0?.26:0}}).addTo(MAP) : null;
   const p = placesOf(code), names = [...new Set([].concat(p.city,p.site,p.nature))];
   const layer = L.layerGroup().addTo(MAP), pts = [];
   const draw = () => {
@@ -209,8 +217,7 @@ function drawCountryMap(code, b){
       const g = geoOf(code,n); if(!g) return;
       const t = typeOf(code,n), T = TYPES[t], me = b.some(s=>s.uid===ME && s.seen.includes(n));
       if(mapFilter.off.has(t) || (mapFilter.visited && !me)) return;
-      L.circleMarker(g, {radius:7.5, weight:0, fillColor:'#fff', fillOpacity:.95, interactive:false}).addTo(layer);
-      L.circleMarker(g, {radius:5, weight:2, color:T.c, fillColor:me?T.c:'#fff', fillOpacity:1, opacity:1})
+      L.marker(g, {icon:L.divIcon({className:'', iconSize:[24,24], iconAnchor:[12,12], popupAnchor:[0,-10], html:`<div class="pmk ${me?'v':''}" style="--c:${T.c}">${symSvg(t,14)}</div>`})})
         .bindPopup(`<b>${esc(n)}</b><br><span style="color:${T.c};font-weight:800">${t}</span> · ${me?'You visited':'Not yet'}`)
         .addTo(layer);
     });
@@ -265,7 +272,7 @@ function showLeaderboard(){
   html += rows.map((r,i)=>`<div class="card" style="cursor:pointer" onclick="location.hash='#/profile/${r.u.id}'"><div class="row"><div class="rank">${i+1}</div><div class="av" style="background:${r.u.color}">${esc(r.u.name[0])}</div><div><b>${esc(r.u.name)}${r.u.id===ME?' (you)':''}</b><div class="sub">${r.visited} visited · ${SUM.leads[r.u.id].slice(0,8).map(c=>flagImg(c,18)).join(' ')}</div></div><div class="score">${r.n}</div></div>${r.u.id!==ME?`<button class="chip vs" onclick="event.stopPropagation();location.hash='#/compare/${r.u.id}'">⚔️ Compare with ${esc(r.u.name)}</button>`:`<button class="chip vs" onclick="event.stopPropagation();location.hash='#/share'">📤 Share my map</button>`}</div>`).join('');
   html += `</div><h3>Closest races</h3><div class="clist">`;
   const races = allCountries().map(c=>({c,b:board(c)})).filter(x=>x.b.length>1).sort((a,b)=>(a.b[0].score-a.b[1].score)-(b.b[0].score-b.b[1].score)).slice(0,6);
-  html += races.map(({c,b})=>`<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(user(b[0].uid).name)} ${pct(b[0].score)} vs ${esc(user(b[1].uid).name)} ${pct(b[1].score)}</div></div><div class="score" style="font-size:14px;color:var(--gold)">+${(b[0].score-b[1].score).toFixed(2)}</div></div></div>`).join('');
+  html += races.map(({c,b})=>`<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(user(b[0].uid).name)} ${pct(b[0].score)} vs ${esc(user(b[1].uid).name)} ${pct(b[1].score)}</div></div><div class="score" style="font-size:14px;color:var(--gold)">+${(b[0].score-b[1].score).toFixed(1)}</div></div></div>`).join('');
   openSheet(html+'</div>', 'full');
 }
 function showProfile(uid){

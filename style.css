@@ -170,3 +170,9 @@ input,select{width:100%;background:#fff;border:2px solid var(--line);color:var(-
 .mlegend i.full{background:var(--ink)}
 .mlegend i{width:10px;height:10px}
 #celebrate .banner.big{width:min(300px,80vw);aspect-ratio:3/2;border-radius:22px;border:5px solid #fff;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:pop .7s cubic-bezier(.3,1.6,.5,1) both;position:relative;z-index:2;margin:6px auto}
+
+.pmk{width:24px;height:24px;border-radius:50%;background:#fff;color:var(--c);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.55);border:2px solid var(--c);box-sizing:border-box}
+.pmk.v{background:var(--c);color:#fff;border-color:#fff}
+.tsym{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#fff;border:1.5px solid currentColor;box-sizing:border-box}
+.mlegend i.sv,.mlegend i.sn{width:16px;height:16px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.mlegend i.sv{background:var(--ink);color:#fff}.mlegend i.sn{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
