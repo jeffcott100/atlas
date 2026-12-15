@@ -198,7 +198,7 @@ const mapFilter = { off:new Set(), visited:false };
 function drawCountryMap(code, b){
   if(!window.L) return;
   MAP = L.map('cmap', {zoomControl:false, attributionControl:true, scrollWheelZoom:false});
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:18, className:'lighttiles', attribution:'© OpenStreetMap contributors'}).addTo(MAP);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {maxZoom:18, attribution:'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'}).addTo(MAP);
   const L0 = b[0] && user(b[0].uid), fc = L0 ? L0.color : '#bbbbbb';
   const outline = BYCODE[code] ? L.geoJSON(BYCODE[code], {style:{color:fc, weight:1.5, fillColor:fc, fillOpacity:.18}}).addTo(MAP) : null;
   const p = placesOf(code), names = [...new Set([].concat(p.city,p.site,p.nature))];
@@ -209,6 +209,7 @@ function drawCountryMap(code, b){
       const g = geoOf(code,n); if(!g) return;
       const t = typeOf(code,n), T = TYPES[t], me = b.some(s=>s.uid===ME && s.seen.includes(n));
       if(mapFilter.off.has(t) || (mapFilter.visited && !me)) return;
+      L.circleMarker(g, {radius:7.5, weight:0, fillColor:'#fff', fillOpacity:.95, interactive:false}).addTo(layer);
       L.circleMarker(g, {radius:5, weight:2, color:T.c, fillColor:me?T.c:'#fff', fillOpacity:1, opacity:1})
         .bindPopup(`<b>${esc(n)}</b><br><span style="color:${T.c};font-weight:800">${t}</span> · ${me?'You visited':'Not yet'}`)
         .addTo(layer);
