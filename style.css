@@ -1,4 +1,4 @@
-:root{--jeff:#e0554f;--gold:#f0b43c;--goldsoft:#fbe2a6;--ink:#2d2a32;--soft:#8a8494;--bg:#fbf7f0;--card:#ffffff;--line:#ece5d8;--ocean:#dcecf3;--nav:66px;--r:18px}
+:root{--jeff:#f08a7e;--gold:#f0b43c;--goldsoft:#fbe2a6;--ink:#2d2a32;--soft:#8a8494;--bg:#fbf7f0;--card:#ffffff;--line:#ece5d8;--ocean:#dcecf3;--nav:66px;--r:18px}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:var(--bg);color:var(--ink);font-family:'Nunito',sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -19,7 +19,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pill{background:#fff;border-radius:14px;padding:5px 8px;text-align:center;box-shadow:0 3px 10px rgba(80,60,30,.1);min-width:48px}
 .pill b{display:block;font-family:'Fredoka';font-size:20px;font-weight:600;line-height:1.1}
 .pill small{font-size:9.5px;font-weight:800;color:var(--soft);text-transform:uppercase;letter-spacing:.6px}
-.pill.gold b{color:#c98a12}
+.pill.gold b{color:#5a5f7a}
 #legend{position:fixed;left:12px;right:12px;bottom:calc(var(--nav) + 10px);z-index:5;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 #legend div{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;background:#ffffffd9;padding:4px 9px;border-radius:999px;box-shadow:0 2px 6px rgba(80,60,30,.08)}
 #legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
@@ -73,8 +73,6 @@ input,select{width:100%;background:#fff;border:2px solid var(--line);color:var(-
 .fimg{border-radius:5px;box-shadow:0 0 0 1px rgba(0,0,0,.08);object-fit:cover;flex:none;display:inline-block;vertical-align:middle}
 /* country page */
 .chero{position:relative;border-radius:24px;padding:16px 14px 14px;margin:-2px 0 12px;overflow:hidden;display:flex;align-items:flex-end;gap:10px;min-height:150px}
-.chero .bgflag{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.16;filter:blur(1px) saturate(1.2)}
-.chero .mascot{width:112px;height:130px;flex:none;position:relative}
 .chero .info{position:relative;flex:1;min-width:0;padding-bottom:4px}
 .chero h2{padding:0;font-size:26px;line-height:1.1;margin:6px 0 4px}
 .chero .lead{display:inline-flex;align-items:center;gap:6px;background:#fff;border-radius:999px;padding:3px 10px 3px 4px;font-size:12px;font-weight:800;box-shadow:0 2px 6px rgba(80,60,30,.08)}
@@ -123,7 +121,6 @@ input,select{width:100%;background:#fff;border:2px solid var(--line);color:var(-
 #celebrate .kick{font-weight:800;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--soft)}
 #celebrate .num{font-family:'Fredoka';font-size:20px;font-weight:600;margin-top:4px}
 #celebrate h1{font-family:'Fredoka';font-size:38px;font-weight:700;line-height:1.05;margin:4px 0 10px}
-#celebrate .bigm{width:190px;height:220px;animation:pop .7s cubic-bezier(.3,1.6,.5,1) both}
 #celebrate .bigflag{width:120px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.15);margin-top:-6px;animation:pop .7s .15s cubic-bezier(.3,1.6,.5,1) both}
 #celebrate .msg{font-size:14px;color:var(--soft);max-width:300px;margin:10px auto 0;font-weight:700}
 #celebrate .btn{max-width:320px}
@@ -158,3 +155,18 @@ input,select{width:100%;background:#fff;border:2px solid var(--line);color:var(-
 .rbar{display:flex;height:10px;border-radius:6px;background:#efe8db;overflow:hidden;margin:7px 0 3px}.rbar i{display:block;height:100%}
 .rnum{display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;color:var(--soft)}
 .sharewrap img{width:100%;border-radius:18px;box-shadow:0 4px 16px rgba(80,60,30,.12);margin-top:12px}
+/* v8: postcard banners, dot map */
+.chero{display:block;padding:0;min-height:0;background:#fff;box-shadow:0 3px 14px rgba(60,80,110,.10)}
+.banner{position:relative;width:100%;aspect-ratio:3/2;max-height:220px;overflow:hidden;background:#e8f1f8}
+.banner img{width:100%;height:100%;object-fit:cover;display:block}
+.banner.grad{display:flex;align-items:center;justify-content:center}
+.banner .gflag{width:38%;max-width:150px;height:auto;object-fit:contain;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+.chero .info{padding:10px 14px 14px}
+.chero .info .fimg{margin-top:-30px;border:3px solid #fff;border-radius:6px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.chero .lead.cont{margin-left:6px;color:#7a5a2a}
+.fchip{padding:3px 9px 3px 6px;font-size:11px;gap:4px;border-width:1.5px}
+.fchip .tb{width:10px;height:10px;font-size:0}
+.fchip .tb.hol,.mlegend i.hol{background:#fff;border:2px solid var(--ink);box-sizing:border-box}
+.mlegend i.full{background:var(--ink)}
+.mlegend i{width:10px;height:10px}
+#celebrate .banner.big{width:min(300px,80vw);aspect-ratio:3/2;border-radius:22px;border:5px solid #fff;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:pop .7s cubic-bezier(.3,1.6,.5,1) both;position:relative;z-index:2;margin:6px auto}

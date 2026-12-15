@@ -10,6 +10,8 @@ function seed(){
 }
 let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){}
 if(!S || !S.users) S = seed();
+// palette v2: migrate saved friend colors to the pastel set
+{ const P = {jeff:'#f08a7e', marianne:'#b79be0', joan:'#8796ec', lydia:'#6cc79a', van:'#f2b766'}; if(S.pal!==2){ S.users.forEach(u=>{ if(P[u.id]) u.color=P[u.id]; }); S.pal=2; localStorage.setItem(KEY, JSON.stringify(S)); } }
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 save();
 const user = id => S.users.find(u=>u.id===id);
@@ -25,29 +27,18 @@ const iso2 = code => { const f = BYCODE[code]; const a2 = A2FIX[code] || (f && f
 const flagImg = (code, w=28) => { const a = iso2(code); return a ? `<img class="fimg" src="https://flagcdn.com/w160/${a}.png" alt="" style="width:${w}px;height:${Math.round(w*2/3)}px">` : `<span style="font-size:${w*.7}px">🏳️</span>`; };
 const flagUrl = code => { const a = iso2(code); return a ? `https://flagcdn.com/w320/${a}.png` : ''; };
 const mix = (hex, t) => { const n = parseInt(hex.slice(1),16), r=n>>16, g=(n>>8)&255, b=n&255, m = x => Math.round(x+(255-x)*t); return '#'+[m(r),m(g),m(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); };
-const TYPES = { 'City':{c:'#6d8cf2',i:'🏙️'}, 'UNESCO':{c:'#ee9b2c',i:'🏛️'}, 'National park':{c:'#3eae74',i:'🌲'}, 'Natural wonder':{c:'#2aa7c6',i:'⛰️'}, 'Other':{c:'#b07cd8',i:'📍'} };
+const TYPES = { 'City':{c:'#4f6bd8',i:'🏙️'}, 'UNESCO':{c:'#e08a1e',i:'🏛️'}, 'National park':{c:'#2f9a5f',i:'🌲'}, 'Natural wonder':{c:'#1fa3b8',i:'⛰️'}, 'Other':{c:'#9a5cc6',i:'📍'} };
+const BANNERS = new Set('FR IT ES PT GB DE NL CH GR NO IS US CA MX BR AR PE JP TH VN ID AU NZ MA ZA EG IN TR HR CZ AT IE CN KR ME'.split(' '));
+const bannerUrl = code => { const a = iso2(code); return a && BANNERS.has(a.toUpperCase()) ? `assets/countries/${a.toUpperCase()}.webp` : ''; };
 function typeOf(code, name){ const p = placesOf(code); if(p.city.includes(name)) return 'City'; if(PLACE_TYPE[name]) return PLACE_TYPE[name]; if(p.site.includes(name)) return 'UNESCO'; if(p.nature.includes(name)) return 'National park'; return 'Other'; }
 const geoOf = (code, name) => (window.PLACE_GEO||{})[code+'|'+name];
 function flagColors(code){ if(FLAG_COLORS[code]) return FLAG_COLORS[code]; let h=0; for(const ch of code) h=(h*31+ch.charCodeAt(0))%360; return [`hsl(${h},60%,48%)`,'#ffffff',`hsl(${(h+150)%360},55%,50%)`]; }
-// Pip: Passport's traveling mascot. Outfit = flag colors, prop = country emoji.
-function mascot(code, cls=''){
-  const [a,b,c] = flagColors(code), prop = COUNTRY_PROP[code] || '🌍', id = 'm'+code+Math.random().toString(36).slice(2,6), ol = '#3a3340';
-  return `<svg class="${cls}" viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">
-   <ellipse cx="58" cy="134" rx="32" ry="5" fill="rgba(60,45,20,.12)"/>
-   <rect x="40" y="116" width="11" height="16" rx="5" fill="${ol}"/><rect x="63" y="116" width="11" height="16" rx="5" fill="${ol}"/>
-   <defs><clipPath id="${id}"><rect x="18" y="34" width="80" height="90" rx="40"/></clipPath></defs>
-   <rect x="18" y="34" width="80" height="90" rx="40" fill="#fff4e4"/>
-   <g clip-path="url(#${id})"><rect x="18" y="90" width="27" height="40" fill="${a}"/><rect x="45" y="90" width="26" height="40" fill="${b}"/><rect x="71" y="90" width="27" height="40" fill="${c}"/>
-   <path d="M18 90 Q58 100 98 90" stroke="${ol}" stroke-width="2" fill="none" opacity=".25"/></g>
-   <rect x="18" y="34" width="80" height="90" rx="40" fill="none" stroke="${ol}" stroke-width="2.6"/>
-   <circle cx="45" cy="68" r="5.5" fill="${ol}"/><circle cx="71" cy="68" r="5.5" fill="${ol}"/><circle cx="47" cy="66" r="1.8" fill="#fff"/><circle cx="73" cy="66" r="1.8" fill="#fff"/>
-   <ellipse cx="36" cy="78" rx="6" ry="3.6" fill="#ff9e9e" opacity=".6"/><ellipse cx="80" cy="78" rx="6" ry="3.6" fill="#ff9e9e" opacity=".6"/>
-   <path d="M51 78 Q58 85 65 78" stroke="${ol}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-   <path d="M96 92 Q106 86 104 76" stroke="${ol}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-   <circle cx="104" cy="74" r="5" fill="#fff4e4" stroke="${ol}" stroke-width="2.2"/>
-   <text x="104" y="66" font-size="24" text-anchor="middle">${prop}</text>
-   <path d="M20 92 Q10 98 14 108" stroke="${ol}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-  </svg>`;
+// Postcard banner: illustrated landmark, or a soft flag-color gradient with the flag.
+function banner(code, cls='banner'){
+  const u = bannerUrl(code);
+  if(u) return `<div class="${cls}"><img src="${u}" alt="${esc(cname(code))} landmark illustration"></div>`;
+  const [a,,c] = flagColors(code), h = x => x.startsWith('#') ? mix(x,.55) : '#dfe7f0';
+  return `<div class="${cls} grad" style="background:linear-gradient(135deg,${h(a)},${h(c)})">${flagUrl(code)?`<img class="gflag" src="${flagUrl(code)}" alt="">`:''}</div>`;
 }
 
 // ---------- scoring ----------
@@ -94,30 +85,30 @@ const pct = x => x.toFixed(2)+'%';
 // ---------- globe ----------
 let G, SUM;
 const hexA = (h,a) => h + Math.round(a*255).toString(16).padStart(2,'0');
-const LAND = '#f4efe6';
+const LAND = '#fbfcfd';
 function capColor(f){
   const c = codeOf(f), st = SUM.status[c];
-  if(st==='mine') return mix(user(ME).color, .25);
-  if(st==='contested') return '#f6cf7c';
-  if(st==='other'){ const b = board(c); return mix(user(b[0].uid).color, .5); }
-  return LAND;
+  if(!st) return LAND;
+  return user(board(c)[0].uid).color;
 }
+const strokeColor = f => { const c = codeOf(f); return SUM.status[c]==='contested' ? darken(user(board(c)[0].uid).color, .45) : 'rgba(150,170,190,.55)'; };
+const darken = (hex, t) => { const n = parseInt(hex.slice(1),16), m = x => Math.round(x*(1-t)); return '#'+[m(n>>16),m((n>>8)&255),m(n&255)].map(x=>x.toString(16).padStart(2,'0')).join(''); };
 const alt = f => { const st = SUM.status[codeOf(f)]; return st==='mine' ? 0.016 : st ? 0.01 : 0.005; };
 function initGlobe(){
   const el = $('#globe');
   G = Globe()(el)
     .backgroundColor('rgba(0,0,0,0)')
-    .showAtmosphere(true).atmosphereColor('#bfe0ff').atmosphereAltitude(0.18)
+    .showAtmosphere(true).atmosphereColor('#d6ecff').atmosphereAltitude(0.14)
     .polygonsData(FEATURES)
     .polygonAltitude(alt)
     .polygonCapColor(capColor)
-    .polygonSideColor(() => 'rgba(190,175,150,0.35)')
-    .polygonStrokeColor(() => '#d8ccb8')
+    .polygonSideColor(() => 'rgba(170,190,210,0.25)')
+    .polygonStrokeColor(strokeColor)
     .polygonLabel(f => { const c=codeOf(f), b=board(c); return `<div style="background:#fff;color:#2d2a32;padding:7px 11px;border-radius:12px;font:12px Nunito;box-shadow:0 3px 12px rgba(80,60,30,.18)"><b>${flag(c)} ${esc(f.properties.NAME)}</b>${b.length?`<br>${esc(user(b[0].uid).name)} leads · ${pct(b[0].score)}`:'<br>Unclaimed'}</div>`; })
     .onPolygonClick(f => location.hash = '#/country/'+codeOf(f))
     .onPolygonHover(h => G.polygonAltitude(f => f===h ? 0.035 : alt(f)))
     .polygonsTransitionDuration(250);
-  const m = G.globeMaterial(); m.color.set('#cfe6f1'); m.emissive && m.emissive.set('#bcd9e8'); m.emissiveIntensity = .35; m.shininess = 6;
+  const m = G.globeMaterial(); m.color.set('#a9d2ee'); m.emissive && m.emissive.set('#9cc8e8'); m.emissiveIntensity = .3; m.shininess = 6;
   G.controls().autoRotate = true; G.controls().autoRotateSpeed = 0.35;
   el.addEventListener('pointerdown', ()=> G.controls().autoRotate = false);
   G.pointOfView({lat:28,lng:-40,altitude: innerWidth<600 ? 2.7 : 2.1});
@@ -132,10 +123,10 @@ function centroid(code){
 }
 function refresh(){
   SUM = summary();
-  if(G) G.polygonCapColor(capColor).polygonAltitude(alt);
+  if(G) G.polygonCapColor(capColor).polygonStrokeColor(strokeColor).polygonAltitude(alt);
   $('#wonCount').textContent = SUM.leads[ME].length;
   $('#contCount').textContent = SUM.contested.length;
-  $('#legend').innerHTML = S.users.map(u=>`<div><i style="background:${mix(u.color,u.id===ME?.25:.5)};border:2px solid ${u.color}"></i>${esc(u.name)}</div>`).join('') + `<div><i style="background:#f6cf7c;border:2px solid var(--gold)"></i>Contested</div>`;
+  $('#legend').innerHTML = S.users.map(u=>`<div><i style="background:${u.color}"></i>${esc(u.name)}</div>`).join('') + `<div><i style="background:#fbfcfd;border:2px solid #556"></i>Contested = outlined</div><div><i style="background:#fbfcfd;border:1px solid #cdd6df"></i>Unvisited</div>`;
 }
 
 // ---------- point in polygon (photo scan) ----------
@@ -188,16 +179,14 @@ function showCountry(code){
   const c = centroid(code); if(c && G){ G.controls().autoRotate=false; G.pointOfView({...c, altitude: innerWidth<600?2.2:1.7}, 900); }
   const myTrips = S.trips.filter(t=>t.user===ME && t.country===code);
   const tile = (ic,v,l) => `<div class="tile"><div class="ic">${ic}</div><b>${v}</b><small>${l}</small></div>`;
-  let html = `<div class="chero" style="background:${mix(flagColors(code)[0].startsWith('#')?flagColors(code)[0]:'#999999',.86)}">
-    ${flagUrl(code)?`<img class="bgflag" src="${flagUrl(code)}" alt="">`:''}
-    <div class="mascot bob">${mascot(code)}</div>
-    <div class="info">${flagImg(code,40)}<h2>${esc(cname(code))}</h2>
+  let html = `<div class="chero">${banner(code)}
+    <div class="info">${flagImg(code,34)}<h2>${esc(cname(code))}</h2>
     ${L?`<span class="lead"><i style="background:${L.color}"></i>${b[0].uid===ME?'You lead':esc(L.name)+' leads'} · ${pct(b[0].score)}</span>`:`<span class="lead"><i style="background:#ddd"></i>Unclaimed</span>`}
-    ${b.length>1?`<div class="sub" style="margin-top:6px;font-weight:800;color:#b07a10">⚔️ Contested · ${b.length} travelers</div>`:''}</div></div>`;
+    ${b.length>1?`<span class="lead cont">⚔️ Contested · ${b.length} travelers</span>`:''}</div></div>`;
   html += `<div class="tiles">${tile('⭐', mine?mine.score.toFixed(1)+'%':'–','Your score')}${tile('📅', mine?Math.round(mine.weeks*7):0,'Days')}${tile('✈️', myTrips.length,'Trips')}${tile('📍', mine?mine.seen.length:0,'Places')}</div>`;
-  html += `<h3>On the map</h3><div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}"><span class="tb" style="background:${v.c}">${v.i}</span>${t}</button>`).join('')}<button class="fchip" data-t="visited"><span class="tb" style="background:var(--jeff);color:#fff">✓</span>Visited only</button></div>
+  html += `<h3>On the map</h3><div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}"><span class="tb" style="background:${v.c}"></span>${t}</button>`).join('')}<button class="fchip" data-t="visited"><span class="tb hol"></span>Visited only</button></div>
    <div id="cmap"></div>
-   <div class="mlegend">${S.users.filter(u=>b.some(x=>x.uid===u.id)).map(u=>`<span><i style="background:${u.color}"></i>${esc(u.name)}${u.id===ME?' (you, ringed)':''}</span>`).join('')}<span><i style="background:#ccc"></i>Not visited yet</span></div>`;
+   <div class="mlegend"><span><i class="full"></i>You visited</span><span><i class="hol"></i>Not yet</span><span>Tap a dot for its name</span></div>`;
   if(b.length){ html += `<h3>Head to head</h3>` + b.map((s,i)=>breakdownCard(s,i,b[0].score)).join(''); }
   else html += `<h3>Head to head</h3><div class="card sub">Nobody has claimed this one yet. Be the first.</div>`;
   html += `<h3>What counts here</h3><div class="places">${Object.keys(TYPES).map(t=>{ const l=[].concat(p.city,p.site,p.nature).filter(x=>typeOf(code,x)===t); return l.length?`<b>${TYPES[t].i} ${t}:</b> ${esc(l.join(', '))}`:''; }).filter(Boolean).join('<br>')}${p.iconic?'<br><b>⭐ Iconic:</b> '+esc(p.iconic.join(', ')):''}</div>
@@ -211,25 +200,23 @@ function drawCountryMap(code, b){
   MAP = L.map('cmap', {zoomControl:false, attributionControl:true, scrollWheelZoom:false});
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:18, className:'lighttiles', attribution:'© OpenStreetMap contributors'}).addTo(MAP);
   const L0 = b[0] && user(b[0].uid), fc = L0 ? L0.color : '#bbbbbb';
-  const outline = BYCODE[code] ? L.geoJSON(BYCODE[code], {style:{color:fc, weight:2, fillColor:mix(fc,.5), fillOpacity:.28}}).addTo(MAP) : null;
+  const outline = BYCODE[code] ? L.geoJSON(BYCODE[code], {style:{color:fc, weight:1.5, fillColor:fc, fillOpacity:.18}}).addTo(MAP) : null;
   const p = placesOf(code), names = [...new Set([].concat(p.city,p.site,p.nature))];
   const layer = L.layerGroup().addTo(MAP), pts = [];
   const draw = () => {
     layer.clearLayers();
     names.forEach(n=>{
       const g = geoOf(code,n); if(!g) return;
-      const t = typeOf(code,n), T = TYPES[t], who = b.filter(s=>s.seen.includes(n)), me = who.some(s=>s.uid===ME);
-      if(mapFilter.off.has(t) || (mapFilter.visited && !who.length)) return;
-      const html = `<div class="pin ${who.length?'':'dim'} ${me?'me':''}" style="background:${T.c}"><span>${T.i}</span>${who.length?`<div class="who">${who.map(s=>`<i style="background:${user(s.uid).color}"></i>`).join('')}</div>`:''}</div>`;
-      const sz = who.length?30:22;
-      L.marker(g, {icon:L.divIcon({html, className:'', iconSize:[sz,sz], iconAnchor:[sz*.15,sz]}), zIndexOffset: me?1000:who.length?500:0})
-        .bindPopup(`<b>${T.i} ${esc(n)}</b><br><span style="color:${T.c};font-weight:800">${t}</span><br>${who.length?who.map(s=>`<span style="color:${user(s.uid).color};font-weight:800">●</span> ${esc(user(s.uid).name)}`).join('<br>'):'<span style="color:#999">Nobody yet</span>'}`)
+      const t = typeOf(code,n), T = TYPES[t], me = b.some(s=>s.uid===ME && s.seen.includes(n));
+      if(mapFilter.off.has(t) || (mapFilter.visited && !me)) return;
+      L.circleMarker(g, {radius:5, weight:2, color:T.c, fillColor:me?T.c:'#fff', fillOpacity:1, opacity:1})
+        .bindPopup(`<b>${esc(n)}</b><br><span style="color:${T.c};font-weight:800">${t}</span> · ${me?'You visited':'Not yet'}`)
         .addTo(layer);
     });
   };
   names.forEach(n=>{ const g=geoOf(code,n); if(g) pts.push(g); });
   draw();
-  if(pts.length>1) MAP.fitBounds(L.latLngBounds(pts).pad(.15)); else if(outline) MAP.fitBounds(outline.getBounds()); else MAP.setView([20,0],2);
+  if(outline){ const g = BYCODE[code].geometry, polys = g.type==='Polygon'?[g.coordinates]:g.coordinates, big = polys.reduce((a,p)=>p[0].length>a[0].length?p:a); MAP.fitBounds(L.latLngBounds(big[0].map(([x,y])=>[y,x])), {padding:[16,16]}); } else if(pts.length>1) MAP.fitBounds(L.latLngBounds(pts).pad(.15)); else MAP.setView([20,0],2);
   L.control.zoom({position:'bottomright'}).addTo(MAP);
   setTimeout(()=>MAP && MAP.invalidateSize(), 60);
   const chips = $('#fchips');
@@ -262,7 +249,7 @@ function showCelebrate(code){
   el.style.setProperty('--c1', mix(cols[0].startsWith('#')?cols[0]:'#e0554f', .45));
   el.innerHTML = `<div class="bg"></div><div class="rays"></div>${conf}
     <div class="kick">New flag earned</div>
-    <div class="bigm bob">${mascot(code)}</div>
+    ${banner(code,'banner big')}
     ${flagUrl(code)?`<img class="bigflag" src="${flagUrl(code)}" alt="">`:''}
     <h1>${esc(cname(code))}!</h1>
     <div class="num">Country #${n} in your passport</div>
