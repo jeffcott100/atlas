@@ -87,7 +87,8 @@ function summary(){
   });
   return { leads, contested, status };
 }
-const pct = x => x.toFixed(1)+'%';
+const f1 = x => (Math.round(x*10+1e-7)/10).toFixed(1);
+const pct = x => f1(x)+'%';
 
 // ---------- globe ----------
 let G, SUM;
@@ -175,10 +176,10 @@ function breakdownCard(s, rank, leaderScore){
       <div><b>${esc(u.name)}${s.uid===ME?' (you)':''}</b>${lead?` <span class="crown" style="background:${u.color}">👑 Leads</span>`:`<div class="sub">${pct(leaderScore-s.score)} behind</div>`}</div>
       <div class="score">${pct(s.score)}</div></div>
     <div class="bar"><b style="width:${s.score}%;background:${u.color}"></b></div>
-    <div class="bd"><span>Cities ${s.seenCity.length}/${s.cityCount} (50%)</span><span>${s.parts.cities.toFixed(1)}</span>
-      <span>Sites + nature ${s.seenSite.length+s.seenNat.length}/${s.siteCount} (30%)</span><span>${s.parts.sites.toFixed(1)}</span>
-      <span>Depth ${Math.round(s.weeks*7)} days (10%)</span><span>${s.parts.depth.toFixed(1)}</span>
-      <span>Frequency ${s.trips} trips (10%)</span><span>${s.parts.freq.toFixed(1)}</span>${s.parts.born?`<span>Born here</span><span>+${s.parts.born.toFixed(1)}</span>`:''}</div>
+    <div class="bd"><span>Cities ${s.seenCity.length}/${s.cityCount} (50%)</span><span>${f1(s.parts.cities)}</span>
+      <span>Sites + nature ${s.seenSite.length+s.seenNat.length}/${s.siteCount} (30%)</span><span>${f1(s.parts.sites)}</span>
+      <span>Depth ${Math.round(s.weeks*7)} days (10%)</span><span>${f1(s.parts.depth)}</span>
+      <span>Frequency ${s.trips} trips (10%)</span><span>${f1(s.parts.freq)}</span>${s.parts.born?`<span>Born here</span><span>+${f1(s.parts.born)}</span>`:''}</div>
     <div class="places">${s.seen.length?Object.keys(TYPES).map(t=>[TYPES[t].i+' '+t, s.seen.filter(x=>typeOf(s.code,x)===t)]).filter(x=>x[1].length).map(([l,v])=>`<b>${l}</b> ${esc(v.join(' · '))}`).join('<br>'):'No listed places yet'}</div></div>`;
 }
 function showCountry(code){
@@ -190,7 +191,7 @@ function showCountry(code){
     <div class="info">${flagImg(code,34)}<h2>${esc(cname(code))}</h2>
     ${L?`<span class="lead"><i style="background:${L.color}"></i>${b[0].uid===ME?'You lead':esc(L.name)+' leads'} · ${pct(b[0].score)}</span>`:`<span class="lead"><i style="background:#ddd"></i>Unclaimed</span>`}
     ${b.length>1?`<span class="lead cont">⚔️ Contested · ${b.length} travelers</span>`:''}</div></div>`;
-  html += `<div class="tiles">${tile('⭐', mine?mine.score.toFixed(1)+'%':'–','Your score')}${tile('📅', mine?Math.round(mine.weeks*7):0,'Days')}${tile('✈️', myTrips.length,'Trips')}${tile('📍', mine?mine.seen.length:0,'Places')}</div>`;
+  html += `<div class="tiles">${tile('⭐', mine?f1(mine.score)+'%':'–','Your score')}${tile('📅', mine?Math.round(mine.weeks*7):0,'Days')}${tile('✈️', myTrips.length,'Trips')}${tile('📍', mine?mine.seen.length:0,'Places')}</div>`;
   html += `<h3>On the map</h3><div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}"><span class="tsym" style="color:${v.c}">${symSvg(t,13)}</span>${t}</button>`).join('')}<button class="fchip" data-t="visited"><span class="tb hol"></span>Visited only</button></div>
    <div id="cmap"></div>
    <div class="mlegend"><span><i class="sv">${symSvg("City",9)}</i>You visited</span><span><i class="sn">${symSvg("City",9)}</i>Not yet</span><span>Tap a symbol for its name</span></div>`;
@@ -272,7 +273,7 @@ function showLeaderboard(){
   html += rows.map((r,i)=>`<div class="card" style="cursor:pointer" onclick="location.hash='#/profile/${r.u.id}'"><div class="row"><div class="rank">${i+1}</div><div class="av" style="background:${r.u.color}">${esc(r.u.name[0])}</div><div><b>${esc(r.u.name)}${r.u.id===ME?' (you)':''}</b><div class="sub">${r.visited} visited · ${SUM.leads[r.u.id].slice(0,8).map(c=>flagImg(c,18)).join(' ')}</div></div><div class="score">${r.n}</div></div>${r.u.id!==ME?`<button class="chip vs" onclick="event.stopPropagation();location.hash='#/compare/${r.u.id}'">⚔️ Compare with ${esc(r.u.name)}</button>`:`<button class="chip vs" onclick="event.stopPropagation();location.hash='#/share'">📤 Share my map</button>`}</div>`).join('');
   html += `</div><h3>Closest races</h3><div class="clist">`;
   const races = allCountries().map(c=>({c,b:board(c)})).filter(x=>x.b.length>1).sort((a,b)=>(a.b[0].score-a.b[1].score)-(b.b[0].score-b.b[1].score)).slice(0,6);
-  html += races.map(({c,b})=>`<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(user(b[0].uid).name)} ${pct(b[0].score)} vs ${esc(user(b[1].uid).name)} ${pct(b[1].score)}</div></div><div class="score" style="font-size:14px;color:var(--gold)">+${(b[0].score-b[1].score).toFixed(1)}</div></div></div>`).join('');
+  html += races.map(({c,b})=>`<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(user(b[0].uid).name)} ${pct(b[0].score)} vs ${esc(user(b[1].uid).name)} ${pct(b[1].score)}</div></div><div class="score" style="font-size:14px;color:var(--gold)">+${f1(b[0].score-b[1].score)}</div></div></div>`).join('');
   openSheet(html+'</div>', 'full');
 }
 function showProfile(uid){
