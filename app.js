@@ -91,7 +91,7 @@ function summary(){
 const f1 = x => (Math.round(x*10+1e-7)/10).toFixed(1);
 const pct = x => f1(x)+'%';
 
-// ---------- globe (MapLibre tiled globe) ----------
+// ---------- flat world map (MapLibre mercator) ----------
 let G, SUM, GMK = [], BASE = localStorage.getItem('pp_base') || 'light';
 const hexA = (h,a) => h + Math.round(a*255).toString(16).padStart(2,'0');
 const LAND = '#fbfcfd';
@@ -100,44 +100,55 @@ function countryFC(){
   return {type:'FeatureCollection', features:FEATURES.map((f,i)=>{ const c=codeOf(f), st=SUM.status[c]||'', col = st ? user(board(c)[0].uid).color : '#000000';
     return {type:'Feature', id:i, geometry:f.geometry, properties:{code:c, st, col}}; })};
 }
+function fillPaint(){
+  const sat = BASE==='sat', hv = ['boolean',['feature-state','hover'],false];
+  const visited = sat ? ['case',hv,.72,.5] : ['case',hv,.82,1];
+  const unv = sat ? ['case',hv,.25,0] : ['case',hv,1,1];
+  const worldOp = ['case',['==',['get','st'],''],unv,visited];
+  if(sat) return worldOp;
+  // clean map: solid at world zoom, fade so the light basemap shows at country zoom
+  return ['interpolate',['linear'],['zoom'],2.3,worldOp,3.6,['case',['==',['get','st'],''],0,.45]];
+}
+function applyBase(){
+  const sat = BASE==='sat';
+  G.setLayoutProperty('lightbase','visibility',sat?'none':'visible'); G.setLayoutProperty('sat','visibility',sat?'visible':'none');
+  G.setPaintProperty('bg','background-color', sat?'#0d1a26':'#eceef1');
+  G.setPaintProperty('cfill','fill-opacity', fillPaint());
+  G.setPaintProperty('cfill','fill-color', ['case',['==',['get','st'],''],'#d3d7dd',['get','col']]);
+  G.setPaintProperty('cline','line-color', sat?'rgba(255,255,255,.55)':'#ffffff');
+  G.setPaintProperty('ccont','line-color', sat?'#ffffff':'#2d2a32');
+}
 function initGlobe(){
-  G = new maplibregl.Map({container:'globe', attributionControl:{compact:true}, maxPitch:0, renderWorldCopies:false,
-    center:[-40,28], zoom: innerWidth<600 ? 0.6 : 1.4,
-    style:{version:8, projection:{type:'globe'},
-      sky:{'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,5,1,7,0]},
+  const mob = innerWidth<600;
+  G = new maplibregl.Map({container:'globe', attributionControl:{compact:true}, maxPitch:0, dragRotate:false, pitchWithRotate:false, renderWorldCopies:false,
+    center:[12,28], zoom: mob ? 0.15 : 1.15, minZoom: mob ? 0 : 0.8,
+    style:{version:8, projection:{type:'mercator'},
       sources:{
         sat:{type:'raster', tileSize:256, maxzoom:19, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution:'Imagery © Esri, Maxar, Earthstar Geographics'},
-        light:{type:'raster', tileSize:256, maxzoom:19, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'], attribution:'Tiles © Esri, HERE, Garmin, OpenStreetMap contributors'},
+        light:{type:'raster', tileSize:256, maxzoom:16, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'], attribution:'Tiles © Esri, HERE, Garmin, OpenStreetMap contributors'},
         countries:{type:'geojson', data:countryFC()}},
       layers:[
-        {id:'bg', type:'background', paint:{'background-color':'#dbe9f2'}},
-        {id:'light', type:'raster', source:'light', layout:{visibility:BASE==='light'?'visible':'none'}},
-        {id:'sat', type:'raster', source:'sat', layout:{visibility:BASE==='sat'?'visible':'none'}},
-        {id:'cfill', type:'fill', source:'countries', paint:{'fill-color':['get','col'],
-          'fill-opacity':['case',['==',['get','st'],''],['case',['boolean',['feature-state','hover'],false],.12,0],['boolean',['feature-state','hover'],false],.62,.42]}},
-        {id:'cline', type:'line', source:'countries', filter:['in',['get','st'],['literal',['mine','other']]], paint:{'line-color':['get','col'],'line-width':1.6}},
-        {id:'ccont', type:'line', source:'countries', filter:['==',['get','st'],'contested'], paint:{'line-color':BASE==='sat'?'#ffffff':'#3a3550','line-width':2.2,'line-dasharray':[2.2,1.6]}}
+        {id:'bg', type:'background', paint:{'background-color':'#eceef1'}},
+        {id:'lightbase', type:'raster', source:'light', paint:{'raster-opacity':['interpolate',['linear'],['zoom'],2.3,0,3.6,1]}},
+        {id:'sat', type:'raster', source:'sat', layout:{visibility:'none'}},
+        {id:'cfill', type:'fill', source:'countries', filter:['!=',['get','code'],'AQ'], paint:{'fill-color':'#d3d7dd','fill-opacity':1}},
+        {id:'cline', type:'line', source:'countries', paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],1,.6,5,1.4]}},
+        {id:'ccont', type:'line', source:'countries', filter:['==',['get','st'],'contested'], paint:{'line-color':'#2d2a32','line-width':2,'line-dasharray':[2,1.4]}}
       ]}});
   G.addControl(new maplibregl.NavigationControl({showCompass:false}), 'bottom-right');
+  G.on('load', applyBase);
   const tg = document.createElement('div'); tg.id='baseToggle';
   tg.innerHTML = `<button data-b="light">🗺️ Map</button><button data-b="sat">🛰️ Satellite</button>`;
   document.body.appendChild(tg);
   const syncT = () => tg.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x.dataset.b===BASE));
-  tg.onclick = e => { const b=e.target.closest('button'); if(!b) return; BASE=b.dataset.b; localStorage.setItem('pp_base',BASE); syncT();
-    G.setLayoutProperty('light','visibility',BASE==='light'?'visible':'none'); G.setLayoutProperty('sat','visibility',BASE==='sat'?'visible':'none');
-    G.setPaintProperty('ccont','line-color',BASE==='sat'?'#ffffff':'#3a3550'); };
+  tg.onclick = e => { const b=e.target.closest('button'); if(!b) return; BASE=b.dataset.b; localStorage.setItem('pp_base',BASE); syncT(); applyBase(); };
   syncT();
   let hov = null; const pop = new maplibregl.Popup({closeButton:false, closeOnClick:false, offset:8});
   G.on('mousemove','cfill', e=>{ const f=e.features[0]; if(hov!==null) G.setFeatureState({source:'countries',id:hov},{hover:false}); hov=f.id; G.setFeatureState({source:'countries',id:hov},{hover:true}); G.getCanvas().style.cursor='pointer';
     const c=f.properties.code, b=board(c); pop.setLngLat(e.lngLat).setHTML(`<b>${flag(c)} ${esc(cname(c))}</b>${b.length?`<br>${esc(user(b[0].uid).name)} leads · ${pct(b[0].score)}`:'<br>Unclaimed'}`).addTo(G); });
   G.on('mouseleave','cfill', ()=>{ if(hov!==null) G.setFeatureState({source:'countries',id:hov},{hover:false}); hov=null; G.getCanvas().style.cursor=''; pop.remove(); });
   G.on('click','cfill', e=>{ if(e.originalEvent.target.closest && e.originalEvent.target.closest('.pmk')) return; location.hash = '#/country/'+e.features[0].properties.code; });
-  // gentle auto-spin until the first interaction
-  let spin = true; const stop = ()=> spin=false;
-  ['mousedown','touchstart','wheel','dragstart'].forEach(ev=>G.on(ev,stop));
-  const step = () => { if(!spin || G.getZoom()>3) return; const c=G.getCenter(); G.easeTo({center:[c.lng-4,c.lat], duration:1000, easing:t=>t}); };
-  G.on('moveend', ()=>{ if(spin) step(); }); G.on('load', step);
-  G.stopSpin = stop; window.PPMAP = G;
+  G.stopSpin = ()=>{}; window.PPMAP = G;
 }
 function clearGlobeMarkers(){ GMK.forEach(m=>m.remove()); GMK=[]; }
 function centroid(code){
@@ -151,7 +162,7 @@ function refresh(){
   if(G && G.getSource('countries')) G.getSource('countries').setData(countryFC());
   $('#wonCount').textContent = SUM.leads[ME].length;
   $('#contCount').textContent = SUM.contested.length;
-  $('#legend').innerHTML = S.users.map(u=>`<div><i style="background:${u.color}"></i>${esc(u.name)}</div>`).join('') + `<div><i style="background:#fbfcfd;border:2px solid #556"></i>Contested = outlined</div><div><i style="background:#fbfcfd;border:1px solid #cdd6df"></i>Unvisited</div>`;
+  $('#legend').innerHTML = S.users.map(u=>`<div><i style="background:${u.color}"></i>${esc(u.name)}</div>`).join('') + `<div><i style="background:#fff;border:2px dashed #2d2a32"></i>Contested</div><div><i style="background:#d3d7dd"></i>Unvisited</div>`;
 }
 
 // ---------- point in polygon (photo scan) ----------
@@ -211,7 +222,7 @@ function showCountry(code){
   html += `<div class="tiles">${tile('⭐', mine?f1(mine.score)+'%':'–','Your score')}${tile('📅', mine?Math.round(mine.weeks*7):0,'Days')}${tile('✈️', myTrips.length,'Trips')}${tile('📍', mine?mine.seen.length:0,'Places')}</div>`;
   html += `<h3>Where have you been?</h3><div class="sub">Tap the places you've visited.</div>${placeCards(code, myPlaces(code))}`;
   html += `<h3>On the map</h3><div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}"><span class="tsym" style="color:${v.c}">${symSvg(t,13)}</span>${t}</button>`).join('')}<button class="fchip" data-t="visited"><span class="tb hol"></span>Visited only</button></div>
-   <div class="mlegend"><span><i class="sv">${symSvg("City",9)}</i>You visited</span><span><i class="sn">${symSvg("City",9)}</i>Not yet</span><span>Shown on the globe · tap a symbol</span></div>`;
+   <div class="mlegend"><span><i class="sv">${symSvg("City",9)}</i>You visited</span><span><i class="sn">${symSvg("City",9)}</i>Not yet</span><span>Shown on the map · tap a symbol</span></div>`;
   if(b.length){ html += `<h3>Head to head</h3>` + b.map((s,i)=>breakdownCard(s,i,b[0].score)).join(''); }
   else html += `<h3>Head to head</h3><div class="card sub">Nobody has claimed this one yet. Be the first.</div>`;
   html += `<h3>What counts here</h3><div class="places">${Object.keys(TYPES).map(t=>{ const l=[].concat(p.city,p.site,p.nature).filter(x=>typeOf(code,x)===t); return l.length?`<b>${TYPES[t].i} ${t}:</b> ${esc(l.join(', '))}`:''; }).filter(Boolean).join('<br>')}${p.iconic?'<br><b>⭐ Iconic:</b> '+esc(p.iconic.join(', ')):''}</div>
