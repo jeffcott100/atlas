@@ -126,6 +126,7 @@ function initGlobe(){
     .onPolygonHover(h => G.polygonAltitude(f => f===h ? 0.035 : alt(f)))
     .polygonsTransitionDuration(250);
   const m = G.globeMaterial(); m.shininess = 4;
+  const lit = () => { if(m.map){ m.emissiveMap = m.map; m.emissive.set('#ffffff'); m.emissiveIntensity = .55; m.needsUpdate = true; } else setTimeout(lit, 200); }; lit();
   G.controls().autoRotate = true; G.controls().autoRotateSpeed = 0.35;
   el.addEventListener('pointerdown', ()=> G.controls().autoRotate = false);
   G.pointOfView({lat:28,lng:-40,altitude: innerWidth<600 ? 2.7 : 2.1});
