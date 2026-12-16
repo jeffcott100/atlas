@@ -96,27 +96,36 @@ const hexA = (h,a) => h + Math.round(a*255).toString(16).padStart(2,'0');
 const LAND = '#fbfcfd';
 function capColor(f){
   const c = codeOf(f), st = SUM.status[c];
-  if(!st) return LAND;
-  return user(board(c)[0].uid).color;
+  if(!st) return 'rgba(0,0,0,0)';
+  return hexA(user(board(c)[0].uid).color, 0.26);
 }
-const strokeColor = f => { const c = codeOf(f); return SUM.status[c]==='contested' ? darken(user(board(c)[0].uid).color, .45) : 'rgba(150,170,190,.55)'; };
+const strokeColor = f => { const c = codeOf(f), st = SUM.status[c]; return st==='contested' ? 'rgba(0,0,0,0)' : st ? hexA(user(board(c)[0].uid).color, .7) : 'rgba(255,255,255,.18)'; };
+function contestedPaths(){
+  const out=[]; SUM.contested.forEach(c=>{ const f=BYCODE[c]; if(!f) return;
+    const polys = f.geometry.type==='Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+    polys.forEach(p=>out.push({c, pts:p[0].map(([lng,lat])=>[lat,lng])})); });
+  return out;
+}
 const darken = (hex, t) => { const n = parseInt(hex.slice(1),16), m = x => Math.round(x*(1-t)); return '#'+[m(n>>16),m((n>>8)&255),m(n&255)].map(x=>x.toString(16).padStart(2,'0')).join(''); };
-const alt = f => { const st = SUM.status[codeOf(f)]; return st==='mine' ? 0.016 : st ? 0.01 : 0.005; };
+const alt = f => { const st = SUM.status[codeOf(f)]; return st==='mine' ? 0.008 : st ? 0.006 : 0.004; };
 function initGlobe(){
   const el = $('#globe');
   G = Globe()(el)
     .backgroundColor('rgba(0,0,0,0)')
+    .globeImageUrl('assets/img/earth-blue-marble.jpg')
+    .pathsData(contestedPaths()).pathPoints('pts').pathPointAlt(0.011)
+    .pathColor(()=>'rgba(255,255,255,.9)').pathStroke(null).pathDashLength(0.012).pathDashGap(0.008).pathDashAnimateTime(0).pathTransitionDuration(0)
     .showAtmosphere(true).atmosphereColor('#d6ecff').atmosphereAltitude(0.14)
     .polygonsData(FEATURES)
     .polygonAltitude(alt)
     .polygonCapColor(capColor)
-    .polygonSideColor(() => 'rgba(170,190,210,0.25)')
+    .polygonSideColor(() => 'rgba(0,0,0,0)')
     .polygonStrokeColor(strokeColor)
     .polygonLabel(f => { const c=codeOf(f), b=board(c); return `<div style="background:#fff;color:#2d2a32;padding:7px 11px;border-radius:12px;font:12px Nunito;box-shadow:0 3px 12px rgba(80,60,30,.18)"><b>${flag(c)} ${esc(f.properties.NAME)}</b>${b.length?`<br>${esc(user(b[0].uid).name)} leads · ${pct(b[0].score)}`:'<br>Unclaimed'}</div>`; })
     .onPolygonClick(f => location.hash = '#/country/'+codeOf(f))
     .onPolygonHover(h => G.polygonAltitude(f => f===h ? 0.035 : alt(f)))
     .polygonsTransitionDuration(250);
-  const m = G.globeMaterial(); m.color.set('#a9d2ee'); m.emissive && m.emissive.set('#9cc8e8'); m.emissiveIntensity = .3; m.shininess = 6;
+  const m = G.globeMaterial(); m.shininess = 4;
   G.controls().autoRotate = true; G.controls().autoRotateSpeed = 0.35;
   el.addEventListener('pointerdown', ()=> G.controls().autoRotate = false);
   G.pointOfView({lat:28,lng:-40,altitude: innerWidth<600 ? 2.7 : 2.1});
@@ -131,7 +140,7 @@ function centroid(code){
 }
 function refresh(){
   SUM = summary();
-  if(G) G.polygonCapColor(capColor).polygonStrokeColor(strokeColor).polygonAltitude(alt);
+  if(G) G.polygonCapColor(capColor).polygonStrokeColor(strokeColor).polygonAltitude(alt).pathsData(contestedPaths());
   $('#wonCount').textContent = SUM.leads[ME].length;
   $('#contCount').textContent = SUM.contested.length;
   $('#legend').innerHTML = S.users.map(u=>`<div><i style="background:${u.color}"></i>${esc(u.name)}</div>`).join('') + `<div><i style="background:#fbfcfd;border:2px solid #556"></i>Contested = outlined</div><div><i style="background:#fbfcfd;border:1px solid #cdd6df"></i>Unvisited</div>`;
