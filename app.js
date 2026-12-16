@@ -120,7 +120,7 @@ function applyBase(){
 }
 function initGlobe(){
   const mob = innerWidth<600;
-  G = new maplibregl.Map({container:'globe', attributionControl:{compact:true}, maxPitch:0, dragRotate:false, pitchWithRotate:false, renderWorldCopies:false,
+  G = new maplibregl.Map({container:'globe', attributionControl:{compact:true}, maxPitch:0, dragRotate:false, pitchWithRotate:false, renderWorldCopies:true,
     center:[12,28], zoom: mob ? 0.15 : 1.15, minZoom: mob ? 0 : 0.8,
     style:{version:8, projection:{type:'mercator'},
       sources:{
@@ -135,8 +135,8 @@ function initGlobe(){
         {id:'cline', type:'line', source:'countries', paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],1,.6,5,1.4]}},
         {id:'ccont', type:'line', source:'countries', filter:['==',['get','st'],'contested'], paint:{'line-color':'#2d2a32','line-width':innerWidth<600?['interpolate',['linear'],['zoom'],0,.7,3,1.2,5,2]:2,'line-dasharray':innerWidth<600?[3,2]:[2,1.4]}}
       ]}});
-  G.addControl(new maplibregl.NavigationControl({showCompass:false}), 'bottom-right');
-  G.on('load', applyBase);
+  if(!mob) G.addControl(new maplibregl.NavigationControl({showCompass:false}), 'bottom-right');
+  G.on('load', ()=>{ applyBase(); if(mob) setTimeout(()=>document.querySelectorAll('#globe .maplibregl-ctrl-attrib').forEach(a=>{a.classList.remove('maplibregl-compact-show');a.removeAttribute('open');}),50); });
   const tg = document.createElement('div'); tg.id='baseToggle';
   tg.innerHTML = `<button data-b="light">🗺️ Map</button><button data-b="sat">🛰️ Satellite</button>`;
   document.body.appendChild(tg);
@@ -161,11 +161,12 @@ function mobileWorld(on){
   const lg=$('#legend'); if(lg && !(on&&mob)){ lg.style.top=''; lg.style.bottom=''; }
   if(!mob){ el.style.height=''; el.style.bottom=''; return; }
   if(on){
+    el.style.height=''; const lg=$('#legend');
+    const lt = lg ? lg.getBoundingClientRect().top : innerHeight-120;
+    el.style.bottom=Math.round(innerHeight-lt+8)+'px'; G.resize();
     const my = l => Math.log(Math.tan(Math.PI/4 + l*Math.PI/360));
-    const w = el.clientWidth, h = Math.round(w * (my(WB[1][1])-my(WB[0][1])) / (2*Math.PI) * 360/(WB[1][0]-WB[0][0]));
-    el.style.bottom='auto'; el.style.height=h+'px'; G.resize();
-    const lg=$('#legend'); if(lg){ lg.style.bottom='auto'; lg.style.top=(el.getBoundingClientRect().bottom+12)+'px'; }
-    G.setMinZoom(-2); G.fitBounds(WB, {padding:0, duration:0});
+    const f=(my(78)-my(-56))/(2*Math.PI), z=Math.max(1.3,Math.log2(el.clientHeight/(512*f)));
+    G.setMinZoom(Math.max(0,z-0.6)); G.jumpTo({center:[10,25], zoom:z});
   } else { el.style.height=''; el.style.bottom=''; G.resize(); }
 }
 function clearGlobeMarkers(){ GMK.forEach(m=>m.remove()); GMK=[]; }

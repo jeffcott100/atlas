@@ -199,3 +199,9 @@ input,select{width:100%;background:#fff;border:2px solid var(--line);color:var(-
 .sheet.half.country{max-height:52vh}
 #globe .maplibregl-popup-content{border-radius:12px;font:12px Nunito,sans-serif;padding:7px 11px}
 #globe .maplibregl-ctrl-bottom-right{bottom:44px}
+@media (max-width:599px){
+#baseToggle{left:20px;top:calc(100px + env(safe-area-inset-top));padding:2px}
+#baseToggle button{font-size:10.5px;padding:4px 8px}
+#globe .maplibregl-ctrl-bottom-right{bottom:0}
+#globe .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) .maplibregl-ctrl-attrib-inner{display:none}
+}
