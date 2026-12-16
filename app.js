@@ -133,7 +133,7 @@ function initGlobe(){
         {id:'sat', type:'raster', source:'sat', layout:{visibility:'none'}},
         {id:'cfill', type:'fill', source:'countries', filter:['!=',['get','code'],'AQ'], paint:{'fill-color':'#d3d7dd','fill-opacity':1}},
         {id:'cline', type:'line', source:'countries', paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],1,.6,5,1.4]}},
-        {id:'ccont', type:'line', source:'countries', filter:['==',['get','st'],'contested'], paint:{'line-color':'#2d2a32','line-width':2,'line-dasharray':[2,1.4]}}
+        {id:'ccont', type:'line', source:'countries', filter:['==',['get','st'],'contested'], paint:{'line-color':'#2d2a32','line-width':innerWidth<600?['interpolate',['linear'],['zoom'],0,.7,3,1.2,5,2]:2,'line-dasharray':innerWidth<600?[3,2]:[2,1.4]}}
       ]}});
   G.addControl(new maplibregl.NavigationControl({showCompass:false}), 'bottom-right');
   G.on('load', applyBase);
@@ -149,6 +149,24 @@ function initGlobe(){
   G.on('mouseleave','cfill', ()=>{ if(hov!==null) G.setFeatureState({source:'countries',id:hov},{hover:false}); hov=null; G.getCanvas().style.cursor=''; pop.remove(); });
   G.on('click','cfill', e=>{ if(e.originalEvent.target.closest && e.originalEvent.target.closest('.pmk')) return; location.hash = '#/country/'+e.features[0].properties.code; });
   G.stopSpin = ()=>{}; window.PPMAP = G;
+  addEventListener('resize', ()=>{ if(WORLDMODE) mobileWorld(true); });
+}
+// Mobile world view: size the card to the world's Mercator aspect and fit lon -170..190, lat -56..78 with no empty band.
+let WORLDMODE = false;
+const WB = [[-170,-56],[190,78]];
+function mobileWorld(on){
+  if(!G) return;
+  const el = $('#globe'), mob = innerWidth<600;
+  WORLDMODE = on && mob;
+  const lg=$('#legend'); if(lg && !(on&&mob)){ lg.style.top=''; lg.style.bottom=''; }
+  if(!mob){ el.style.height=''; el.style.bottom=''; return; }
+  if(on){
+    const my = l => Math.log(Math.tan(Math.PI/4 + l*Math.PI/360));
+    const w = el.clientWidth, h = Math.round(w * (my(WB[1][1])-my(WB[0][1])) / (2*Math.PI) * 360/(WB[1][0]-WB[0][0]));
+    el.style.bottom='auto'; el.style.height=h+'px'; G.resize();
+    const lg=$('#legend'); if(lg){ lg.style.bottom='auto'; lg.style.top=(el.getBoundingClientRect().bottom+12)+'px'; }
+    G.setMinZoom(-2); G.fitBounds(WB, {padding:0, duration:0});
+  } else { el.style.height=''; el.style.bottom=''; G.resize(); }
 }
 function clearGlobeMarkers(){ GMK.forEach(m=>m.remove()); GMK=[]; }
 function centroid(code){
@@ -185,6 +203,7 @@ function route(){
   const h = location.hash.replace(/^#\/?/,'').split('/');
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on', a.dataset.r === (h[0]||'home') ));
   closeMenu();
+  mobileWorld(!(h[0]==='country' && h[1]));
   if(h[0]==='country' && h[1]) return showCountry(h[1]);
   hideCelebrate();
   if(h[0]==='new' && h[1]) { closeSheet(); return showCelebrate(h[1]); }
@@ -262,9 +281,9 @@ function drawCountryMap(code, b){
     });
   };
   draw();
-  const pad = innerWidth<900 ? {top:70, bottom:Math.round(innerHeight*.55), left:20, right:20} : {top:90, bottom:60, left:40, right:480};
+  const pad = innerWidth<600 ? {top:40, bottom:Math.round(innerHeight*.44), left:16, right:16} : innerWidth<900 ? {top:70, bottom:Math.round(innerHeight*.55), left:20, right:20} : {top:90, bottom:60, left:40, right:480};
   if(BYCODE[code]){ const g = BYCODE[code].geometry, polys = g.type==='Polygon'?[g.coordinates]:g.coordinates, big = polys.reduce((a,p)=>p[0].length>a[0].length?p:a);
-    const xs=big[0].map(q=>q[0]), ys=big[0].map(q=>q[1]); G.fitBounds([[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]], {padding:pad, duration:1200, maxZoom:7}); }
+    const xs=big[0].map(q=>q[0]), ys=big[0].map(q=>q[1]); G.fitBounds([[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]], {padding:pad, duration:1200, maxZoom:innerWidth<600?9:7}); }
   const chips = $('#fchips');
   const sync = () => chips.querySelectorAll('.fchip').forEach(ch=>{ const t=ch.dataset.t; ch.classList.toggle('off', t==='visited' ? !mapFilter.visited : mapFilter.off.has(t)); });
   chips.querySelectorAll('.fchip').forEach(ch=>ch.onclick=()=>{ const t=ch.dataset.t; if(t==='visited') mapFilter.visited=!mapFilter.visited; else mapFilter.off.has(t)?mapFilter.off.delete(t):mapFilter.off.add(t); sync(); draw(); });
