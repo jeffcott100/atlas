@@ -107,7 +107,7 @@ function initGlobe(){
       sky:{'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,5,1,7,0]},
       sources:{
         sat:{type:'raster', tileSize:256, maxzoom:19, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution:'Imagery © Esri, Maxar, Earthstar Geographics'},
-        light:{type:'raster', tileSize:256, maxzoom:20, tiles:['a','b','c','d'].map(s=>`https://${s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png`), attribution:'© OpenStreetMap contributors © CARTO'},
+        light:{type:'raster', tileSize:256, maxzoom:19, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'], attribution:'Tiles © Esri, HERE, Garmin, OpenStreetMap contributors'},
         countries:{type:'geojson', data:countryFC()}},
       layers:[
         {id:'bg', type:'background', paint:{'background-color':'#dbe9f2'}},
