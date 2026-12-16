@@ -10,8 +10,8 @@ function seed(){
 }
 let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){}
 if(!S || !S.users) S = seed();
-// palette v2: migrate saved friend colors to the pastel set
-{ const P = {jeff:'#f08a7e', marianne:'#b79be0', joan:'#8796ec', lydia:'#6cc79a', van:'#f2b766'}; if(S.pal!==2){ S.users.forEach(u=>{ if(P[u.id]) u.color=P[u.id]; }); S.pal=2; localStorage.setItem(KEY, JSON.stringify(S)); } }
+// profiles v3: fictional demo friends; reset saved data from older demo rosters
+if(S.pal!==3 || S.users.some(u=>!SEED_USERS.find(s=>s.id===u.id))){ const mine=(S.trips||[]).filter(t=>t.user==='jeff' && /^p/.test(t.id)); S = seed(); S.trips.push(...mine); S.pal=3; localStorage.setItem(KEY, JSON.stringify(S)); }
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 save();
 const user = id => S.users.find(u=>u.id===id);
@@ -24,7 +24,8 @@ const placeList = code => { const p = placesOf(code); return [].concat(p.city,p.
 const flag = code => { const f = BYCODE[code]; let a2 = A2FIX[code] || (f && f.properties.ISO_A2); if(!a2 || a2.length!==2) return '🏳️'; return String.fromCodePoint(...[...a2.toUpperCase()].map(c=>127397+c.charCodeAt(0))); };
 const cname = code => BYCODE[code] ? BYCODE[code].properties.NAME : code;
 const iso2 = code => { const f = BYCODE[code]; const a2 = A2FIX[code] || (f && f.properties.ISO_A2); return a2 && a2.length===2 ? a2.toLowerCase() : null; };
-const flagImg = (code, w=28) => { const a = iso2(code); return a ? `<img class="fimg" src="https://flagcdn.com/w160/${a}.png" alt="" style="width:${w}px;height:${Math.round(w*2/3)}px">` : `<span style="font-size:${w*.7}px">🏳️</span>`; };
+const flagSvg = code => { const c = (window.FLAG_COLORS&&FLAG_COLORS[code]) || flagColors(code); return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="1" height="2" fill="${c[0]}"/><rect x="1" width="1" height="2" fill="${c[1]||'#fff'}"/><rect x="2" width="1" height="2" fill="${c[2]||c[0]}"/></svg>`); };
+const flagImg = (code, w=28) => { const a = iso2(code), st = `width:${w}px;height:${Math.round(w*2/3)}px`; return `<img class="fimg" src="${a?`https://flagcdn.com/w160/${a}.png`:flagSvg(code)}" data-fb="${esc(flagSvg(code))}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${esc(code)}" style="${st}">`; };
 const flagUrl = code => { const a = iso2(code); return a ? `https://flagcdn.com/w320/${a}.png` : ''; };
 const mix = (hex, t) => { const n = parseInt(hex.slice(1),16), r=n>>16, g=(n>>8)&255, b=n&255, m = x => Math.round(x+(255-x)*t); return '#'+[m(r),m(g),m(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); };
 const SYM = {
@@ -202,6 +203,7 @@ function showCountry(code){
     ${L?`<span class="lead"><i style="background:${L.color}"></i>${b[0].uid===ME?'You lead':esc(L.name)+' leads'} · ${pct(b[0].score)}</span>`:`<span class="lead"><i style="background:#ddd"></i>Unclaimed</span>`}
     ${b.length>1?`<span class="lead cont">⚔️ Contested · ${b.length} travelers</span>`:''}</div></div>`;
   html += `<div class="tiles">${tile('⭐', mine?f1(mine.score)+'%':'–','Your score')}${tile('📅', mine?Math.round(mine.weeks*7):0,'Days')}${tile('✈️', myTrips.length,'Trips')}${tile('📍', mine?mine.seen.length:0,'Places')}</div>`;
+  html += `<h3>Where have you been?</h3><div class="sub">Tap the places you've visited.</div>${placeCards(code, myPlaces(code))}`;
   html += `<h3>On the map</h3><div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}"><span class="tsym" style="color:${v.c}">${symSvg(t,13)}</span>${t}</button>`).join('')}<button class="fchip" data-t="visited"><span class="tb hol"></span>Visited only</button></div>
    <div id="cmap"></div>
    <div class="mlegend"><span><i class="sv">${symSvg("City",9)}</i>You visited</span><span><i class="sn">${symSvg("City",9)}</i>Not yet</span><span>Tap a symbol for its name</span></div>`;
@@ -210,7 +212,23 @@ function showCountry(code){
   html += `<h3>What counts here</h3><div class="places">${Object.keys(TYPES).map(t=>{ const l=[].concat(p.city,p.site,p.nature).filter(x=>typeOf(code,x)===t); return l.length?`<b>${TYPES[t].i} ${t}:</b> ${esc(l.join(', '))}`:''; }).filter(Boolean).join('<br>')}${p.iconic?'<br><b>⭐ Iconic:</b> '+esc(p.iconic.join(', ')):''}</div>
     <button class="btn" onclick="location.hash='#/add/${code}'">＋ Log a trip to ${esc(cname(code))}</button>`;
   openSheet(html, 'full');
+  bindPlaceCards(body, code);
   drawCountryMap(code, b);
+}
+function myPlaces(code){ const s=new Set(); S.trips.filter(t=>t.user===ME&&t.country===code).forEach(t=>(t.places||[]).forEach(x=>s.add(x))); return s; }
+function placeCards(code, sel){
+  const p = placesOf(code), names = [...new Set([].concat(p.city,p.site,p.nature))];
+  return `<div class="pcards">${names.map(n=>{ const t=typeOf(code,n), T=TYPES[t]; return `<button type="button" class="pcard${sel.has(n)?' on':''}" data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.82)}"><span class="pchk">✓</span><span class="pic">${T.i}</span><b>${esc(n)}</b><small>${(p.iconic||[]).includes(n)?'⭐ ':''}${t}</small></button>`; }).join('')}</div>`;
+}
+function bindPlaceCards(root, code){
+  root.querySelectorAll('.pcards .pcard').forEach(el=>el.onclick=()=>{
+    const n=el.dataset.p, on=!el.classList.contains('on'); el.classList.toggle('on',on); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    const ts=S.trips.filter(t=>t.user===ME&&t.country===code).sort((x,y)=>y.start.localeCompare(x.start));
+    if(on){ if(ts.length){ ts[0].places=[...(ts[0].places||[]),n]; } else { S.trips.push({id:'p'+Date.now(),user:ME,country:code,start:new Date().toISOString().slice(0,10),weeks:1,places:[n]}); } }
+    else ts.forEach(t=>t.places=(t.places||[]).filter(x=>x!==n));
+    save(); refresh(); const m=stats(ME,code), tl=root.querySelectorAll('.tiles .tile b'); if(tl.length>3){ tl[0].textContent=m?f1(m.score)+'%':'–'; tl[3].textContent=m?m.seen.length:0; }
+    toast(on?`✓ ${n} added`:`${n} removed`);
+  });
 }
 const mapFilter = { off:new Set(), visited:false };
 function drawCountryMap(code, b){
@@ -279,7 +297,7 @@ function showCelebrate(code){
 }
 function showLeaderboard(){
   const rows = S.users.map(u=>({u, n:SUM.leads[u.id].length, visited:allCountries().filter(c=>stats(u.id,c)).length})).sort((a,b)=>b.n-a.n||b.visited-a.visited);
-  let html = `<h2>Leaderboard</h2><div class="sub">Ranked by countries led. Highest score in a country leads it.</div><h3>Friends league</h3><div class="lb">`;
+  let html = `<h2>Leaderboard</h2><div class="sub">Ranked by countries led. Highest score in a country leads it.</div><h3>⚔️ Head to head</h3><div class="sub">Pick anyone to go 1v1.</div>${vsPicker(null)}<h3>Friends league</h3><div class="lb">`;
   html += rows.map((r,i)=>`<div class="card" style="cursor:pointer" onclick="location.hash='#/profile/${r.u.id}'"><div class="row"><div class="rank">${i+1}</div><div class="av" style="background:${r.u.color}">${esc(r.u.name[0])}</div><div><b>${esc(r.u.name)}${r.u.id===ME?' (you)':''}</b><div class="sub">${r.visited} visited · ${SUM.leads[r.u.id].slice(0,8).map(c=>flagImg(c,18)).join(' ')}</div></div><div class="score">${r.n}</div></div>${r.u.id!==ME?`<button class="chip vs" onclick="event.stopPropagation();location.hash='#/compare/${r.u.id}'">⚔️ Compare with ${esc(r.u.name)}</button>`:`<button class="chip vs" onclick="event.stopPropagation();location.hash='#/share'">📤 Share my map</button>`}</div>`).join('');
   html += `</div><h3>Closest races</h3><div class="clist">`;
   const races = allCountries().map(c=>({c,b:board(c)})).filter(x=>x.b.length>1).sort((a,b)=>(a.b[0].score-a.b[1].score)-(b.b[0].score-b.b[1].score)).slice(0,6);
@@ -316,13 +334,16 @@ function vsData(oid){
   const ml = SUM.leads[ME], tl = SUM.leads[oid], common = [...mv].filter(c=>tv.has(c));
   return {mv, tv, cat, ml, tl, common};
 }
+function vsPicker(cur){ return `<div class="vspick">${S.users.filter(u=>u.id!==ME).map(u=>`<a class="vsp${u.id===cur?' on':''}" href="#/compare/${u.id}" style="--c:${u.color}"><span class="av" style="background:${u.color}">${esc(u.name[0])}</span>${esc(u.name)}</a>`).join('')}</div>`; }
 function showCompare(oid){
+  if(!oid){ const f=S.users.find(u=>u.id!==ME); if(f) oid=f.id; }
   const o = user(oid); if(!o || oid===ME){ location.hash='#/leaderboard'; return; }
   const me = user(ME), d = vsData(oid);
   const col = {you:me.color, them:o.color, onlyyou:mix(me.color,.55), onlythem:mix(o.color,.55), other:'#cfc6b8'};
   const lab = {you:'You lead', them:esc(o.name)+' leads', onlyyou:'Only you', onlythem:'Only '+esc(o.name), other:'Both, someone else leads'};
   const tile = (v,l,c) => `<div><b style="${c?'color:'+c:''}">${v}</b><small>${l}</small></div>`;
   let html = `<div class="vshead"><div class="av" style="background:${me.color}">${esc(me.name[0])}</div><span>vs</span><div class="av" style="background:${o.color}">${esc(o.name[0])}</div><h2 style="margin:0 0 0 6px">You vs ${esc(o.name)}</h2></div>
+   <div class="sub" style="margin-top:6px">Compare against:</div>${vsPicker(oid)}
    <div class="sub">Each country is colored by who leads it on score.</div>
    <div id="vsmap"></div>
    <div class="mlegend" id="vslegend">${Object.keys(col).map(k=>`<span><i style="background:${col[k]}"></i>${lab[k]}</span>`).join('')}</div>
@@ -397,18 +418,18 @@ function manualForm(pre, prefill){
    <label>Country</label><select id="fCountry">${countryOptions(code)}</select>
    <div class="two"><div><label>Start date</label><input type="date" id="fStart" value="${(prefill&&prefill.start)||new Date().toISOString().slice(0,10)}"></div>
    <div><label>Length (weeks)</label><input type="number" id="fWeeks" min="0.1" step="0.5" value="${(prefill&&prefill.weeks)||1}"></div></div>
-   <label>Places visited</label><div id="fPlaces" class="chips"></div>
+   <label>Places visited</label><div id="fPlaces"></div>
    <button class="btn" id="fSave">Save trip</button><div id="fPreview" class="sub" style="margin-top:10px;text-align:center"></div>`;
   const draw = () => {
     const c = $('#fCountry').value, p = placesOf(c);
-    $('#fPlaces').innerHTML = [...new Set([].concat(p.city,p.site,p.nature))].map(n=>{ const t=typeOf(c,n); return `<button class="chip" data-p="${esc(n)}" title="${t}">${TYPES[t].i} ${esc(n)}</button>`; }).join('');
-    $('#fPlaces').querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>ch.classList.toggle('on'));
+    $('#fPlaces').innerHTML = placeCards(c, new Set(prefill&&prefill.places||[]));
+    $('#fPlaces').querySelectorAll('.pcard').forEach(ch=>ch.onclick=()=>{ ch.classList.toggle('on'); ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop'); });
     if(!PLACES[c]) $('#fPlaces').insertAdjacentHTML('beforeend','<div class="sub" style="width:100%">Placeholder list for this country (real lists coming).</div>');
   };
   $('#fCountry').onchange = draw; draw();
   $('#fSave').onclick = () => {
     const t = {id:'t'+Date.now(), user:$('#fUser').value, country:$('#fCountry').value, start:$('#fStart').value, weeks: Math.max(0.1, +$('#fWeeks').value||1),
-      places:[...$('#fPlaces').querySelectorAll('.chip.on')].map(c=>c.dataset.p)};
+      places:[...$('#fPlaces').querySelectorAll('.pcard.on')].map(c=>c.dataset.p)};
     const before = board(t.country)[0], firstTime = t.user===ME && !stats(ME, t.country);
     S.trips.push(t); save(); refresh();
     const after = board(t.country)[0];
