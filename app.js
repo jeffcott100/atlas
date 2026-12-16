@@ -97,9 +97,9 @@ const LAND = '#fbfcfd';
 function capColor(f){
   const c = codeOf(f), st = SUM.status[c];
   if(!st) return 'rgba(0,0,0,0)';
-  return hexA(user(board(c)[0].uid).color, 0.26);
+  return hexA(user(board(c)[0].uid).color, 0.45);
 }
-const strokeColor = f => { const c = codeOf(f), st = SUM.status[c]; return st==='contested' ? 'rgba(0,0,0,0)' : st ? hexA(user(board(c)[0].uid).color, .7) : 'rgba(255,255,255,.18)'; };
+const strokeColor = f => { const c = codeOf(f), st = SUM.status[c]; return st==='contested' ? 'rgba(0,0,0,0)' : st ? user(board(c)[0].uid).color : 'rgba(255,255,255,.18)'; };
 function contestedPaths(){
   const out=[]; SUM.contested.forEach(c=>{ const f=BYCODE[c]; if(!f) return;
     const polys = f.geometry.type==='Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
@@ -416,24 +416,25 @@ function manualForm(pre, prefill){
     location.hash = (firstTime ? '#/new/' : '#/country/')+t.country;
   };
 }
+const fmtRange=(a,b)=>{ const o={day:'numeric',month:'short',year:'numeric'}, x=a.toLocaleDateString('en-GB',o), y=b.toLocaleDateString('en-GB',o); return x===y?x:x+' – '+y; };
 function scanForm(){
   const box = $('#addBody');
-  box.innerHTML = `<label class="scanbox" for="fFiles"><div style="font-size:30px">📷</div><b>Choose photos from a trip</b><div class="sub" style="margin-top:4px">Only GPS + date are read, on this device. Photos are never uploaded.</div></label>
-   <input type="file" id="fFiles" accept="image/*" multiple class="hidden"><div id="scanOut"></div>`;
+  box.innerHTML = `<label class="scanbox" for="fFiles"><div style="font-size:30px">📷</div><b>Choose photos from a trip</b><div class="sub" style="margin-top:4px">🔒 Photos stay on your phone. Only GPS + date are read, right here; nothing is uploaded.</div></label>
+   <input type="file" id="fFiles" accept="image/*,.heic,.heif,image/heic,image/heif" multiple class="hidden"><div id="scanOut"></div>`;
   $('#fFiles').onchange = async e => {
     const files = [...e.target.files], out = $('#scanOut'); out.innerHTML = `<div class="sub" style="margin-top:12px">Reading ${files.length} photos…</div>`;
-    const pts = []; let noGps = 0;
+    const pts = []; let noGps = 0, outside = 0;
     for(const f of files){
       try{ const d = await exifr.parse(f, {gps:true, pick:['DateTimeOriginal','CreateDate','latitude','longitude','GPSLatitude','GPSLongitude','GPSLatitudeRef','GPSLongitudeRef']});
-        if(d && d.latitude!=null){ const c = countryAt(d.latitude,d.longitude); const dt = d.DateTimeOriginal||d.CreateDate||new Date(f.lastModified); if(c) pts.push({c, t:new Date(dt)}); else noGps++; } else noGps++;
+        if(d && d.latitude!=null){ const c = countryAt(d.latitude,d.longitude); const dt = d.DateTimeOriginal||d.CreateDate||new Date(f.lastModified); if(c) pts.push({c, t:new Date(dt)}); else outside++; } else noGps++;
       }catch(err){ noGps++; }
     }
-    // group into trips: same country, gaps under 7 days
+    // group into trips: same country; more than 3 days between photos = new trip
     pts.sort((a,b)=>a.t-b.t); const trips=[];
-    pts.forEach(p=>{ const last=trips[trips.length-1]; if(last && last.c===p.c && (p.t-last.end)<7*864e5){ last.end=p.t; last.n++; } else trips.push({c:p.c,start:p.t,end:p.t,n:1}); });
+    pts.forEach(p=>{ const last=trips[trips.length-1]; if(last && last.c===p.c && (p.t-last.end)<=3*864e5){ last.end=p.t; last.n++; } else trips.push({c:p.c,start:p.t,end:p.t,n:1}); });
     if(!trips.length){ out.innerHTML = `<div class="card" style="margin-top:12px">No location data found in ${files.length} photo(s). Many apps strip GPS when sharing; try originals from your camera roll, or add the trip manually.</div>`; return; }
-    out.innerHTML = `<h3>Found ${trips.length} trip${trips.length>1?'s':''}</h3>` + trips.map((t,i)=>{ const wk=Math.max(0.1,((t.end-t.start)/864e5+1)/7); return `<div class="card"><div class="row"><input type="checkbox" checked data-i="${i}" style="width:20px;height:20px">${flagImg(t.c,30)}<div><b>${esc(cname(t.c))}</b><div class="sub">${t.start.toISOString().slice(0,10)} · ${wk.toFixed(1)} wk · ${t.n} photos</div></div></div></div>`; }).join('')
-      + (noGps?`<div class="sub">${noGps} photo(s) had no usable location.</div>`:'') + `<button class="btn" id="scanSave">Add selected trips</button><div class="sub" style="margin-top:8px">Tip: open a trip afterwards to tick the places you saw.</div>`;
+    out.innerHTML = `<h3>Found ${trips.length} trip${trips.length>1?'s':''}</h3>` + trips.map((t,i)=>{ const wk=Math.max(0.1,((t.end-t.start)/864e5+1)/7); return `<div class="card"><div class="row"><input type="checkbox" checked data-i="${i}" style="width:20px;height:20px">${flagImg(t.c,30)}<div><b>${esc(cname(t.c))}</b><div class="sub">${fmtRange(t.start,t.end)} · ${t.n} photo${t.n>1?'s':''}</div></div></div></div>`; }).join('')
+      + ((noGps||outside)?`<div class="sub">Skipped ${noGps+outside} photo${noGps+outside>1?'s':''}: ${[noGps?noGps+' with no GPS':'',outside?outside+' outside any country':''].filter(Boolean).join(', ')}.</div>`:'') + `<button class="btn" id="scanSave">Add selected trips</button><div class="sub" style="margin-top:8px">Tip: open a trip afterwards to tick the places you saw.</div>`;
     $('#scanSave').onclick = () => {
       let n=0; out.querySelectorAll('input[type=checkbox]:checked').forEach(cb=>{ const t=trips[+cb.dataset.i];
         S.trips.push({id:'p'+Date.now()+cb.dataset.i,user:ME,country:t.c,start:t.start.toISOString().slice(0,10),weeks:+Math.max(0.1,((t.end-t.start)/864e5+1)/7).toFixed(1),places:[]}); n++; });
