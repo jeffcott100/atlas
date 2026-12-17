@@ -14,6 +14,7 @@ if(!S || !S.users) S = seed();
 if(S.pal!==3 || S.lv!==1 || S.users.some(u=>!SEED_USERS.find(s=>s.id===u.id))){ const mine=(S.trips||[]).filter(t=>t.user==='jeff' && /^p/.test(t.id)); S = seed(); S.trips.push(...mine); S.pal=3; S.lv=1; localStorage.setItem(KEY, JSON.stringify(S)); }
 const fmtWk = w => { w=+w||0; return w<10 ? String(+w.toFixed(1)) : String(Math.round(w)); };
 const wkLabel = w => fmtWk(w)==='1' ? 'Week' : 'Weeks';
+const pl = (n,w,ws) => `${n} ${n===1?w:(ws||w+'s')}`;
 const livedLabel = m => m>=12 ? `${+(m/12).toFixed(m%12?1:0)} yr${m===12?'':'s'}` : `${m} mo`;
 const AVATARS=['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12','compass','globe','plane','palm'];
 const avOf = u => u.id===ME ? (localStorage.getItem('atlas.avatar')||'') : ((SEED_USERS.find(s=>s.id===u.id)||{}).avatar||'');
@@ -331,7 +332,7 @@ function renderLegend(){
   if(!PLAYER){ card.hidden=true; return; }
   const u = user(PLAYER), cs = allCountries().filter(c=>stats(PLAYER,c)), tot = cs.reduce((a,c)=>a+stats(PLAYER,c).score,0);
   card.hidden=false; card.style.setProperty('--c',u.color);
-  card.innerHTML = `<div class="av" style="background:${avBg(u)}">${avIn(u)}</div><div class="pci"><b>${esc(u.name)} <em>${Math.round(tot)} pts</em></b><div class="sub">${cs.length} countries · #1 in ${SUM.leads[PLAYER].length}</div></div><button aria-label="Show all">✕</button>`;
+  card.innerHTML = `<div class="av" style="background:${avBg(u)}">${avIn(u)}</div><div class="pci"><b>${esc(u.name)} <em>${Math.round(tot)} pts</em></b><div class="sub">${pl(cs.length,'country','countries')} · #1 in ${SUM.leads[PLAYER].length}</div></div><button aria-label="Show all">✕</button>`;
   card.querySelector('button').onclick=()=>setPlayer(null);
   const lt = lg.getBoundingClientRect().top; if(lt>0) card.style.bottom = Math.round(innerHeight - lt + 10)+'px';
 }
@@ -384,7 +385,7 @@ function breakdownCard(s, rank, leaderScore){
     <details class="bdx"><summary>Score breakdown</summary><div class="bd"><span>Cities ${s.seenCity.length}/${s.cityCount} (50%)</span><span>${f1(s.parts.cities)}</span>
       <span>Sites + nature ${s.seenSite.length+s.seenNat.length}/${s.siteCount} (30%)</span><span>${f1(s.parts.sites)}</span>
       <span>Depth ${fmtWk(s.weeks)} ${wkLabel(s.weeks).toLowerCase()} (10%)</span><span>${f1(s.parts.depth)}</span>${s.livedMo?`<span>Lived here ${livedLabel(s.livedMo)} (bonus)</span><span>${f1(s.parts.lived)}</span>`:''}
-      <span>Frequency ${s.trips} trips (10%)</span><span>${f1(s.parts.freq)}</span>${s.parts.born?`<span>Born here</span><span>+${f1(s.parts.born)}</span>`:''}</div>
+      <span>Frequency ${pl(s.trips,'trip')} (10%)</span><span>${f1(s.parts.freq)}</span>${s.parts.born?`<span>Born here</span><span>+${f1(s.parts.born)}</span>`:''}</div>
     <div class="places">${s.seen.length?Object.keys(TYPES).map(t=>[t, s.seen.filter(x=>typeOf(s.code,x)===t)]).filter(x=>x[1].length).map(([l,v])=>`<b>${l}</b> ${esc(v.join(' · '))}`).join('<br>'):'No listed places yet'}</div></details></div>`;
 }
 const TNAMES = {FRA:'French Guiana, Réunion, Martinique, Guadeloupe, Mayotte, New Caledonia, French Polynesia and other overseas France', USA:'Puerto Rico, Guam, the US Virgin Islands and other US territories', GBR:'Gibraltar, the Falklands, Bermuda, the Cayman Islands and other British territories', NLD:'Aruba, Curaçao, Sint Maarten and the Caribbean Netherlands', DNK:'the Faroe Islands', NOR:'Svalbard', AUS:'Norfolk, Christmas and Cocos Islands', NZL:'the Cook Islands, Niue and Tokelau', CHN:'Hong Kong and Macau', FIN:'the Åland Islands'};
@@ -476,7 +477,7 @@ function whoViz(code, b){
   const seenAny = names.filter(n=>b.some(s=>s.seen.includes(n))), rest = names.filter(n=>!seenAny.includes(n));
   return `<h3>Who's been</h3><div class="card wviz"><div class="wcols">${cols}</div></div>
    <h3>Who has which place</h3><div class="card mtx"><div class="mscroll"><table><thead><tr><th></th>${b.map(s=>{ const u=user(s.uid); return `<td><div class="av sm" style="background:${avBg(u)}" title="${esc(u.name)}">${avIn(u)}</div></td>`; }).join('')}</tr></thead><tbody>${seenAny.map(row).join('')}</tbody></table></div>
-   ${rest.length?`<details class="mrest"><summary>${rest.length} places nobody has yet</summary><div class="places">${esc(rest.join(' · '))}</div></details>`:''}</div>`;
+   ${rest.length?`<details class="mrest"><summary>${pl(rest.length,'place')} nobody has yet</summary><div class="places">${esc(rest.join(' · '))}</div></details>`:''}</div>`;
 }
 function bindPlaceCards(root, code){
   root.querySelectorAll('.pcards .pcard').forEach(el=>el.onclick=()=>togglePlace(root, code, el));
@@ -581,14 +582,14 @@ function showProfile(uid){
   const u = user(uid) || user(ME), cs = allCountries().filter(c=>stats(u.id,c)).map(c=>({c,s:stats(u.id,c),b:board(c)})).sort((a,b)=>b.s.score-a.s.score);
   const weeks = cs.reduce((a,x)=>a+x.s.weeks,0);
   let html = `<div class="row"><div class="av" style="background:${avBg(u)};width:52px;height:52px;font-size:22px">${avIn(u)}</div><div><h2 style="margin:0">${esc(u.name)}</h2><div class="sub">${u.id===ME?'Your passport':'Friend'}</div></div></div>${u.id!==ME?`<button class="btn" onclick="location.hash='#/compare/${u.id}'">⚔️ Compare 1v1</button>`:`<button class="btn ghost" onclick="location.hash='#/share'">📤 Share my map</button>`}
-   <div class="stat"><div><b>${SUM.leads[u.id].length}</b><small>Top explorer</small></div><div><b>${cs.length}</b><small>Visited</small></div><div><b>${Math.round(weeks)}</b><small>Weeks away</small></div></div>`;
+   <div class="stat"><div><b>${SUM.leads[u.id].length}</b><small>Top explorer</small></div><div><b>${cs.length}</b><small>Visited</small></div><div><b>${Math.round(weeks)}</b><small>${Math.round(weeks)===1?'Week':'Weeks'} away</small></div></div>`;
   if(u.id===ME) html += `<button class="btn" onclick="location.hash='#/recap'">${ico('cal',18,2.4)} My year recap</button>` + statsHTML() + milestonesHTML() + wishHTML();
   if(u.id===ME) html += `<label>Profile picture</label><div class="avpick"><button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="assets/avatars/${k}.svg" alt="${k}"></button>`).join('')}</div>`;
   if(u.id===ME) html += `<label>Your color</label><input type="color" id="myColor" value="${u.color}" style="height:44px;padding:4px">`;
-  html += `<h3>Countries</h3><div class="clist">` + cs.map(({c,s,b})=>{ const lead=b[0].uid===u.id; return `<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${s.trips} trips · ${+s.weeks.toFixed(1)} wk · ${lead?'<span style="color:'+u.color+'">top explorer</span>':'#'+(b.findIndex(x=>x.uid===u.id)+1)+' of '+b.length}</div></div><div class="score" style="font-size:16px">${pct(s.score)}</div></div></div>`; }).join('') + `</div>`;
+  html += `<h3>Countries</h3><div class="clist">` + cs.map(({c,s,b})=>{ const lead=b[0].uid===u.id; return `<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${pl(s.trips,'trip')} · ${+s.weeks.toFixed(1)} wk · ${lead?'<span style="color:'+u.color+'">top explorer</span>':'#'+(b.findIndex(x=>x.uid===u.id)+1)+' of '+b.length}</div></div><div class="score" style="font-size:16px">${pct(s.score)}</div></div></div>`; }).join('') + `</div>`;
   if(u.id===ME){
     const mineTrips = S.trips.filter(t=>t.user===ME).sort((a,b)=>b.start.localeCompare(a.start));
-    html += `<h3>Your trips</h3>` + mineTrips.map(t=>`<div class="card"><div class="row">${flagImg(t.country,26)}<div><b>${esc(cname(t.country))}</b><div class="sub">${esc(t.start)} · ${t.lived?'lived '+livedLabel(t.lived):t.weeks+' wk'} · ${(t.places||[]).length} places</div></div><button class="chip" style="margin-left:auto" data-del="${t.id}">Delete</button></div></div>`).join('');
+    html += `<h3>Your trips</h3>` + mineTrips.map(t=>`<div class="card"><div class="row">${flagImg(t.country,26)}<div><b>${esc(cname(t.country))}</b><div class="sub">${esc(t.start)} · ${t.lived?'lived '+livedLabel(t.lived):t.weeks+' wk'} · ${pl((t.places||[]).length,'place')}</div></div><button class="chip" style="margin-left:auto" data-del="${t.id}">Delete</button></div></div>`).join('');
     html += `<button class="btn ghost" id="resetBtn">Reset demo data</button>`;
   }
   openSheet(html,'full');
@@ -670,7 +671,7 @@ async function showShare(){
   const dl = () => { const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='atlas-map.png'; a.click(); };
   $('#dlBtn').onclick = dl;
   $('#shareBtn').onclick = async () => {
-    if(navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file], title:'My Atlas map', text:`I'm the top explorer of ${SUM.leads[ME].length} countries on Atlas`}); }catch(e){} }
+    if(navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file], title:'My Atlas map', text:`I'm the top explorer of ${pl(SUM.leads[ME].length,'country','countries')} on Atlas`}); }catch(e){} }
     else { dl(); toast('Sharing not supported here, downloaded instead'); }
   };
 }
@@ -739,7 +740,7 @@ async function drawRecap(year){
   x.fillStyle=ink; x.font='700 200px Fredoka, sans-serif'; x.fillText(String(year),100,380);
   x.fillStyle=soft; x.font='800 40px Nunito, sans-serif'; x.fillText(me.name+"'s recap",108,445); if(AVIMG&&AVIMG.complete&&AVIMG.naturalWidth){ const rw=x.measureText(me.name+"'s recap").width; x.save(); x.beginPath(); x.roundRect(128+rw,398,60,60,16); x.clip(); x.drawImage(AVIMG,128+rw,398,60,60); x.restore(); }
   const by=500, bw=(W-220-40)/3;
-  [[d.cs.length, d.cs.length===1?'country':'countries'],[d.fresh.length,'new ones'],[d.places,'places']].forEach(([v,l],i)=>{ const bx=110+i*(bw+20);
+  [[d.cs.length, d.cs.length===1?'country':'countries'],[d.fresh.length,d.fresh.length===1?'new one':'new ones'],[d.places,d.places===1?'place':'places']].forEach(([v,l],i)=>{ const bx=110+i*(bw+20);
     x.fillStyle=i?'#fbf7f0':coral; x.beginPath(); x.roundRect(bx,by,bw,190,32); x.fill(); x.textAlign='center';
     x.fillStyle=i?ink:'#fff'; x.font='700 100px Fredoka, sans-serif'; x.fillText(v,bx+bw/2,by+118); x.fillStyle=i?soft:'#fff'; x.font='800 28px Nunito, sans-serif'; x.fillText(l.toUpperCase(),bx+bw/2,by+162); x.textAlign='left'; });
   x.fillStyle=ink; x.font='800 32px Nunito, sans-serif'; x.fillText('FLAGS COLLECTED',110,770);
@@ -789,8 +790,7 @@ function manualForm(pre, prefill){
   const box = $('#addBody');
   box.innerHTML = `<label>Who</label><select id="fUser">${S.users.map(u=>`<option value="${u.id}">${esc(u.name)}${u.id===ME?' (you)':''}</option>`).join('')}</select>
    <label>Country</label><select id="fCountry">${countryOptions(code)}</select>
-   <div class="two"><div><label>Start date</label><input type="date" id="fStart" value="${(prefill&&prefill.start)||new Date().toISOString().slice(0,10)}"></div>
-   <div><label>Length</label><div style="display:flex;gap:6px"><input type="number" id="fWeeks" min="0.1" step="0.5" value="${(prefill&&prefill.weeks)||1}" style="flex:1;min-width:0"><select id="fUnit" style="width:auto"></select></div></div></div>
+   <label>Length</label><div style="display:flex;gap:8px"><input type="number" id="fWeeks" min="0.1" step="0.5" value="${(prefill&&prefill.weeks)||1}" style="flex:1;min-width:0"><select id="fUnit" style="flex:1;min-width:0"></select></div>
    <div class="seg" id="fKind"><button data-k="trip" class="on">✈️ Trip</button><button data-k="lived">🏠 Lived here</button></div>
    <label>Places visited</label><div id="fPlaces"></div>
    <button class="btn" id="fSave">Save trip</button><div id="fPreview" class="sub" style="margin-top:10px;text-align:center"></div>`;
@@ -804,7 +804,7 @@ function manualForm(pre, prefill){
   $('#fKind').querySelectorAll('button').forEach(bt=>bt.onclick=()=>{ kind=bt.dataset.k; $('#fKind').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===bt)); units(); $('#fSave').textContent = kind==='trip'?'Save trip':'Save lived here'; }); units();
   $('#fCountry').onchange = draw; draw();
   $('#fSave').onclick = () => {
-    const t = {id:'t'+Date.now(), user:$('#fUser').value, country:normCode($('#fCountry').value), start:$('#fStart').value, ...(()=>{ const v=Math.max(0.1,+$('#fWeeks').value||1), u=$('#fUnit').value;
+    const t = {id:'t'+Date.now(), user:$('#fUser').value, country:normCode($('#fCountry').value), start:(prefill&&prefill.start)||new Date().toISOString().slice(0,10), ...(()=>{ const v=Math.max(0.1,+$('#fWeeks').value||1), u=$('#fUnit').value;
         return kind==='lived' ? {weeks:0, lived:Math.max(1,Math.round(u==='y'?v*12:v))} : {weeks:+(u==='d'?v/7:v).toFixed(2)}; })(),
       places:[...$('#fPlaces').querySelectorAll('.pcard.on')].map(c=>c.dataset.p)};
     const before = board(t.country)[0], firstTime = t.user===ME && !stats(ME, t.country);
@@ -890,7 +890,7 @@ function drawMenu(){
      <h3>Go to</h3><a class="card row" style="text-decoration:none;color:inherit" href="#/leaderboard">🏆 Rankings</a><a class="card row" style="text-decoration:none;color:inherit" href="#/badges">🏅 Badges</a><a class="card row" style="text-decoration:none;color:inherit" href="#/unesco">🏛️ UNESCO sites map</a><a class="card row" style="text-decoration:none;color:inherit" href="#/parks">🏞️ US National Parks map</a><a class="card row" style="text-decoration:none;color:inherit" href="#/add">＋ Add trip</a><a class="card row" style="text-decoration:none;color:inherit" href="#/profile">👤 Profile</a>`;
   } else {
     const cs = allCountries().map(c=>({c,b:board(c)})).sort((a,b)=>cname(a.c).localeCompare(cname(b.c)));
-    mb.innerHTML = `<div class="sub" style="margin-bottom:10px">${cs.length} countries in play</div><div class="clist">` + cs.map(({c,b})=>`<a class="card row" style="text-decoration:none;color:inherit" href="#/country/${c}">${flagImg(c,28)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(user(b[0].uid).name)} · ${pct(b[0].score)}</div></div><span class="dot" style="margin-left:auto;background:${SUM.status[c]==='contested'?'var(--gold)':user(b[0].uid).color}"></span></a>`).join('')+'</div>';
+    mb.innerHTML = `<div class="sub" style="margin-bottom:10px">${pl(cs.length,'country','countries')} in play</div><div class="clist">` + cs.map(({c,b})=>`<a class="card row" style="text-decoration:none;color:inherit" href="#/country/${c}">${flagImg(c,28)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(user(b[0].uid).name)} · ${pct(b[0].score)}</div></div><span class="dot" style="margin-left:auto;background:${SUM.status[c]==='contested'?'var(--gold)':user(b[0].uid).color}"></span></a>`).join('')+'</div>';
   }
 }
 $('#menuBtn').onclick = openMenu; $('#menuClose').onclick = closeMenu; $('#menuBg').onclick = closeMenu;
