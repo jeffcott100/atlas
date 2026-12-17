@@ -307,7 +307,10 @@ h3.lbl em{font:800 11px Nunito;letter-spacing:.4px;text-transform:none;color:var
 /* perforated stamp postcards */
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:16px 14px}
 .stampc{position:relative;cursor:pointer;background:#fff;padding:8px 8px 0;transform:rotate(var(--rot,0deg));transition:transform .15s;
-  -webkit-mask:radial-gradient(circle 5px at 5px 5px,#0000 98%,#000) -5px -5px/12px 12px round;mask:radial-gradient(circle 5px at 5px 5px,#0000 98%,#000) -5px -5px/12px 12px round;filter:drop-shadow(0 3px 6px rgba(80,60,30,.12))}
+  /* perforations only along the edge: hole pattern on the 6px border band, solid fill for everything inside */
+  -webkit-mask:radial-gradient(circle 5px at 5px 5px,#0000 98%,#000) -5px -5px/12px 12px round border-box,linear-gradient(#000 0 0) padding-box;
+  mask:radial-gradient(circle 5px at 5px 5px,#0000 98%,#000) -5px -5px/12px 12px round border-box,linear-gradient(#000 0 0) padding-box;
+  border:6px solid #fff;filter:drop-shadow(0 3px 6px rgba(80,60,30,.12))}
 .sgrid .stampc:nth-child(3n+1){--rot:-1.2deg}.sgrid .stampc:nth-child(3n+2){--rot:.8deg}
 .stampc:active{transform:scale(.97)}
 .stampc .sart{position:relative;border-radius:4px;overflow:hidden}
@@ -317,7 +320,7 @@ h3.lbl em{font:800 11px Nunito;letter-spacing:.4px;text-transform:none;color:var
 .stampc .sfoot{display:flex;align-items:center;gap:7px;padding:9px 2px 12px}
 .stampc .pname{flex:1;min-width:0;font:900 14.5px/1.1 Nunito,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stampc .pmeta{font-size:11px;font-weight:800;color:var(--soft)}
-.stampc.lead{background:#fff6e3}
+.stampc.lead{background:#fff6e3;border-color:#fff6e3}
 /* segmented controls */
 .seg{background:var(--cream2);border-radius:18px;padding:5px;margin:16px 0}
 .seg button{padding:11px 8px;border-radius:14px;font-weight:900;font-size:14px}
@@ -372,3 +375,27 @@ h3.lbl em{font:800 11px Nunito;letter-spacing:.4px;text-transform:none;color:var
   #legend{bottom:96px}
   #pcard{bottom:140px}
 }
+
+/* keep the legend in the visible map area beside the desktop side panel */
+@media (min-width:900px){ body:has(#sheet:not(.hidden)) #legend{right:500px;left:24px} }
+/* player view country labels */
+#plabels{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.plabel{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;background:#ffffffeb;border-radius:999px;padding:2px 7px 2px 3px;font:800 10.5px/1.2 Nunito,sans-serif;color:var(--ink);white-space:nowrap;box-shadow:0 1px 4px rgba(40,30,20,.18)}
+.plabel .fimg{border-radius:2px;width:16px!important;height:11px!important;object-fit:cover}
+/* election-night results popup */
+#globe .rpop .maplibregl-popup-content{padding:0;border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(30,25,40,.25)}
+.rcard{width:240px;font-family:Nunito,sans-serif;color:var(--ink)}
+.rhead{display:flex;align-items:center;gap:10px;padding:11px 13px;background:var(--ink);color:#fff}
+.rhead .fimg{border-radius:3px;flex:none;object-fit:cover}
+.rhead b{display:block;font:900 16px/1.1 Nunito,sans-serif}
+.rhead small{display:block;font-size:11px;font-weight:700;opacity:.75;margin-top:2px}
+.rbars{padding:9px 13px 11px;display:flex;flex-direction:column;gap:7px}
+.rb{display:grid;grid-template-columns:10px 54px 1fr 42px;align-items:center;gap:7px;font-size:12px;font-weight:800}
+.rb .sw{width:10px;height:10px;border-radius:3px}
+.rb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rb .tr{height:10px;background:#eef0f3;border-radius:999px;overflow:hidden}
+.rb .tr span{display:block;height:100%;border-radius:999px}
+.rb b{text-align:right;font-weight:900;font-variant-numeric:tabular-nums}
+.rb.top{font-size:13px}.rb.top .tr{height:14px}
+.rb.zero{color:#a8a3ad}
+.rview{display:block;text-align:center;padding:11px;background:#f4f1ec;color:var(--ink);font-weight:900;font-size:13.5px;text-decoration:none;border-top:1px solid #e8e3da}
