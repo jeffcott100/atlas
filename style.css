@@ -399,3 +399,53 @@ h3.lbl em{font:800 11px Nunito;letter-spacing:.4px;text-transform:none;color:var
 .rb.top{font-size:13px}.rb.top .tr{height:14px}
 .rb.zero{color:#a8a3ad}
 .rview{display:block;text-align:center;padding:11px;background:#f4f1ec;color:var(--ink);font-weight:900;font-size:13.5px;text-decoration:none;border-top:1px solid #e8e3da}
+/* v2 polish: labels under popups, single-line stat labels, 2-line player card */
+#plabels{z-index:1}
+#globe .maplibregl-popup{z-index:4}
+.pill small{white-space:nowrap;display:block}
+.pill{min-width:56px}
+#pcard .pci{min-width:0}
+#pcard .pci b{display:block;white-space:nowrap;font-size:14px}
+#pcard .pci b em{font-style:normal;font-weight:800;color:var(--soft);font-size:12px;margin-left:4px}
+#pcard .pci .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* wishlist */
+.wishbtn{display:inline-flex;align-items:center;gap:5px;border:2px solid #fff;background:#ffffffe6;color:var(--ink);border-radius:999px;padding:4px 11px 4px 8px;font:900 12px Nunito,sans-serif;margin:0 0 6px;box-shadow:0 2px 6px rgba(80,60,30,.1);cursor:pointer}
+.wishbtn.on{background:var(--jeff);border-color:var(--jeff);color:#fff}
+.wishbtn.on .ico{fill:currentColor}
+h3 .ico{vertical-align:-2px;color:var(--jeff)}
+h3 .cnt{font:800 12px Nunito,sans-serif;font-style:normal;color:var(--soft);background:#fff;border-radius:999px;padding:2px 8px;margin-left:4px}
+.wrow{cursor:pointer}.wrow .wx{margin-left:auto;border:0;background:var(--bg);width:28px;height:28px;border-radius:50%;color:var(--soft);font-weight:900}
+.wempty{display:flex;gap:8px;align-items:center;font-weight:700}.wempty .ico{flex:none;color:var(--jeff)}
+/* stats */
+.stx .card{padding:14px}
+.sring{display:flex;align-items:center;gap:14px}
+.sring b,.shd b{font:700 30px/1 Fredoka,sans-serif;display:block}
+.shd b span{font-size:17px;color:var(--soft)}
+.sring small,.shd small{font-size:10.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--soft);font-weight:900}
+.shd{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.c7{display:flex;flex-wrap:wrap;gap:5px}
+.c7 span{font:800 11.5px Nunito,sans-serif;padding:4px 9px;border-radius:999px;background:var(--bg);color:#b5aebb;border:1.5px dashed #ddd4c5}
+.c7 span.on{background:var(--jeff);color:#fff;border:1.5px solid var(--jeff)}
+.ybars{display:flex;align-items:flex-end;gap:3px;height:110px}
+.yb{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;padding-bottom:16px}
+.yb i{display:block;width:100%;max-width:18px;background:var(--jeff);border-radius:6px 6px 3px 3px;min-height:3px}
+.yb em{position:absolute;font:900 10px Nunito,sans-serif;font-style:normal;color:var(--ink);bottom:calc(16px + var(--h,0px))}
+.yb em{display:none}
+.yb span{position:absolute;bottom:0;font:800 9px Nunito,sans-serif;color:var(--soft)}
+.vrow{display:grid;grid-template-columns:14px 10px 52px 1fr 26px;align-items:center;gap:7px;font-size:12.5px;font-weight:800;padding:3px 0}
+.vrow i{width:10px;height:10px;border-radius:3px}.vrow .rk{color:var(--soft)}
+.vrow .tr{height:9px;background:#f1eadf;border-radius:999px;overflow:hidden}.vrow .tr span{display:block;height:100%;border-radius:999px}
+.vrow b{text-align:right;font-weight:900}.vrow.me{font-size:13.5px}.vrow.me .tr{height:12px}
+/* milestones */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.mst{background:#fff;border-radius:18px;padding:12px 8px 10px;text-align:center;box-shadow:0 2px 10px rgba(80,60,30,.06);display:flex;flex-direction:column;align-items:center;gap:3px}
+.mst .mi{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--bg);color:#bdb5c3;border:2px dashed #ddd4c5;margin-bottom:4px}
+.mst.on .mi{background:var(--jeff);color:#fff;border:2px solid #fff;box-shadow:0 0 0 2px var(--jeff)}
+.mst b{font:700 13px/1.15 Fredoka,sans-serif}
+.mst small{font-size:10.5px;color:var(--soft);font-weight:700;line-height:1.25}
+.mst em{font-style:normal;font:900 10px Nunito,sans-serif;letter-spacing:.5px;text-transform:uppercase;color:var(--soft);margin-top:3px}
+.mst.on em{color:var(--jeff)}
+.mst:not(.on) b{color:var(--soft)}
+/* recap */
+.yrs{margin-top:12px}
+.recapwrap img{width:100%;border-radius:20px;box-shadow:0 6px 20px rgba(80,60,30,.15);display:block;aspect-ratio:1080/1350;background:#fff}
