@@ -66,8 +66,18 @@ const symSvg = (t,sz) => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}">
 const TYPES = { 'City':{c:'#4f6bd8',i:'🏙️'}, 'UNESCO':{c:'#e08a1e',i:'🏛️'}, 'National park':{c:'#2f9a5f',i:'🌲'}, 'Natural wonder':{c:'#1fa3b8',i:'⛰️'}, 'Other':{c:'#9a5cc6',i:'📍'} };
 const BANNERS = new Set(('FR IT ES PT GB DE NL CH GR NO IS US CA MX BR AR PE JP TH VN ID AU NZ MA ZA EG IN TR HR CZ AT IE CN KR ME '+(window.BANNERS_EXTRA||'')).trim().split(/\s+/));
 const bannerUrl = code => { const a = iso2(code); return a && BANNERS.has(a.toUpperCase()) ? `assets/countries/${a.toUpperCase()}.webp` : ''; };
-function typeOf(code, name){ const p = placesOf(code); if(p.city.includes(name)) return 'City'; if(PLACE_TYPE[name]) return PLACE_TYPE[name]; if(p.site.includes(name)) return 'UNESCO'; if(p.nature.includes(name)) return 'National park'; return 'Other'; }
-const geoOf = (code, name) => (window.PLACE_GEO||{})[code+'|'+name];
+const WHCN = {}; let WHCBY = null;
+function whcOf(code){ if(!WHCBY){ WHCBY={}; (window.WHC||[]).forEach(r=>{ WHCN[r[0]]=r; new Set(r[1].map(normCode)).forEach(c=>(WHCBY[c]=WHCBY[c]||[]).push(r[0])); }); } return WHCBY[code]||[]; }
+const anorm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const ALIAS = {}; // code -> {officialName: curatedName}
+const ALIAS_FIX = {'Kyoto Temples':/ancient kyoto/,'Mount Fuji':/^fujisan/,'Himeji Castle':/^himeji/};
+function aliasOf(code){ if(ALIAS[code]) return ALIAS[code]; const a={}, p=placesOf(code), off=whcOf(code);
+  p.site.concat(p.nature).forEach(c=>{ if(off.includes(c)) return; const q=anorm(c); const hit=(ALIAS_FIX[c]&&off.find(o=>ALIAS_FIX[c].test(anorm(o)))) || off.find(o=>{ const n=anorm(o); return n===q || (q.length>=5 && (n.includes(q)||q.includes(n))); }) || off.find(o=>{ const nt=anorm(o).split(' '), qt=q.split(' ').filter(w=>w.length>=4 && !/^(square|coast|city|town|old|park|national|cathedral)$/.test(w)); return qt.length && qt.every(w=>nt.some(x=>x.slice(0,5)===w.slice(0,5))); }); if(hit && !a[hit]) a[hit]=c; });
+  return ALIAS[code]=a; }
+const unescoList = code => { const off=whcOf(code), al=Object.values(aliasOf(code)); return [...off, ...placesOf(code).site.filter(x=>!off.includes(x)&&!al.includes(x))]; };
+const hasPlace = (code, sel, n) => sel.has(n) || (aliasOf(code)[n] && sel.has(aliasOf(code)[n]));
+function typeOf(code, name){ const p = placesOf(code); if(p.city.includes(name)) return 'City'; if(whcOf(code).includes(name)) return 'UNESCO'; if(PLACE_TYPE[name]) return PLACE_TYPE[name]; if(p.site.includes(name)) return 'UNESCO'; if(p.nature.includes(name)) return 'National park'; return 'Other'; }
+const geoOf = (code, name) => (window.PLACE_GEO||{})[code+'|'+name] || (whcOf(code), WHCN[name] ? [WHCN[name][2],WHCN[name][3]] : null);
 function flagColors(code){ code = normCode(code); if(FLAG_COLORS[code]) return FLAG_COLORS[code]; const fa = (window.FLAG_COLORS_ALL||{})[code]; if(fa && fa.length) return [fa[0], fa[1]||'#ffffff', fa[2]||fa[0]]; let h=0; for(const ch of code) h=(h*31+ch.charCodeAt(0))%360; return [`hsl(${h},60%,48%)`,'#ffffff',`hsl(${(h+150)%360},55%,50%)`]; }
 // Postcard banner: illustrated landmark, or a soft flag-color gradient with the flag.
 function banner(code, cls='banner'){
@@ -109,6 +119,7 @@ function stats(uid, code){
   if(!ts.length) return null;
   const p = placesOf(code), size = p.size||'medium', iconic = p.iconic||[], all = new Set();
   ts.forEach(t=>(t.places||[]).forEach(x=>all.add(x)));
+  const al=aliasOf(code); [...all].forEach(x=>{ if(al[x]){ all.delete(x); all.add(al[x]); } });
   const cityList = p.city.filter(c=>!iconic.includes(c)).slice(0, CFG.cityCap[size]);
   const inList = x => p.city.includes(x)||p.site.includes(x)||p.nature.includes(x);
   const seenCity = p.city.filter(x=>all.has(x)), seenSite = p.site.filter(x=>all.has(x)), seenNat = p.nature.filter(x=>all.has(x));
@@ -341,6 +352,8 @@ function route(){
   hideCelebrate();
   if(h[0]==='new' && h[1]) { closeSheet(); return showCelebrate(h[1]); }
   if(h[0]==='badges') return showBadges();
+  if(h[0]==='unesco'){ badgeTab='un'; badgeMore=0; return showBadges(); }
+  if(h[0]==='parks'){ badgeTab='np'; badgeMore=0; return showBadges(); }
   if(h[0]==='passport') return showPassport();
   if(h[0]==='leaderboard') return showLeaderboard();
   if(h[0]==='add') return showAdd(h[1]);
@@ -380,8 +393,8 @@ function showCountry(code){
   if(SPECIAL[code]) html += `<div class="tnote">${ico('globe',15,2.2)}<span>${esc(SPECIAL[code])}</span></div>`;
   else if(TERR[code]) html += `<div class="tnote">${ico('globe',15,2.2)}<span>Includes ${esc(terrNames(code))}.</span></div>`;
   html += `<h3 class="lbl">Where you've been</h3><div class="sub">Open a group, tap what you've visited.</div>${placeCards(code, myPlaces(code))}${extraMenus(code)}`;
-  html += `<h3 class="lbl">On the map</h3><div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}"><span class="tsym" style="color:${v.c}">${symSvg(t,13)}</span>${t}</button>`).join('')}<button class="fchip" data-t="visited"><span class="tb hol"></span>Visited only</button></div>
-   <div class="mlegend"><span><i class="sv">${symSvg("City",9)}</i>You visited</span><span><i class="sn">${symSvg("City",9)}</i>Not yet</span><span>Shown on the map · tap a symbol</span></div>`;
+  html += `<h3 class="lbl">On the map</h3><div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}"><span class="tsym" style="color:${v.c}">${symSvg(t,13)}</span>${t}</button>`).join('')}<button class="fchip" data-t="visited"><span class="tb hol"></span>Explored only</button></div>
+   <div class="mlegend"><span><i class="sv">${symSvg("City",9)}</i>You explored</span><span><i class="sn">${symSvg("City",9)}</i>Not yet</span><span>Shown on the map · tap a symbol</span></div>`;
   if(b.length) html += whoViz(code, b);
   if(b.length){ html += `<h3 class="lbl">Head to head</h3>` + b.map((s,i)=>breakdownCard(s,i,b[0].score)).join(''); }
   else html += `<h3 class="lbl">Head to head</h3><div class="card sub">Nobody has explored this one yet. Be the first.</div>`;
@@ -427,15 +440,14 @@ const GROUPS = [['City','Cities',['City']],['UNESCO','UNESCO sites',['UNESCO']],
 const grpHead = (lbl, n, tot, cls='') => `<summary><span class="gl">${lbl}</span><span class="gc ${cls}">${n}/${tot}</span></summary>`;
 function placeCards(code, sel){
   const p = placesOf(code), names = [...new Set([].concat(p.city,p.site,p.nature))];
-  return `<div class="pcards">${GROUPS.map(([k,lbl,ts],gi)=>{ const l=k==='City'?cityChips(code,sel,names):names.filter(n=>ts.includes(typeOf(code,n))); if(!l.length&&k!=='City') return '';
-    return `<details class="pgrp" data-g="${k}"${gi===0?' open':''}>${grpHead(lbl, l.filter(n=>sel.has(n)).length, l.length)}<div class="pchips">${l.map(n=>{ const t=typeOf(code,n), T=TYPES[t]; return `<button type="button" class="pcard${sel.has(n)?' on':''}" data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)}"><span class="pchk">✓</span>${esc(n)}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div>${k==='City'?citySearch(code):''}</details>`; }).join('')}</div>`;
+  return `<div class="pcards">${GROUPS.map(([k,lbl,ts],gi)=>{ const al=Object.values(aliasOf(code)), l=k==='City'?cityChips(code,sel,names):k==='UNESCO'?unescoList(code):names.filter(n=>!al.includes(n)&&!whcOf(code).includes(n)&&ts.includes(typeOf(code,n))); if(!l.length&&k!=='City') return '';
+    return `<details class="pgrp" data-g="${k}"${gi===0?' open':''}>${grpHead(lbl, l.filter(n=>hasPlace(code,sel,n)).length, l.length)}<div class="pchips">${l.map(n=>{ const t=typeOf(code,n), T=TYPES[t]; return `<button type="button" class="pcard${hasPlace(code,sel,n)?' on':''}" data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)}"><span class="pchk">✓</span>${esc(n)}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div>${k==='City'?citySearch(code):''}</details>`; }).join('')}</div>`;
 }
 // Jurisdictions (states/provinces) and US National Parks: tick-off lists, saved per user, not scored
 const extraOf = (code, k) => new Set(((S.extra||{})[code+'|'+k])||[]);
 function extraMenus(code){
   const blk = (k, lbl, list) => { const sel = extraOf(code,k); return `<details class="pgrp xgrp" data-k="${k}">${grpHead(lbl, list.filter(n=>sel.has(n)).length, list.length)}<div class="pchips">${list.map(n=>`<button type="button" class="pcard xch${sel.has(n)?' on':''}" data-x="${esc(n)}" style="--c:#7d8595;--l:#eef0f3"><span class="pchk">✓</span>${esc(n)}</button>`).join('')}</div></details>`; };
   let h = '';
-  const sd = (window.SUBDIV||{})[code]; if(sd) h += blk('sub', '🗺️ '+sd.label, sd.list);
   if(code==='USA' && window.US_NP) h += blk('np', '🏞️ US National Parks', US_NP);
   return h ? `<div class="pcards xmenus">${h}</div>` : '';
 }
@@ -443,7 +455,7 @@ function bindExtra(root, code){
   root.querySelectorAll('.xgrp').forEach(g=>{ const k=g.dataset.k; g.querySelectorAll('.xch').forEach(el=>el.onclick=()=>{
     S.extra = S.extra||{}; const key=code+'|'+k, set=new Set(S.extra[key]||[]), n=el.dataset.x;
     set.has(n)?set.delete(n):set.add(n); S.extra[key]=[...set]; save(); el.classList.toggle('on', set.has(n));
-    g.querySelector('.gc').textContent = set.size+'/'+g.querySelectorAll('.xch').length; }); });
+    g.querySelector('.gc').textContent = set.size+'/'+g.querySelectorAll('.xch').length; CMAP_DRAW && CMAP_DRAW(); }); });
 }
 function syncGroupCounts(root){ root.querySelectorAll('.pcards .pgrp:not(.xgrp)').forEach(g=>{ const c=g.querySelectorAll('.pcard'); g.querySelector('.gc').textContent=[...c].filter(x=>x.classList.contains('on')).length+'/'+c.length; }); }
 // Side-by-side: who has been here, and who has which place
@@ -464,27 +476,31 @@ function togglePlace(root, code, el){ {
     const n=el.dataset.p, on=!el.classList.contains('on'); el.classList.toggle('on',on); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
     const ts=S.trips.filter(t=>t.user===ME&&t.country===code).sort((x,y)=>y.start.localeCompare(x.start));
     if(on){ if(ts.length){ ts[0].places=[...(ts[0].places||[]),n]; } else { S.trips.push({id:'p'+Date.now(),user:ME,country:code,start:new Date().toISOString().slice(0,10),weeks:1,places:[n]}); } }
-    else ts.forEach(t=>t.places=(t.places||[]).filter(x=>x!==n));
+    else { const a=aliasOf(code)[n]; ts.forEach(t=>t.places=(t.places||[]).filter(x=>x!==n&&x!==a)); }
     save(); refresh(); syncGroupCounts(root); const m=stats(ME,code), tl=root.querySelectorAll('.tiles .tile b'); if(tl.length>3){ tl[0].textContent=m?f1(m.score)+'%':'–'; tl[3].textContent=m?m.seen.length:0; }
-    toast(on?`✓ ${n} added`:`${n} removed`);
+    toast(on?`✓ ${n} added`:`${n} removed`); CMAP_DRAW && CMAP_DRAW();
   }
 }
 const mapFilter = { off:new Set(), visited:false };
+let CMAP_DRAW = null;
 function drawCountryMap(code, b){
   if(!G) return; G.stopSpin && G.stopSpin();
-  const p = placesOf(code), names = [...new Set([].concat(p.city,p.site,p.nature))];
+  const p = placesOf(code);
   const draw = () => {
-    clearGlobeMarkers();
-    names.forEach(n=>{
-      const g = geoOf(code,n); if(!g) return;
-      const t = typeOf(code,n), T = TYPES[t], me = b.some(s=>s.uid===ME && s.seen.includes(n));
+    clearGlobeMarkers(); if(!location.hash.startsWith('#/country/'+code)) return;
+    const sel = myPlaces(code), al = Object.values(aliasOf(code)), npSel = extraOf(code,'np');
+    const names = [...new Set([].concat(p.city, unescoList(code), p.nature.filter(x=>!al.includes(x)), [...sel].filter(x=>!al.includes(x))))];
+    const nps = code==='USA' ? (window.US_NP_GEO||[]).map(r=>({n:r[0], g:[r[2],r[3]], me:npSel.has(r[0])||sel.has(r[0])})) : [];
+    const items = names.map(n=>({n, g:geoOf(code,n), t:typeOf(code,n), me:hasPlace(code,sel,n)})).concat(nps.filter(x=>!names.includes(x.n)).map(x=>({...x, t:'National park'})));
+    items.sort((a,c)=>a.me-c.me).forEach(({n,g,t,me})=>{
+      if(!g) return; const T = TYPES[t];
       if(mapFilter.off.has(t) || (mapFilter.visited && !me)) return;
       const el = document.createElement('div'); el.className='pmk '+(me?'v':''); el.style.setProperty('--c',T.c); el.innerHTML=symSvg(t,14);
       GMK.push(new maplibregl.Marker({element:el}).setLngLat([g[1],g[0]])
-        .setPopup(new maplibregl.Popup({offset:14}).setHTML(`<b>${esc(n)}</b><br><span style="color:${T.c};font-weight:800">${t}</span> · ${me?'You visited':'Not yet'}`)).addTo(G));
+        .setPopup(new maplibregl.Popup({offset:14}).setHTML(`<b>${esc(n)}</b><br><span style="color:${T.c};font-weight:800">${t}</span> · ${me?'You explored':'Not yet'}`)).addTo(G));
     });
   };
-  draw();
+  CMAP_DRAW = draw; draw();
   const pad = innerWidth<600 ? {top:40, bottom:Math.round(innerHeight*.44), left:16, right:16} : innerWidth<900 ? {top:70, bottom:Math.round(innerHeight*.55), left:20, right:20} : {top:90, bottom:60, left:40, right:480};
   if(BYCODE[code]){ const g = BYCODE[code].geometry, polys = g.type==='Polygon'?[g.coordinates]:g.coordinates, big = polys.reduce((a,p)=>p[0].length>a[0].length?p:a);
     const xs=big[0].map(q=>q[0]), ys=big[0].map(q=>q[1]); G.fitBounds([[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]], {padding:pad, duration:1200, maxZoom:innerWidth<600?9:7}); }
@@ -511,7 +527,7 @@ function showPassport(){
   const CC = {'Europe':'#f08a7e','Asia':'#f0b43c','North America':'#5a8fd8','South America':'#3fae7a','Africa':'#c9764a','Oceania':'#4fb8c6'};
   const byC = {}; mine.forEach(x=>{ const k=continentOf(x.c); byC[k]=(byC[k]||0)+1; });
   const cs = Object.entries(byC).sort((a,b)=>b[1]-a[1]);
-  let html = `<div class="kicker">My passport</div>
+  let html = `<div class="kicker">My atlas</div>
    <div class="hstat"><b>${mine.length}</b><span>${mine.length===1?'country':'countries'}</span></div>
    <div class="hsub">${conts.size} of 6 continents · top explorer in ${mine.filter(x=>x.lead).length}</div>
    <div class="cbar">${cs.map(([k,n])=>`<i style="flex:${n};background:${CC[k]||'#b9b2a6'}"></i>`).join('')}</div>
@@ -536,10 +552,10 @@ function showCelebrate(code){
     ${banner(code,'banner big')}
     ${flagUrl(code)?`<img class="bigflag" src="${flagUrl(code)}" alt="">`:''}
     <h1>${esc(cname(code))}!</h1>
-    <div class="num">Country #${n} in your passport</div>
+    <div class="num">Country #${n} in your atlas</div>
     <div class="msg">${lead?'👑 You are already its top explorer. Your friends have some catching up to do.':'Now go see more of it to become its top explorer.'}</div>
     <button class="btn" onclick="location.hash='#/country/${code}'">Open ${esc(cname(code))}</button>
-    <button class="btn ghost" style="margin-top:10px" onclick="location.hash='#/passport'">See my passport</button>`;
+    <button class="btn ghost" style="margin-top:10px" onclick="location.hash='#/passport'">See my atlas</button>`;
   el.classList.remove('hidden');
 }
 function showLeaderboard(){
@@ -618,7 +634,7 @@ function drawShareCard(){
   const me=user(ME), visited=allCountries().filter(c=>stats(ME,c)), led=new Set(SUM.leads[ME]), vis=new Set(visited), conts=new Set(visited.map(continentOf));
   x.fillStyle='#fbf6ee'; x.fillRect(0,0,W,H);
   x.fillStyle='#fff'; x.beginPath(); x.roundRect(48,48,W-96,H-96,48); x.fill();
-  x.fillStyle='#3a3340'; x.font='600 64px Fredoka, sans-serif'; x.fillText('Pass', 100, 160); const pw=x.measureText('Pass').width; x.fillStyle=me.color; x.fillText('port', 100+pw, 160);
+  x.fillStyle='#3a3340'; x.font='600 64px Fredoka, sans-serif'; x.fillText('At', 100, 160); const pw=x.measureText('At').width; x.fillStyle=me.color; x.fillText('las', 100+pw, 160);
   x.fillStyle='#8a8090'; x.font='700 32px Nunito, sans-serif'; x.fillText(me.name+"'s world", 100, 210);
   const mx=100, my=260, mw=W-200, mh=mw/2.1;
   x.fillStyle='#eef5f7'; x.beginPath(); x.roundRect(mx-20,my-20,mw+40,mh+40,28); x.fill();
@@ -823,7 +839,8 @@ function badgeOwners(codes, name){ // users with a trip to one of these countrie
 function showBadges(){
   const un = (window.WHC||[]).map(r=>({n:r[0], codes:r[1], lat:r[2], lon:r[3], cat:r[4], ico:r[5], where:r[6]}));
   const np = (window.US_NP_GEO||[]).map(r=>({n:r[0], codes:['USA'], lat:r[2], lon:r[3], ico:npIcon(r[0]), where:r[1]}));
-  [...un,...np].forEach(x=>{ x.who=badgeOwners(x.codes,x.n); x.me=x.who.some(u=>u.id===ME); });
+  const npSel = extraOf('USA','np');
+  [...un,...np].forEach(x=>{ x.who=badgeOwners(x.codes,x.n); x.me=x.who.some(u=>u.id===ME) || (x.codes[0]==='USA' && !x.cat && npSel.has(x.n)); });
   const catL = {C:'Cultural',N:'Natural',M:'Mixed'};
   const tok = x => `<div class="badge${x.me?' on':''}"><img class="bico" src="assets/badges/${x.ico}.svg" alt="" loading="lazy" width="56" height="56"><b>${esc(x.n)}</b><small>${esc(x.where)}${x.cat?' · '+catL[x.cat]:''}</small><div class="bwho">${x.who.filter(u=>u.id!==ME).map(u=>`<span class="av" title="${esc(u.name)}" style="background:${u.color}">${esc(u.name[0])}</span>`).join('')}</div></div>`;
   const LIM = 120;
@@ -833,7 +850,16 @@ function showBadges(){
   openSheet(`<h2>Badge collection</h2><div class="sub">Collect a token for every UNESCO World Heritage site and US National Park you visit. Friend dots show who else has it.</div>
    <div class="pstats"><div><b>${tot}</b><small>Earned</small></div><div><b>${un.length+np.length-tot}</b><small>To go</small></div></div>
    <div class="btabs"><button data-b="np" class="${badgeTab==='np'?'on':''}">🏞️ National Parks <em>${np.length}</em></button><button data-b="un" class="${badgeTab==='un'?'on':''}">🏛️ UNESCO <em>${un.length}</em></button></div>
+   <div class="bmapwrap"><div id="bmap"></div><div class="bmleg"><span><i class="on"></i>Explored</span><span><i></i>Not yet</span></div></div>
    ${badgeTab==='np' ? sec('🏞️ US National Parks', np) : sec('🏛️ UNESCO World Heritage', un)}`, 'full');
+  if(window.L){ const list = badgeTab==='np'?np:un, col = badgeTab==='np'?'#2f9a5f':'#e08a1e', rend = L.canvas({padding:.3});
+    MAP = L.map('bmap', {zoomControl:true, attributionControl:false, scrollWheelZoom:false, worldCopyJump:true, minZoom:1});
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {subdomains:'abcd', maxZoom:12}).addTo(MAP);
+    [...list].sort((a,b)=>a.me-b.me).forEach(x=>{ if(x.lat==null) return;
+      L.circleMarker([x.lat,x.lon], {renderer:rend, radius:x.me?7:4, color:x.me?'#fff':col, weight:x.me?2.5:1, fillColor:x.me?col:'#fff', fillOpacity:x.me?1:.85})
+       .bindPopup(`<b>${esc(x.n)}</b><br>${esc(x.where)} · ${x.me?'✓ You explored':'Not yet'}`).addTo(MAP); });
+    if(badgeTab==='np') MAP.fitBounds([[18,-160],[64,-66]]); else MAP.fitBounds([[-45,-130],[70,160]]);
+    setTimeout(()=>MAP&&MAP.invalidateSize(),300); }
   document.querySelectorAll('.btabs button').forEach(b=>b.onclick=()=>{ badgeTab=b.dataset.b; badgeMore=0; showBadges(); });
   const m=$('#bMore'); if(m) m.onclick=()=>{ const st=$('#sheet')?$('#sheet').scrollTop:0; badgeMore++; showBadges(); if($('#sheet')) $('#sheet').scrollTop=st; };
 }
@@ -845,7 +871,7 @@ function drawMenu(){
   if(menuTab==='games'){
     mb.innerHTML = `<div class="card" style="border-color:var(--jeff);background:#fdecea"><div class="row"><span>👥</span><div><b>Friends league</b><div class="sub">vs ${S.users.filter(u=>u.id!==ME).map(u=>esc(u.name)).join(', ')} · Currently viewing</div></div></div></div>
      <div class="card" style="opacity:.6"><div class="row"><span>🌍</span><div><b>New game</b><div class="sub">Coming soon</div></div></div></div>
-     <h3>Go to</h3><a class="card row" style="text-decoration:none;color:inherit" href="#/leaderboard">🏆 Rankings</a><a class="card row" style="text-decoration:none;color:inherit" href="#/badges">🏅 Badges</a><a class="card row" style="text-decoration:none;color:inherit" href="#/add">＋ Add trip</a><a class="card row" style="text-decoration:none;color:inherit" href="#/profile">👤 Profile</a>`;
+     <h3>Go to</h3><a class="card row" style="text-decoration:none;color:inherit" href="#/leaderboard">🏆 Rankings</a><a class="card row" style="text-decoration:none;color:inherit" href="#/badges">🏅 Badges</a><a class="card row" style="text-decoration:none;color:inherit" href="#/unesco">🏛️ UNESCO sites map</a><a class="card row" style="text-decoration:none;color:inherit" href="#/parks">🏞️ US National Parks map</a><a class="card row" style="text-decoration:none;color:inherit" href="#/add">＋ Add trip</a><a class="card row" style="text-decoration:none;color:inherit" href="#/profile">👤 Profile</a>`;
   } else {
     const cs = allCountries().map(c=>({c,b:board(c)})).sort((a,b)=>cname(a.c).localeCompare(cname(b.c)));
     mb.innerHTML = `<div class="sub" style="margin-bottom:10px">${cs.length} countries in play</div><div class="clist">` + cs.map(({c,b})=>`<a class="card row" style="text-decoration:none;color:inherit" href="#/country/${c}">${flagImg(c,28)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(user(b[0].uid).name)} · ${pct(b[0].score)}</div></div><span class="dot" style="margin-left:auto;background:${SUM.status[c]==='contested'?'var(--gold)':user(b[0].uid).color}"></span></a>`).join('')+'</div>';

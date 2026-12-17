@@ -1,4 +1,4 @@
-// ===== Passport index: edit freely, all tuning lives here =====
+// ===== Atlas index: edit freely, all tuning lives here =====
 // composite = sites*w.sites + cities*w.cities + depth*w.depth + freq*w.freq (+ bornHere), capped at 100
 window.SCORE_CONFIG = {
   weights: { cities: 0.50, sites: 0.30, depth: 0.10, freq: 0.10 },
