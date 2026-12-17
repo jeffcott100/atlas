@@ -265,3 +265,12 @@ input,select{width:100%;background:#fff;border:2px solid var(--line);color:var(-
 .cres{display:flex;flex-direction:column;margin-top:4px}
 .cres .cr{display:flex;justify-content:space-between;align-items:center;border:0;background:none;text-align:left;padding:7px 10px;border-radius:8px;font:700 13px Nunito,sans-serif;color:var(--ink);cursor:pointer}
 .cres .cr:hover{background:#eef1fb}.cres .cr small{color:var(--soft);font-weight:600}.cres .cr.add{color:#4f6bd8}
+
+#legend .pchip{display:flex;align-items:center;gap:5px;font:800 11.5px inherit;font-family:inherit;color:inherit;background:#ffffffd9;padding:4px 9px;border-radius:999px;border:1.5px solid transparent;box-shadow:0 2px 6px rgba(80,60,30,.08);cursor:pointer}
+#legend .pchip.on{border-color:var(--ink,#333);background:#fff}
+#legend .pchip.dim{opacity:.55}
+#pcard{position:fixed;left:50%;transform:translateX(-50%);top:calc(100px + env(safe-area-inset-top));z-index:6;display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px 10px 8px 8px;box-shadow:0 4px 16px rgba(60,50,40,.15);border-left:5px solid var(--c);font-size:13px;max-width:calc(100vw - 40px)}
+#pcard[hidden]{display:none}
+#pcard .av{width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+#pcard .sub{font-size:11.5px;color:var(--soft,#777)}
+#pcard button{border:0;background:#f0f1f3;border-radius:50%;width:24px;height:24px;cursor:pointer}

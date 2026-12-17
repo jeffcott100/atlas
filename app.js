@@ -45,8 +45,29 @@ function flagColors(code){ if(FLAG_COLORS[code]) return FLAG_COLORS[code]; let h
 function banner(code, cls='banner'){
   const u = bannerUrl(code);
   if(u) return `<div class="${cls}"><img src="${u}" alt="${esc(cname(code))} landmark illustration"></div>`;
-  const [a,,c] = flagColors(code), h = x => x.startsWith('#') ? mix(x,.55) : '#dfe7f0';
-  return `<div class="${cls} grad" style="background:linear-gradient(135deg,${h(a)},${h(c)})">${flagUrl(code)?`<img class="gflag" src="${flagUrl(code)}" alt="">`:''}</div>`;
+  return `<div class="${cls}"><img src="${sceneSvg(code)}" alt="${esc(cname(code))} illustration"></div>`;
+}
+// Illustrated fallback postcard: a seeded flat landscape + landmark in the country's flag colours.
+function sceneSvg(code){
+  let h=7; for(const ch of code) h=(h*131+ch.charCodeAt(0))>>>0; const rnd = () => (h=(h*1103515245+12345)>>>0, (h>>>8)/16777216);
+  const fc = flagColors(code).map(x=>/^#[0-9a-f]{6}$/i.test(x)?x:'#6a8caf'), tint = (x,t)=>mix(x,t);
+  const a = fc[0].toLowerCase()==='#ffffff' ? fc[2]||'#6a8caf' : fc[0], b = (fc[2]&&fc[2].toLowerCase()!=='#ffffff') ? fc[2] : a;
+  const sky1 = tint(a,.82), sky2 = tint(b,.62), sunX = 150+rnd()*900, sunY = 120+rnd()*120;
+  const hills = (y, amp, col) => { let d=`M0 800 L0 ${y}`; for(let x=0;x<=1200;x+=150){ d+=` Q${x+75} ${y-amp*(.4+rnd())} ${x+150} ${y+amp*(rnd()-.5)*.6}`; } return `<path d="${d} L1200 800Z" fill="${col}"/>`; };
+  const ink = darken(a.length===7?a:'#557799',.45), lx = 380+rnd()*440, k = Math.floor(rnd()*6);
+  const marks = [
+    `<path d="M${lx-160} 560 L${lx} 300 L${lx+70} 400 L${lx+120} 340 L${lx+260} 560Z" fill="${ink}"/><path d="M${lx-34} 355 L${lx} 300 L${lx+30} 350 L${lx+8} 340Z" fill="#fff"/>`,
+    `<rect x="${lx-14}" y="300" width="28" height="260" fill="${ink}"/><path d="M${lx-40} 560 L${lx} 250 L${lx+40} 560Z" fill="${ink}" opacity=".9"/>`,
+    `<rect x="${lx-90}" y="440" width="180" height="120" fill="${ink}"/><path d="M${lx-80} 440 A80 80 0 0 1 ${lx+80} 440Z" fill="${ink}"/><rect x="${lx-4}" y="330" width="8" height="34" fill="${ink}"/>`,
+    `<path d="M${lx-130} 560 L${lx} 380 L${lx+130} 560Z" fill="${ink}"/><path d="M${lx+120} 560 L${lx+200} 450 L${lx+280} 560Z" fill="${ink}" opacity=".8"/>`,
+    `${[0,1,2].map(i=>`<path d="M${lx-90+i*10} ${560-i*70} L${lx+90-i*10} ${560-i*70} L${lx+60-i*10} ${530-i*70} L${lx-60+i*10} ${530-i*70}Z" fill="${ink}"/><rect x="${lx-50+i*10}" y="${490-i*70}" width="${100-i*20}" height="40" fill="${ink}" opacity=".85"/>`).join('')}`,
+    `<path d="M${lx} 560 C${lx+6} 470 ${lx+14} 420 ${lx+30} 380" stroke="${ink}" stroke-width="14" fill="none"/>${[0,1,2,3,4].map(i=>`<path d="M${lx+30} 380 q${-90+i*45} ${-40+Math.abs(i-2)*20} ${-110+i*55} ${30+Math.abs(i-2)*15}" stroke="${ink}" stroke-width="10" fill="none" stroke-linecap="round"/>`).join('')}`
+  ];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky1}"/><stop offset="1" stop-color="${sky2}"/></linearGradient></defs>
+<rect width="1200" height="800" fill="url(#s)"/><circle cx="${sunX}" cy="${sunY}" r="70" fill="#fff6dc" opacity=".9"/>
+<g fill="#fff" opacity=".75"><ellipse cx="${200+rnd()*300}" cy="${170+rnd()*60}" rx="90" ry="22"/><ellipse cx="${700+rnd()*300}" cy="${130+rnd()*60}" rx="120" ry="26"/></g>
+${hills(470, 90, tint(b,.4))}${marks[k]}${hills(560, 60, tint(a,.3))}${hills(650, 50, tint(b,.15))}${hills(730, 30, darken(a.length===7?a:'#557799',.15))}</svg>`;
+  return 'data:image/svg+xml,'+encodeURIComponent(svg);
 }
 
 // ---------- scoring ----------
@@ -97,21 +118,28 @@ const hexA = (h,a) => h + Math.round(a*255).toString(16).padStart(2,'0');
 const LAND = '#fbfcfd';
 const darken = (hex, t) => { const n = parseInt(hex.slice(1),16), m = x => Math.round(x*(1-t)); return '#'+[m(n>>16),m((n>>8)&255),m(n&255)].map(x=>x.toString(16).padStart(2,'0')).join(''); };
 function countryFC(){
-  return {type:'FeatureCollection', features:FEATURES.map((f,i)=>{ const c=codeOf(f), st=SUM.status[c]||'', col = st ? user(board(c)[0].uid).color : '#000000';
-    return {type:'Feature', id:i, geometry:f.geometry, properties:{code:c, st, col}}; })};
+  return {type:'FeatureCollection', features:FEATURES.map((f,i)=>{ const c=codeOf(f), st=SUM.status[c]||'', b = st ? board(c) : [], col = st ? user(b[0].uid).color : '#000000';
+    const props = {code:c, st, col, lsc: st ? b[0].score : 0}; S.users.forEach(u=>{ const x=b.find(y=>y.uid===u.id); props['s_'+u.id] = x ? x.score : 0; });
+    return {type:'Feature', id:i, geometry:f.geometry, properties:props}; })};
 }
+// Score -> shade: ~20% tint at low score, deep/full at 80-100%.
+let PLAYER = null; // legend filter: show one player's countries only
+const ramp = key => ['interpolate',['linear'],['get',key],0,.2,50,.55,80,.92,100,1];
 function fillPaint(){
   const sat = BASE==='sat', hv = ['boolean',['feature-state','hover'],false];
   const visited = sat ? ['case',hv,.72,.5] : ['case',hv,.82,1];
   const unv = sat ? ['case',hv,.25,0] : ['case',hv,1,1];
   const worldOp = ['case',['==',['get','st'],''],unv,visited];
   if(OPEN) return sat ? ['case',['==',['get','code'],OPEN],0,['case',hv,.2,0]] : ['case',['==',['get','code'],OPEN],0,.55];
-  return sat ? worldOp : ['case',['==',['get','st'],''],1,['case',hv,.82,1]];
+  const key = PLAYER ? 's_'+PLAYER : 'lsc', has = PLAYER ? ['>',['get',key],0] : ['!=',['get','st'],''];
+  const shade = sat ? ['*',ramp(key),['case',hv,.95,.75]] : ['*',ramp(key),['case',hv,.85,1]];
+  return ['case',has,shade, sat ? (PLAYER ? .35 : unv) : 1];
 }
 let OPEN = null; // country code currently opened: friend fills hidden while set
 function setOpen(code){ OPEN = code||null; if(G && G.getLayer && G.getLayer('cfill')) applyBase(); }
 function fillColor(){
   if(OPEN && BASE!=='sat') return ['case',['==',['get','code'],OPEN],'#fbf7f0','#e6e8ec'];
+  if(PLAYER) return ['case',['>',['get','s_'+PLAYER],0],user(PLAYER).color, BASE==='sat'?'#20262e':'#e3e5e9'];
   return ['case',['==',['get','st'],''],'#d3d7dd',['get','col']];
 }
 function applyBase(){
@@ -200,7 +228,20 @@ function refresh(){
   if(G && G.getSource('countries')) G.getSource('countries').setData(countryFC());
   $('#wonCount').textContent = SUM.leads[ME].length;
   $('#contCount').textContent = SUM.contested.length;
-  $('#legend').innerHTML = S.users.map(u=>`<div><i style="background:${u.color}"></i>${esc(u.name)}</div>`).join('') + `<div><i style="background:#d3d7dd"></i>Unvisited</div>`;
+  renderLegend();
+}
+function setPlayer(uid){ PLAYER = uid && uid!==PLAYER ? uid : null; renderLegend(); if(G && G.getLayer && G.getLayer('cfill')) applyBase(); }
+function renderLegend(){
+  const lg = $('#legend'); if(!lg) return;
+  lg.classList.toggle('filtered', !!PLAYER);
+  lg.innerHTML = `<button class="pchip${PLAYER?'':' on'}" data-u="">All</button>` + S.users.map(u=>`<button class="pchip${PLAYER===u.id?' on':''}${PLAYER&&PLAYER!==u.id?' dim':''}" data-u="${u.id}"><i style="background:${u.color}"></i>${esc(u.name)}</button>`).join('') + (PLAYER?'':`<div><i style="background:#d3d7dd"></i>Unvisited</div>`);
+  lg.querySelectorAll('.pchip').forEach(b=>b.onclick=()=>setPlayer(b.dataset.u||null));
+  let card = $('#pcard'); if(!card){ card=document.createElement('div'); card.id='pcard'; document.body.appendChild(card); }
+  if(!PLAYER){ card.hidden=true; return; }
+  const u = user(PLAYER), cs = allCountries().filter(c=>stats(PLAYER,c)), tot = cs.reduce((a,c)=>a+stats(PLAYER,c).score,0);
+  card.hidden=false; card.style.setProperty('--c',u.color);
+  card.innerHTML = `<div class="av" style="background:${u.color}">${esc(u.name[0])}</div><div><b>${esc(u.name)}</b><div class="sub">${cs.length} countries · ${Math.round(tot)} pts · ${SUM.leads[PLAYER].length} leads</div></div><button aria-label="Show all">✕</button>`;
+  card.querySelector('button').onclick=()=>setPlayer(null);
 }
 
 // ---------- point in polygon (photo scan) ----------
