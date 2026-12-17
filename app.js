@@ -395,7 +395,6 @@ function showCountry(code){
   html += `<h3 class="lbl">Where you've been</h3><div class="sub">Open a group, tap what you've visited.</div>${placeCards(code, myPlaces(code))}${extraMenus(code)}`;
   html += `<h3 class="lbl">On the map</h3><div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}"><span class="tsym" style="color:${v.c}">${symSvg(t,13)}</span>${t}</button>`).join('')}<button class="fchip" data-t="visited"><span class="tb hol"></span>Explored only</button></div>
    <div class="mlegend"><span><i class="sv">${symSvg("City",9)}</i>You explored</span><span><i class="sn">${symSvg("City",9)}</i>Not yet</span><span>Shown on the map · tap a symbol</span></div>`;
-  if(b.length) html += whoViz(code, b);
   if(b.length){ html += `<h3 class="lbl">Head to head</h3>` + b.map((s,i)=>breakdownCard(s,i,b[0].score)).join(''); }
   else html += `<h3 class="lbl">Head to head</h3><div class="card sub">Nobody has explored this one yet. Be the first.</div>`;
   html += `<h3 class="lbl">What counts here</h3><div class="places counts">${Object.keys(TYPES).map(t=>{ const l=[].concat(p.city,p.site,p.nature).filter(x=>typeOf(code,x)===t); return l.length?`<b><span class="tsym" style="color:${TYPES[t].c}">${symSvg(t,11)}</span> ${t}:</b> ${esc(l.join(', '))}`:''; }).filter(Boolean).join('<br>')}${p.iconic?'<br><b>Iconic:</b> '+esc(p.iconic.join(', ')):''}</div>
