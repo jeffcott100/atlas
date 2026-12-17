@@ -57,7 +57,7 @@ const A2TO3 = {}; const normCode = code => { code = String(code||'').toUpperCase
 const cname = code => { const c = normCode(code); if(!BYCODE[c]) return code; const p=BYCODE[c].properties; return /\./.test(p.NAME) ? (p.NAME_LONG && !/\./.test(p.NAME_LONG) ? p.NAME_LONG : p.ADMIN||p.NAME) : p.NAME; };
 const iso2 = code => { code = normCode(code); const f = BYCODE[code]; const a2 = A2FIX[code] || (f && f.properties.ISO_A2); return a2 && a2.length===2 ? a2.toLowerCase() : null; };
 const flagSvg = code => { const c = flagColors(code); return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="1" height="2" fill="${c[0]}"/><rect x="1" width="1" height="2" fill="${c[1]||'#fff'}"/><rect x="2" width="1" height="2" fill="${c[2]||c[0]}"/></svg>`); };
-const flagImg = (code, w=28) => { const a = iso2(code), st = `width:${w}px;height:${Math.round(w*2/3)}px`; return `<img class="fimg" src="${a?`https://flagcdn.com/w160/${a}.png`:flagSvg(code)}" data-fb="${esc(flagSvg(code))}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${esc(code)}" style="${st}">`; };
+const flagImg = (code, w=28) => { const a = iso2(code), st = `width:${w}px;height:auto;max-height:${w}px`; return `<img class="fimg" src="${a?`https://flagcdn.com/w160/${a}.png`:flagSvg(code)}" data-fb="${esc(flagSvg(code))}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${esc(code)}" style="${st}">`; };
 const flagUrl = code => { const a = iso2(code); return a ? `https://flagcdn.com/w320/${a}.png` : ''; };
 const mix = (hex, t) => { const n = parseInt(hex.slice(1),16), r=n>>16, g=(n>>8)&255, b=n&255, m = x => Math.round(x+(255-x)*t); return '#'+[m(r),m(g),m(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); };
 const SYM = {
@@ -202,12 +202,12 @@ const ramp = key => ['interpolate',['linear'],['get',key],0,.2,50,.55,80,.92,100
 function fillPaint(){
   const st = BASE==='street', hv = ['boolean',['feature-state','hover'],false];
   if(H2H && !OPEN){ const e=Object.entries(H2H.col), op=['match',['get','code'],...e.flatMap(([c,v])=>[c,v[1][0]==='b'?1:.45]),1]; return e.length?['case',hv,.8,op]:1; }
-  if(OPEN) return ['case',['==',['get','code'],OPEN],0,['case',hv,.35,st?.25:.55]];
+  if(OPEN) return ['case',['==',['get','code'],OPEN],0,['case',hv,.35,st?.1:.55]];
   const key = PLAYER ? 's_'+PLAYER : 'lsc', has0 = PLAYER ? ['>',['get',key],0] : ['!=',['get','st'],''];
   const lf = LEADF ? ['case',['in',['get','code'],['literal',SUM.leads[ME]]],1,.3] : 1, has = has0;
   if(SITES==='parks') return ['case',has,['*',ramp(key),.4],.3];
   if(SITES) return ['interpolate',['linear'],['zoom'],1.8,['case',has,['*',ramp(key),.45],1],3.2,['case',has,['*',ramp(key),.4],.3]];
-  if(st) return ['case',has,['*',ramp(key),['case',hv,.8,.62],lf], ['case',hv,.25,0]];
+  if(st) return ['case',has,['*',ramp(key),['case',hv,.4,.22],lf], ['case',hv,.12,0]];
   // White overview: solid fills, easing out as you zoom so the road map underneath fades in.
   const full = ['case',has,['*',ramp(key),['case',hv,.85,1],lf],1];
   return ['interpolate',['linear'],['zoom'],1.8,full,3.2,['*',full,.55]];
@@ -431,7 +431,7 @@ function setSites(kind){
     G.on('click', e=>{ if(!G.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],{layers:['sitept']}).length) sp.remove(); });
     G.on('mouseleave','sitept',()=>{ SITEHOV=0; if(matchMedia('(hover: none)').matches) return; G.getCanvas().style.cursor=''; sp.remove(); });
   }
-  const FC = SITES ? siteFC(SITES) : null; G.getSource('sites').setData(SITES ? {type:'FeatureCollection', features:FC.features.filter(f=>SITEALL||f.properties.me)} : {type:'FeatureCollection',features:[]});
+  const FC = SITES ? siteFC(SITES) : null; G.getSource('sites').setData(SITES ? {type:'FeatureCollection', features:FC.features.filter(f=>(SITEALL&&!RO())||f.properties.me)} : {type:'FeatureCollection',features:[]});
   if(SITES){ const n=FC.features, me=n.filter(f=>f.properties.me).length; $('#siteKey').innerHTML=`${PLAYER?`<span class="skwho" style="--c:${user(PLAYER).color}">Showing ${esc(user(PLAYER).name)}'s sites</span>`:''}<span><i class="on" style="background:${col}"></i>Explored ${me}</span><span><i style="border-color:${col}"></i>Not yet ${n.length-me}</span><span class="seg sk"><button data-v="0"${SITEALL?'':' class="on"'}>Visited</button><button data-v="1"${SITEALL?' class="on"':''}>All</button></span><a href="#/badges">Badges ›</a>`;
     $('#siteKey').querySelectorAll('.sk button').forEach(b=>b.onclick=()=>{ SITEALL=b.dataset.v==='1'; setSites(SITES); }); }
   document.body.classList.toggle('sites', !!SITES);
@@ -634,7 +634,7 @@ function drawCountryMap(code, b){
     const items = names.map(n=>({n, g:geoOf(code,n), t:typeOf(code,n), me:hasPlace(code,sel,n)})).concat(nps.filter(x=>!names.includes(x.n)).map(x=>({...x, t:'National park'})));
     items.sort((a,c)=>a.me-c.me).forEach(({n,g,t,me})=>{
       if(!g) return; const T = TYPES[t];
-      if(mapFilter.off.has(t) || (mapFilter.visited && !me)) return;
+      if(mapFilter.off.has(t) || ((mapFilter.visited||RO()) && !me)) return;
       const el = document.createElement('div'); el.className='pmk '+(me?'v':''); el.style.setProperty('--c',T.c);
       const SV=PLAYER||ME, who=badgeOwners([code],n).filter(u=>u.id!==SV).map(u=>u.id===ME?'Me':u.name).join(', ');
       const html=`<div class="rcard spop"><span class="sbadge" style="background:${T.c}">${symSvg(t,16)}</span><div><b>${esc(n)}</b><small>${esc(t)} · ${me?'✓ '+(PLAYER?esc(user(PLAYER).name):'You')+' explored':'Not yet'}</small></div></div>`;
@@ -918,7 +918,7 @@ async function drawRecap(year){
   const n=d.cs.length, cols=n<=4?4:n<=10?5:6, fw=Math.floor((W-220-(cols-1)*20)/cols), fh=Math.round(fw*2/3), rows=Math.min(Math.ceil(n/cols), Math.floor(260/(fh+18))||1);
   d.cs.slice(0,cols*rows).forEach((c,i)=>{ const fx=110+(i%cols)*(fw+20), fy=800+Math.floor(i/cols)*(fh+18);
     x.save(); x.beginPath(); x.roundRect(fx,fy,fw,fh,14); x.clip();
-    if(imgs[i]){ const im=imgs[i], iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height, k=Math.max(fw/iw,fh/ih), sw=fw/k, sh=fh/k; x.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,fx,fy,fw,fh); } else { const fc=flagColors(c); fc.forEach((col,k)=>{ x.fillStyle=col; x.fillRect(fx+k*fw/3,fy,fw/3+1,fh); }); }
+    if(imgs[i]){ const im=imgs[i], iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height, k=Math.min(fw/iw,fh/ih), dw=iw*k, dh=ih*k; x.drawImage(im,fx+(fw-dw)/2,fy+(fh-dh)/2,dw,dh); } else { const fc=flagColors(c); fc.forEach((col,k)=>{ x.fillStyle=col; x.fillRect(fx+k*fw/3,fy,fw/3+1,fh); }); }
     x.restore(); x.strokeStyle='#ece5d8'; x.lineWidth=3; x.beginPath(); x.roundRect(fx,fy,fw,fh,14); x.stroke(); });
   if(!n){ x.fillStyle=soft; x.font='700 34px Nunito, sans-serif'; x.fillText('No trips logged this year yet',110,860); }
   const ty=1090; x.fillStyle='#fbf7f0'; x.beginPath(); x.roundRect(110,ty,W-220,130,32); x.fill();

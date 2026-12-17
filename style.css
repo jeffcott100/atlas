@@ -70,7 +70,7 @@ input,select{width:100%;background:#fff;border:2px solid var(--line);color:var(-
 .stat b{display:block;font-family:'Fredoka';font-size:22px;font-weight:600}
 .stat small{font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:var(--soft);font-weight:800}
 .clist .card{cursor:pointer}
-.fimg{border-radius:5px;box-shadow:0 0 0 1px rgba(0,0,0,.08);object-fit:cover;flex:none;display:inline-block;vertical-align:middle}
+.fimg{border-radius:5px;box-shadow:0 0 0 1px rgba(0,0,0,.08);object-fit:contain;flex:none;display:inline-block;vertical-align:middle}
 /* country page */
 .chero{position:relative;border-radius:24px;padding:16px 14px 14px;margin:-2px 0 12px;overflow:hidden;display:flex;align-items:flex-end;gap:10px;min-height:150px}
 .chero .info{position:relative;flex:1;min-width:0;padding-bottom:4px}
@@ -105,7 +105,7 @@ input,select{width:100%;background:#fff;border:2px solid var(--line);color:var(-
 .pgroup h3 em{font-style:normal;font-family:Nunito;font-size:12px;color:var(--soft);font-weight:700}
 .fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
 .fcard{background:#fff;border-radius:18px;padding:10px 8px 9px;text-align:center;box-shadow:0 2px 10px rgba(80,60,30,.07);cursor:pointer;position:relative;border:2px solid transparent}
-.fcard img{width:100%;aspect-ratio:3/2;border-radius:8px;object-fit:cover;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+.fcard img{width:100%;aspect-ratio:3/2;border-radius:8px;object-fit:contain;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
 .fcard b{display:block;font-size:12.5px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fcard small{font-size:11px;color:var(--soft);font-weight:700}
 .fcard .cr{position:absolute;top:-7px;right:-5px;font-size:15px;background:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(80,60,30,.15)}
@@ -381,12 +381,12 @@ h3.lbl em{font:800 11px Nunito;letter-spacing:.4px;text-transform:none;color:var
 /* player view country labels */
 #plabels{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 .plabel{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;background:#ffffffeb;border-radius:999px;padding:2px 7px 2px 3px;font:800 10.5px/1.2 Nunito,sans-serif;color:var(--ink);white-space:nowrap;box-shadow:0 1px 4px rgba(40,30,20,.18)}
-.plabel .fimg{border-radius:2px;width:16px!important;height:11px!important;object-fit:cover}
+.plabel .fimg{border-radius:2px;width:16px!important;height:auto!important;object-fit:contain}
 /* election-night results popup */
 #globe .rpop .maplibregl-popup-content{padding:0;border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(30,25,40,.25)}
 .rcard{width:240px;font-family:Nunito,sans-serif;color:var(--ink)}
 .rhead{display:flex;align-items:center;gap:10px;padding:11px 13px;background:var(--ink);color:#fff}
-.rhead .fimg{border-radius:3px;flex:none;object-fit:cover}
+.rhead .fimg{border-radius:3px;flex:none;object-fit:contain}
 .rhead b{display:block;font:900 16px/1.1 Nunito,sans-serif}
 .rhead small{display:block;font-size:11px;font-weight:700;opacity:.75;margin-top:2px}
 .rbars{padding:9px 13px 11px;display:flex;flex-direction:column;gap:7px}
@@ -553,7 +553,7 @@ button.pill.on{background:var(--jeff)}button.pill.on b,button.pill.on small{colo
 #hflags{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;max-height:44px;overflow-y:auto;scrollbar-width:none}
 #hflags::-webkit-scrollbar{display:none}
 #hflags .hf{display:block;line-height:0;transition:opacity .4s}
-#hflags .fimg{width:18px!important;height:12px!important;border-radius:2px;object-fit:cover}
+#hflags .fimg{height:12px!important;width:auto!important;border-radius:2px;object-fit:contain}
 #hflags .hf.fade{opacity:.28}
 .plabel{transition:opacity .4s}
 #siteKey{display:none}
@@ -568,7 +568,7 @@ body.sites #siteKey{display:flex;position:fixed;left:50%;transform:translateX(-5
   .counters .pill{min-width:0;padding:3px 6px}
   .counters .pill b{font-size:16px}.counters .pill small{font-size:8px;letter-spacing:.3px}
   #hflags{max-height:30px}
-  #hflags .fimg{width:15px!important;height:10px!important}
+  #hflags .fimg{height:10px!important;width:auto!important}
   body.sites #siteKey{top:calc(150px + env(safe-area-inset-top))}
 }
 /* wave: Atlas logo */
