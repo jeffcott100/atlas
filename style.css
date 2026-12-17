@@ -687,3 +687,20 @@ body.incountry #cmapLeg{display:flex}
 .fcheck input:checked+.box{background:var(--jeff);border-color:var(--jeff);color:#fff}
 .fcheck input:focus-visible+.box{box-shadow:0 0 0 3px rgba(240,138,126,.3)}
 .fcheck b{display:block;font-size:15px;font-weight:900}.fcheck small{display:block;font-size:12px;color:var(--soft);font-weight:600}
+/* birth flag decal */
+.av{position:relative}
+.avflag{position:absolute;right:-4px;bottom:-4px;line-height:0;background:#fff;border-radius:5px;padding:1.5px;box-shadow:0 1px 3px rgba(0,0,0,.25);pointer-events:none}
+.avflag .fimg{width:14px!important;max-height:11px!important;border-radius:2px;display:block}
+.avo .avflag{display:none}
+.bornsel{width:100%;padding:11px 12px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:700;color:var(--ink)}
+/* small share button */
+.sharesm{flex:none;align-self:flex-start;display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:800 12px Nunito,sans-serif;cursor:pointer;white-space:nowrap}
+.sharesm:hover{border-color:var(--jeff);color:var(--jeff)}
+/* UNESCO picker */
+.bsearch{position:relative;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}
+.bsearch input{flex:1;min-width:0;padding:11px 12px 11px 38px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:15px;color:var(--ink)}
+.bsearch input:focus{outline:none;border-color:var(--jeff);box-shadow:0 0 0 3px rgba(240,138,126,.18)}
+.bsearch .bsi{position:absolute;left:12px;top:11px;font-size:15px;pointer-events:none}
+.bcty{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;border:1.5px solid var(--jeff);background:#fff5f3;color:var(--ink);font:800 13px Nunito,sans-serif;cursor:pointer}
+.bchead{display:flex;align-items:center;gap:8px;width:100%;margin:14px 0 6px;padding:8px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);font:inherit;color:var(--ink);cursor:pointer;position:sticky;top:0;z-index:2}
+.bchead b{flex:1;text-align:left;font-weight:900}.bchead em{font-style:normal;font-weight:800;color:var(--soft);font-size:13px}

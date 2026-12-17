@@ -19,7 +19,8 @@ const livedLabel = m => m>=12 ? `${+(m/12).toFixed(m%12?1:0)} yr${m===12?'':'s'}
 const AVATARS=['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12','p13','p14','p15','p16','p17','p18','p19','p20'];
 const avSrc=k=>'assets/avatars/'+k+(/^p\d+$/.test(k)?'.webp':'.svg');
 const avOf = u => u.id===ME ? (localStorage.getItem('atlas.avatar')||'') : ((SEED_USERS.find(s=>s.id===u.id)||{}).avatar||'');
-const avIn = u => { const a=avOf(u); return a?`<img class="avi" src="${avSrc(a)}" alt="">`:esc(u.name[0]); };
+const bornFlag = u => u&&u.born ? `<span class="avflag" title="Born in ${esc(cname(u.born))}">${flagImg(u.born,14)}</span>` : '';
+const avIn = u => { const a=avOf(u); return (a?`<img class="avi" src="${avSrc(a)}" alt="">`:esc(u.name[0]))+bornFlag(u); };
 const avBg = u => avOf(u)?'transparent':u.color;
 let AVIMG=null; const preAv=()=>{ const k=localStorage.getItem('atlas.avatar'); AVIMG=null; if(k){ const i=new Image(); i.src=avSrc(k); AVIMG=i; } }; preAv();
 // ---------- groups (prototype, local storage) ----------
@@ -726,9 +727,10 @@ function showLeaderboard(){
 function showProfile(uid){
   const u = user(uid) || user(ME), cs = allCountries().filter(c=>stats(u.id,c)).map(c=>({c,s:stats(u.id,c),b:board(c)})).sort((a,b)=>b.s.score-a.s.score);
   const weeks = cs.reduce((a,x)=>a+x.s.weeks,0);
-  let html = `<div class="row"><div class="av" style="background:${avBg(u)};width:52px;height:52px;font-size:22px">${avIn(u)}</div><div><h2 style="margin:0">${esc(u.name)}</h2><div class="sub">${u.id===ME?'Your passport':'Friend'}</div></div></div>${u.id!==ME?`<button class="btn" id="viewMap">🗺️ View ${esc(u.name)}'s map</button><button class="btn ghost" onclick="location.hash='#/compare/${u.id}'">⚔️ Compare 1v1</button>`:`<button class="btn ghost" onclick="location.hash='#/share'">📤 Share my map</button>`}
-   <div class="stat"><div><b>${SUM.leads[u.id].length}</b><small>Top explorer</small></div><div><b>${cs.length}</b><small>Visited</small></div></div>`;
+  let html = `<div class="row"><div class="av" style="background:${avBg(u)};width:52px;height:52px;font-size:22px">${avIn(u)}</div><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(u.name)}</h2><div class="sub">${u.id===ME?'Your passport':'Friend'}${u.born?' · born in '+esc(cname(u.born)):''}</div></div>${u.id===ME?`<button class="sharesm" id="shareSm" onclick="location.hash='#/share'">${ico('plane',14,2.4)} Share my map</button>`:''}</div>${u.id!==ME?`<button class="btn" id="viewMap">🗺️ View ${esc(u.name)}'s map</button><button class="btn ghost" onclick="location.hash='#/compare/${u.id}'">⚔️ Compare 1v1</button>`:''}
+   <div class="stat stat3"><div><b>${SUM.leads[u.id].length}</b><small>Top explorer</small></div><div><b>${cs.length}</b><small>Visited</small></div><div><b>${new Set(cs.map(x=>continentOf(x.c))).size}</b><small>Continents</small></div></div>`;
   if(u.id===ME) html += `<button class="btn ghost" onclick="location.hash='#/groups'">${ico('user',18,2.4)} My groups · ${esc(curG().name)}</button><button class="btn" onclick="location.hash='#/recap'">${ico('cal',18,2.4)} My year recap</button>` + statsHTML() + milestonesHTML() + wishHTML();
+  if(u.id===ME) html += `<label for="bornSel">Birth country</label><div class="sub">Shows as a small flag on your avatar.</div><select id="bornSel" class="bornsel"><option value="">Not set</option>${countryOptions(u.born||'').replace(/ selected/g,'').replace(u.born?`value="${u.born}"`:'@@',`value="${u.born}" selected`)}</select>`;
   if(u.id===ME) html += `<label>Profile picture</label><div class="avpick"><button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" alt="${k}"></button>`).join('')}</div>`;
   if(u.id===ME){ const taken = {}; S.users.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
     html += `<label>Your color</label><div class="sub">20 colors for groups of up to 20. Each member has their own.</div><div class="swatches">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${c}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}>${t?`<span>${esc(t[0])}</span>`:''}</button>`; }).join('')}</div>`; }
@@ -739,6 +741,7 @@ function showProfile(uid){
   openSheet(html,'full');
   const vm=$('#viewMap'); if(vm) vm.onclick=()=>{ location.hash='#/'; setPlayer(u.id); };
   body.querySelectorAll('[data-unwish]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); WISH=WISH.filter(x=>x!==b.dataset.unwish); saveWish(); showProfile(ME); });
+  const bsl=$('#bornSel'); if(bsl) bsl.onchange=()=>{ const me=ALLU.find(x=>x.id===ME); me.born=bsl.value||undefined; save(); refresh(); route(); toast(me.born?'Birth country set':'Birth country cleared'); };
   document.querySelectorAll('.avo').forEach(b=>b.onclick=()=>{ b.dataset.a?localStorage.setItem('atlas.avatar',b.dataset.a):localStorage.removeItem('atlas.avatar'); preAv(); refresh(); route(); });
   document.querySelectorAll('.sw:not([disabled])').forEach(b=>b.onclick=()=>{ user(ME).color = b.dataset.c; document.documentElement.style.setProperty('--jeff', b.dataset.c); save(); refresh(); const st=$('#sheet')?$('#sheet').scrollTop:0; showProfile(ME); if($('#sheet')) $('#sheet').scrollTop=st; });
   const rb = $('#resetBtn'); if(rb) rb.onclick = () => { if(confirm('Reset all trips to the demo data?')){ S = seed(); ALLU = S.users; applyGroup(); save(); refresh(); showProfile(ME); toast('Demo data restored'); } };
@@ -817,8 +820,11 @@ function drawShareCard(){
   const me=user(ME), visited=allCountries().filter(c=>stats(ME,c)), led=new Set(SUM.leads[ME]), vis=new Set(visited), conts=new Set(visited.map(continentOf));
   x.fillStyle='#fbf6ee'; x.fillRect(0,0,W,H);
   x.fillStyle='#fff'; x.beginPath(); x.roundRect(48,48,W-96,H-96,48); x.fill();
-  x.fillStyle='#3a3340'; x.font='600 64px Fredoka, sans-serif'; x.fillText('At', 100, 160); const pw=x.measureText('At').width; x.fillStyle=me.color; x.fillText('las', 100+pw, 160);
-  x.fillStyle='#8a8090'; x.font='700 32px Nunito, sans-serif'; x.fillText(me.name+"'s world", 100, 210, W-200);
+  x.fillStyle='#2d2a32'; x.font='900 72px Nunito, sans-serif'; x.textBaseline='alphabetic'; x.fillText('Atl', 100, 160); { const aw=x.measureText('Atl').width, sz=72*0.56, ox=100+aw+72*0.03, oy=160-sz, k=sz/60; x.save(); x.translate(ox,oy); x.scale(k,k);
+    x.lineWidth=9; x.strokeStyle='#2d2a32'; x.beginPath(); x.arc(26,33,20,0,7); x.stroke(); x.fillStyle='#f0705f'; x.beginPath(); x.moveTo(26,18); x.lineTo(30.2,33); x.lineTo(21.8,33); x.fill();
+    x.fillStyle='#2d2a32'; x.beginPath(); x.moveTo(26,48); x.lineTo(21.8,33); x.lineTo(30.2,33); x.fill(); x.fillStyle='#fff'; x.beginPath(); x.arc(26,33,2.6,0,7); x.fill(); x.fillStyle='#2d2a32'; x.beginPath(); x.roundRect(41.5,13,9.5,40,4.75); x.fill(); x.restore();
+    x.fillText('s', ox+sz+72*0.02, 160); }
+  x.fillStyle='#8a8090'; x.font='700 32px Nunito, sans-serif'; x.fillText(me.name+"'s world", 100, 215);
   const mx=100, my=260, mw=W-200, mh=mw/2.1;
   x.fillStyle='#eef5f7'; x.beginPath(); x.roundRect(mx-20,my-20,mw+40,mh+40,28); x.fill();
   const P=([lng,lat])=>[mx+(lng+180)/360*mw, my+(84-lat)/(84+58)*mh];
@@ -829,12 +835,12 @@ function drawShareCard(){
   [[led.size,'Most explored',me.color],[visited.length,'Countries visited','#3a3340'],[conts.size,'Continents','#3a3340']].forEach(([v,l,c],i)=>{
     const bx=100+i*(bw+20); x.fillStyle='#fbf6ee'; x.beginPath(); x.roundRect(bx,sy,bw,200,28); x.fill();
     x.textAlign='center'; x.fillStyle=c; x.font='600 96px Fredoka, sans-serif'; x.fillText(v, bx+bw/2, sy+115); x.fillStyle='#8a8090'; let fz=26; do{ x.font=`800 ${fz}px Nunito, sans-serif`; }while(x.measureText(l.toUpperCase()).width>bw-24 && --fz>12); x.fillText(l.toUpperCase(), bx+bw/2, sy+165); x.textAlign='left'; });
-  const ly=sy+270; [[me.color,'Most explored'],[mix(me.color,.6),'Visited']].forEach(([c,l],i)=>{ x.fillStyle=c; x.beginPath(); x.arc(118+i*200,ly,16,0,7); x.fill(); x.fillStyle='#3a3340'; x.font='700 30px Nunito, sans-serif'; x.fillText(l,145+i*200,ly+10,170); });
-  x.fillStyle='#8a8090'; x.font='700 28px Nunito, sans-serif'; x.textAlign='right'; x.fillText('explore the world with friends', W-100, ly+10, W-200-420);
+  const ly=sy+270; x.font='700 30px Nunito, sans-serif'; let lx=100; [[me.color,'Most explored'],[mix(me.color,.6),'Visited']].forEach(([c,l])=>{ x.fillStyle=c; x.beginPath(); x.arc(lx+18,ly,16,0,7); x.fill(); x.fillStyle='#3a3340'; x.fillText(l,lx+46,ly+10); lx += 46+x.measureText(l).width+48; });
+  x.fillStyle='#8a8090'; x.font='700 28px Nunito, sans-serif'; x.textAlign='center'; x.fillText('explore the world with friends', W/2, H-100); x.textAlign='left';
   return cv;
 }
 async function showShare(){
-  openSheet(`<h2>Share your map</h2><div class="sub">A card of the countries you have explored most and visited.</div><div class="sharewrap"><img id="shareImg" alt="Share card"></div><button class="btn" id="shareBtn">📤 Share</button><button class="btn ghost" id="dlBtn">⬇️ Download PNG</button>`,'full');
+  openSheet(`<h2>Share my map</h2><div class="sub">A card of the countries you have explored most and visited.</div><div class="sharewrap"><img id="shareImg" alt="Share card"></div><button class="btn" id="shareBtn">📤 Share</button><button class="btn ghost" id="dlBtn">⬇️ Download PNG</button>`,'full');
   try{ await document.fonts.ready; }catch(e){}
   const cv = drawShareCard(); $('#shareImg').src = cv.toDataURL('image/png');
   const blob = await new Promise(r=>cv.toBlob(r,'image/png')), file = new File([blob],'atlas-map.png',{type:'image/png'});
@@ -1046,7 +1052,7 @@ function badgeEarned(uid){ const npSel = uid===ME ? extraOf('USA','np') : new Se
   Object.entries(NP_WHC).forEach(([p,w])=>{ if(np.has(p)) un.add(w); });
   Object.entries(NP_WHC).forEach(([p,w])=>{ if(un.has(w) && !/Kluane|Waterton/.test(w)) np.add(p); });
   return {np, un}; }
-let badgeCty = '', badgeSort = 'earned';
+let badgeCty = '', badgeSort = 'earned', badgeQ = '';
 function badgeFocus(){ if(!G || !G.fitBounds) return; const pad = innerWidth>=900 ? {top:90,bottom:90,left:40,right:500} : {top:70,bottom:90,left:12,right:12};
   if(badgeTab==='np') return G.fitBounds([[-124.8,24.4],[-66.9,49.4]], {padding:pad, duration:900});
   const f = badgeCty && BYCODE[badgeCty];
@@ -1070,20 +1076,24 @@ function showBadges(keep){
   const LIM = 120;
   let list = badgeTab==='np' ? np : un;
   if(badgeTab==='un' && badgeCty) list = list.filter(x=>x.codes.map(normCode).includes(badgeCty));
-  const srt = badgeSort==='az' ? [...list].sort((a,b)=>a.n.localeCompare(b.n)) : badgeSort==='country' ? [...list].sort((a,b)=>(a.where||'').localeCompare(b.where||'')||a.n.localeCompare(b.n)) : [...list.filter(x=>x.me), ...list.filter(x=>!x.me)];
+  const qn = bnorm(badgeQ||''); if(badgeTab==='un' && qn) list = list.filter(x=>bnorm(x.n).includes(qn) || x.codes.some(c=>bnorm(cname(normCode(c))).includes(qn)));
+  const grp = badgeTab==='un', ckey = x => cname(normCode(x.codes[0]));
+  const srt = grp ? [...list].sort((a,b)=>ckey(a).localeCompare(ckey(b)) || (badgeSort==='az'?0:(b.me-a.me)) || a.n.localeCompare(b.n)) : badgeSort==='az' ? [...list].sort((a,b)=>a.n.localeCompare(b.n)) : badgeSort==='country' ? [...list].sort((a,b)=>(a.where||'').localeCompare(b.where||'')||a.n.localeCompare(b.n)) : [...list.filter(x=>x.me), ...list.filter(x=>!x.me)];
   const show = srt.slice(0, LIM*(badgeMore+1)), got = list.filter(x=>x.me).length;
   const ctys = [...new Set(un.flatMap(x=>x.codes.map(normCode)))].map(c=>[c, cname(c)]).sort((a,b)=>a[1].localeCompare(b[1]));
   const npGot = np.filter(x=>x.me).length, unGot = un.filter(x=>x.me).length;
   openSheet(`<h2>Badge collection</h2><div class="sub">Collect a token for every UNESCO World Heritage site and US National Park you visit.${ro?'':' Tap a badge to mark it visited.'} Parks that are also UNESCO sites count for both.</div>
    <div class="btabs"><button data-b="np" class="${badgeTab==='np'?'on':''}">🏞️ National Parks <em>${npGot} / ${np.length}</em></button><button data-b="un" class="${badgeTab==='un'?'on':''}">🏛️ UNESCO <em>${unGot} / ${un.length}</em></button></div>
    <div class="pstats bst"><div><b>${npGot+unGot}</b><small>Earned</small></div></div>
-   ${badgeTab==='un'?`<div class="bfilt"><select id="bCty" aria-label="Country"><option value="">All countries</option>${ctys.map(([c,n])=>`<option value="${c}"${c===badgeCty?' selected':''}>${esc(n)}</option>`).join('')}</select><select id="bSort" aria-label="Sort"><option value="earned"${badgeSort==='earned'?' selected':''}>Earned first</option><option value="az"${badgeSort==='az'?' selected':''}>A–Z</option><option value="country"${badgeSort==='country'?' selected':''}>By country</option></select></div>`:''}
-   <div class="pgroup"><h3>${badgeTab==='np'?'🏞️ US National Parks':'🏛️ UNESCO World Heritage'}${badgeCty&&badgeTab==='un'?' · '+esc(cname(badgeCty)):''} <em>${got} / ${list.length}</em></h3><div class="bbar"><i style="width:${list.length?got/list.length*100:0}%"></i></div><div class="bgrid">${show.map((x,i)=>tok(x,i)).join('')}</div>${show.length<srt.length?`<button class="btn bmore" id="bMore">Show more (${srt.length-show.length} left)</button>`:''}</div>`, 'full');
+   ${badgeTab==='un'?`<div class="bsearch"><span class="bsi">🔎</span><input id="bQ" type="search" placeholder="Search sites or countries" value="${esc(badgeQ)}" autocomplete="off" aria-label="Search UNESCO sites or countries">${badgeCty?`<button class="bcty" id="bCtyX">${flagImg(badgeCty,16)} ${esc(cname(badgeCty))} ✕</button>`:''}</div>`:''}
+   <div class="pgroup"><h3>${badgeTab==='np'?'🏞️ US National Parks':'🏛️ UNESCO World Heritage'}${badgeCty&&badgeTab==='un'?' · '+esc(cname(badgeCty)):''} <em>${got} / ${list.length}</em></h3><div class="bbar"><i style="width:${list.length?got/list.length*100:0}%"></i></div>${grp ? (()=>{ let h='', cur=null; show.forEach((x,i)=>{ const k=ckey(x); if(k!==cur){ if(cur!==null) h+='</div>'; cur=k; const c=normCode(x.codes[0]), all=list.filter(y=>ckey(y)===k); h+=`<button type="button" class="bchead" data-c="${c}">${flagImg(c,20)}<b>${esc(k)}</b><em>${all.filter(y=>y.me).length} / ${all.length}</em></button><div class="bgrid">`; } h+=tok(x,i); }); return h+(cur!==null?'</div>':'<div class="sub" style="padding:16px 0">No sites match.</div>'); })() : `<div class="bgrid">${show.map((x,i)=>tok(x,i)).join('')}</div>`}${show.length<srt.length?`<button class="btn bmore" id="bMore">Show more (${srt.length-show.length} left)</button>`:''}</div>`, 'full');
   if(SITES!==(badgeTab==='np'?'parks':'unesco')){ SITEALL=true; setSites(badgeTab==='np'?'parks':'unesco'); } else setSites(SITES);
   if(!keep) badgeFocus();
   document.querySelectorAll('.bgrid .badge').forEach(b=>b.onclick=()=>toggleBadge(show[+b.dataset.i]));
   document.querySelectorAll('.btabs button').forEach(b=>b.onclick=()=>{ badgeTab=b.dataset.b; badgeMore=0; showBadges(); });
-  const bc=$('#bCty'); if(bc) bc.onchange=()=>{ badgeCty=bc.value; badgeMore=0; showBadges(); };
+  const bq=$('#bQ'); let bqt; if(bq){ if(showBadges.qf){ bq.focus(); bq.setSelectionRange(bq.value.length,bq.value.length); showBadges.qf=false; } bq.oninput=()=>{ clearTimeout(bqt); bqt=setTimeout(()=>{ badgeQ=bq.value; badgeMore=0; showBadges.qf=true; showBadges(true); }, 220); }; }
+  const bx=$('#bCtyX'); if(bx) bx.onclick=()=>{ badgeCty=''; badgeMore=0; showBadges(); };
+  document.querySelectorAll('.bchead').forEach(b=>b.onclick=()=>{ badgeCty = badgeCty===b.dataset.c ? '' : b.dataset.c; badgeQ=''; badgeMore=0; showBadges(); });
   const bs=$('#bSort'); if(bs) bs.onchange=()=>{ badgeSort=bs.value; badgeMore=0; showBadges(true); };
   const m=$('#bMore'); if(m) m.onclick=()=>{ const st=$('#sheet')?$('#sheet').scrollTop:0; badgeMore++; showBadges(true); if($('#sheet')) $('#sheet').scrollTop=st; };
 }
