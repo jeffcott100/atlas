@@ -16,7 +16,7 @@ const fmtWk = w => { w=+w||0; return w<10 ? String(+w.toFixed(1)) : String(Math.
 const wkLabel = w => fmtWk(w)==='1' ? 'Week' : 'Weeks';
 const pl = (n,w,ws) => `${n} ${n===1?w:(ws||w+'s')}`;
 const livedLabel = m => m>=12 ? `${+(m/12).toFixed(m%12?1:0)} yr${m===12?'':'s'}` : `${m} mo`;
-const AVATARS=['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12','compass','globe','plane','palm'];
+const AVATARS=['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12','p13','p14','p15','p16','p17','p18','p19','p20'];
 const avSrc=k=>'assets/avatars/'+k+(/^p\d+$/.test(k)?'.webp':'.svg');
 const avOf = u => u.id===ME ? (localStorage.getItem('atlas.avatar')||'') : ((SEED_USERS.find(s=>s.id===u.id)||{}).avatar||'');
 const avIn = u => { const a=avOf(u); return a?`<img class="avi" src="${avSrc(a)}" alt="">`:esc(u.name[0]); };
@@ -282,7 +282,7 @@ function initGlobe(){
 function resultsHTML(c, tap){
   const b = board(c), rows = S.users.map(u=>({u, s:(b.find(x=>x.uid===u.id)||{score:0}).score})).sort((x,y)=>y.s-x.s);
   const top = b.length ? user(b[0].uid) : null;
-  return `<div class="rcard"><div class="rhead">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><small>${top?`Most explored by ${top.id===ME?'you':esc(top.name)}`:'Not yet explored'}${b.length>1?' · shared':''}</small></div></div>
+  return `<div class="rcard"><div class="rhead">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><small>${top?`Most explored by ${top.id===ME?'me':esc(top.name)}`:'Not yet explored'}${b.length>1?' · shared':''}</small></div></div>
   ${top?`<div class="rbars">${rows.filter(r=>r.s).map((r,i)=>`<div class="rb${r.s?'':' zero'}${i===0&&r.s?' top':''}">${avOf(r.u)?`<img class="sw swa" src="${avSrc(avOf(r.u))}" alt="">`:`<i class="sw" style="background:${r.u.color}"></i>`}<span class="nm">${esc(r.u.id===ME?'Me':r.u.name)}</span><span class="tr"><span style="width:${Math.max(r.s,0)}%;background:${r.u.color}"></span></span><b>${r.s?pct(r.s):'–'}</b></div>`).join('')}</div>`:''}
   ${tap?`<a class="rview" href="#/country/${c}">View ${esc(cname(c))} ›</a>`:''}</div>`;
 }
@@ -347,7 +347,7 @@ function refresh(){
   SUM = summary();
   if(G && G.getSource('countries')) G.getSource('countries').setData(countryFC());
   $('#wonCount').textContent = SUM.leads[ME].length; renderHdr();
-  $('#contCount').textContent = SUM.contested.length;
+  $('#contCount').textContent = SUM.contested.filter(c=>stats(ME,c)).length;
   renderLegend();
 }
 // Header: countries visited, flag strip, #1 spots focus toggle.
@@ -364,8 +364,8 @@ function setLeadF(on){ LEADF = on; renderHdr(); if(G && G.getLayer && G.getLayer
 function statPop(kind, btn){
   let pp=$('#statPop'); if(pp && pp.dataset.k===kind){ closeStatPop(); return; } closeStatPop();
   const fd=firstDates(), mine=allCountries().filter(c=>stats(ME,c)).sort((a,b)=>String(fd[a]).localeCompare(String(fd[b])));
-  const list = kind==='vis' ? mine : kind==='won' ? mine.filter(c=>SUM.leads[ME].includes(c)) : SUM.contested.slice().sort((a,b)=>cname(a).localeCompare(cname(b)));
-  const T={vis:['Visited','Countries I have been to, in order of visit'],won:['#1 spots','Countries where I am the top explorer'],cont:['Shared','Countries 2+ people in this group have explored (incl. ones I have not)']}[kind];
+  const list = kind==='vis' ? mine : kind==='won' ? mine.filter(c=>SUM.leads[ME].includes(c)) : SUM.contested.filter(c=>stats(ME,c)).sort((a,b)=>cname(a).localeCompare(cname(b)));
+  const T={vis:['Visited','Countries I have been to, in order of visit'],won:['#1 spots','Countries where I am the top explorer'],cont:['Shared','Countries I have been to that at least one other group member also explored']}[kind];
   pp=document.createElement('div'); pp.id='statPop'; pp.dataset.k=kind;
   pp.innerHTML=`<div class="sph"><b>${T[0]} <em>${list.length}</em></b><button aria-label="Close">✕</button></div><small>${T[1]}</small><div class="spl">${list.map(c=>`<a href="#/country/${c}" title="${esc(cname(c))}">${flagImg(c,22)}<span>${esc(cname(c))}</span>${kind==='cont'&&!stats(ME,c)?'<i>not me</i>':''}</a>`).join('')||'<div class="sub">None yet</div>'}</div>`;
   document.body.appendChild(pp); const r=btn.getBoundingClientRect(); pp.style.top=Math.round(r.bottom+8)+'px'; pp.style.right=Math.max(8,Math.round(innerWidth-r.right))+'px';
@@ -492,13 +492,13 @@ const TNAMES = {FRA:'French Guiana, Réunion, Martinique, Guadeloupe, Mayotte, N
 const terrNames = c => TNAMES[c]||'';
 function showCountry(code){
   const nc = normCode(code); if(nc!==code && BYCODE[nc]){ location.replace('#/country/'+nc); return; }
-  const b = board(code), p = placesOf(code), mine = b.find(x=>x.uid===VU()), L = b[0] && user(b[0].uid), V = user(VU()), vn = VU()===ME?'you':esc(V.name), vr = b.findIndex(x=>x.uid===VU())+1;
+  const b = board(code), p = placesOf(code), mine = b.find(x=>x.uid===VU()), L = b[0] && user(b[0].uid), V = user(VU()), vn = VU()===ME?'me':esc(V.name), vr = b.findIndex(x=>x.uid===VU())+1;
   
   const myTrips = S.trips.filter(t=>t.user===VU() && t.country===code);
   const tile = (ic,v,l) => `<div class="tile"><div class="ic">${ico(ic,18)}</div><b>${v}</b><small>${l}</small></div>`;
   let html = `<div class="chero">${banner(code)}
     <div class="info">${flagImg(code,48)}<h2>${esc(cname(code))}</h2><button class="wishbtn${WISH.includes(code)?' on':''}" id="wishBtn" aria-label="Wishlist">${ico('star',16,2.4)}<span>${WISH.includes(code)?'On wishlist':'Wishlist'}</span></button>
-    ${L?`<span class="lead"><i style="background:${L.color}"></i>${b[0].uid===VU()?'Most explored by '+vn:'Most explored by '+(b[0].uid===ME?'you':esc(L.name))} · ${pct(b[0].score)}</span>${b[0].uid!==VU()?`<span class="lead"><i style="background:${V.color}"></i>${VU()===ME?'Me':esc(V.name)}: ${vr?'#'+vr+' · '+pct(mine.score):'not yet explored'}</span>`:''}`:`<span class="lead"><i style="background:#ddd"></i>Not yet explored</span>`}
+    ${L?`<span class="lead"><i style="background:${L.color}"></i>${b[0].uid===VU()?'Most explored by '+vn:'Most explored by '+(b[0].uid===ME?'me':esc(L.name))} · ${pct(b[0].score)}</span>${b[0].uid!==VU()?`<span class="lead"><i style="background:${V.color}"></i>${VU()===ME?'Me':esc(V.name)}: ${vr?'#'+vr+' · '+pct(mine.score):'not yet explored'}</span>`:''}`:`<span class="lead"><i style="background:#ddd"></i>Not yet explored</span>`}
     ${mine&&mine.livedMo?`<span class="lead lived">${ico('pin',13,2.2)} Lived here · ${livedLabel(mine.livedMo)}</span>`:''}
     ${b.length>1?`<span class="lead cont">${ico('globe',13,2.2)} Shared · ${b.length} travelers</span>`:''}</div></div>`;
   html += `<div class="tiles t3">${tile('star', mine?f1(mine.score)+'%':'–',VU()===ME?'Your score':esc(V.name)+"'s score")}${tile('cal', fmtWk(mine?mine.weeks:0), wkLabel(mine?mine.weeks:0))}${tile('plane', myTrips.length,'Trips')}</div>`;
@@ -506,7 +506,7 @@ function showCountry(code){
   else if(TERR[code]) html += `<div class="tnote">${ico('globe',15,2.2)}<span>Includes ${esc(terrNames(code))}.</span></div>`;
   html += `<h3 class="lbl">Where you've been</h3><div class="sub">Open a group, tap what you've visited.</div>${placeCards(code, myPlaces(code))}${extraMenus(code)}`;
   html += `<h3 class="lbl">On the map</h3><div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}"><span class="tsym" style="color:${v.c}">${symSvg(t,13)}</span>${t}</button>`).join('')}<button class="fchip" data-t="visited"><span class="tb hol"></span>Explored only</button></div>
-   <div class="mlegend"><span><i class="sv">${symSvg("City",9)}</i>You explored</span><span><i class="sn">${symSvg("City",9)}</i>Not yet</span><span>Shown on the map · tap a symbol</span></div>`;
+   <div class="mlegend"><span><i class="sv">${symSvg("City",9)}</i>I explored</span><span><i class="sn">${symSvg("City",9)}</i>Not yet</span><span>Shown on the map · tap a symbol</span></div>`;
   if(VU()===ME && myTrips.length) html += `<h3 class="lbl">Your trips here</h3>` + myTrips.map(t=>`<div class="card trow"><div class="row"><div><b>${t.lived?'Lived '+livedLabel(t.lived):fmtWk(t.weeks)+' '+wkLabel(t.weeks).toLowerCase()}</b><div class="sub">${esc(t.start)} · ${pl((t.places||[]).length,'place')}</div></div><span style="margin-left:auto;display:flex;gap:6px"><button class="chip" onclick="location.hash='#/edit/${t.id}'">Edit</button><button class="chip" data-del="${t.id}">Delete</button></span></div></div>`).join('');
   if(b.length){ html += `<h3 class="lbl">Head to head</h3>` + b.map((s,i)=>breakdownCard(s,i,b[0].score)).join(''); }
   else html += `<h3 class="lbl">Head to head</h3><div class="card sub">Nobody has explored this one yet. Be the first.</div>`;
@@ -745,19 +745,19 @@ function showCompare(oid){
   const o = user(oid); if(!o || oid===ME){ location.hash='#/leaderboard'; return; }
   const me = user(ME), d = vsData(oid);
   const col = {you:me.color, them:o.color, onlyyou:mix(me.color,.55), onlythem:mix(o.color,.55), other:'#cfc6b8'};
-  const lab = {you:'Most explored by you', them:'Most explored by '+esc(o.name), onlyyou:'Only you', onlythem:'Only '+esc(o.name), other:'Both, someone else explored most'};
+  const lab = {you:'Most explored by me', them:'Most explored by '+esc(o.name), onlyyou:'Only me', onlythem:'Only '+esc(o.name), other:'Both, someone else explored most'};
   const tile = (v,l,c) => `<div><b style="${c?'color:'+c:''}">${v}</b><small>${l}</small></div>`;
   let html = `<div class="vshead"><div class="av" style="background:${avBg(me)}">${avIn(me)}</div><span>vs</span><div class="av" style="background:${avBg(o)}">${avIn(o)}</div><h2 style="margin:0 0 0 6px">You vs ${esc(o.name)}</h2></div>
    <div class="sub" style="margin-top:6px">Compare against:</div>${vsPicker(oid)}
    <div class="sub">Each country is colored by who has explored it most.</div>
    <div id="vsmap"></div>
    <div class="mlegend" id="vslegend">${Object.keys(col).map(k=>`<span><i style="background:${col[k]}"></i>${lab[k]}</span>`).join('')}</div>
-   <div class="stat vsstat">${tile(d.tv.size, esc(o.name)+"'s total")}${tile(d.ml.length,'You explored most',me.color)}${tile(d.tl.length,esc(o.name)+' explored most',o.color)}${tile(d.common.length,'In common')}</div>
+   <div class="stat vsstat">${tile(d.tv.size, esc(o.name)+"'s total")}${tile(d.ml.length,'I explored most',me.color)}${tile(d.tl.length,esc(o.name)+' explored most',o.color)}${tile(d.common.length,'In common')}</div>
    <h3>Continent race</h3><div class="race">`;
   const conts = CONT_ORDER.concat([...new Set([...d.ml,...d.tl].map(continentOf))].filter(c=>!CONT_ORDER.includes(c)));
   html += conts.map(ct=>{
     const a = d.ml.filter(c=>continentOf(c)===ct).length, b = d.tl.filter(c=>continentOf(c)===ct).length, tot = Math.max(a+b,1);
-    const verdict = a>b ? `<em style="color:${me.color}">You explored more</em>` : b>a ? `<em style="color:${o.color}">${esc(o.name)} explored more</em>` : `<em>Tied</em>`;
+    const verdict = a>b ? `<em style="color:${me.color}">I explored more</em>` : b>a ? `<em style="color:${o.color}">${esc(o.name)} explored more</em>` : `<em>Tied</em>`;
     return `<div class="rrow"><div class="rtop"><b>${esc(ct)}</b>${verdict}</div><div class="rbar"><i style="width:${a/tot*100}%;background:${me.color}"></i><i style="width:${b/tot*100}%;background:${o.color}"></i></div><div class="rnum"><span>${a}</span><span>${b}</span></div></div>`;
   }).join('') + `</div><button class="btn" onclick="location.hash='#/share'">📤 Share my map</button>`;
   openSheet(html,'full');
@@ -1016,7 +1016,7 @@ function showBadges(){
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:12, attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors'}).addTo(MAP);
     [...list].sort((a,b)=>a.me-b.me).forEach(x=>{ if(x.lat==null) return;
       L.circleMarker([x.lat,x.lon], {renderer:rend, radius:x.me?7:4, color:x.me?'#fff':col, weight:x.me?2.5:1, fillColor:x.me?col:'#fff', fillOpacity:x.me?1:.85})
-       .bindPopup(`<b>${esc(x.n)}</b><br>${esc(x.where)} · ${x.me?'✓ You explored':'Not yet'}`).addTo(MAP); });
+       .bindPopup(`<b>${esc(x.n)}</b><br>${esc(x.where)} · ${x.me?'✓ I explored':'Not yet'}`).addTo(MAP); });
     if(badgeTab==='np') MAP.fitBounds([[18,-160],[64,-66]]); else MAP.fitBounds([[-45,-130],[70,160]]);
     setTimeout(()=>MAP&&MAP.invalidateSize(),300); }
   document.querySelectorAll('.btabs button').forEach(b=>b.onclick=()=>{ badgeTab=b.dataset.b; badgeMore=0; showBadges(); });
