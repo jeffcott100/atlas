@@ -635,3 +635,8 @@ button.pill.vis b{color:inherit}button.pill.gold b{color:#5a5f7a}
 #statPop .spl a:hover{background:#f3f1ec}
 #statPop .spl i{margin-left:auto;font-style:normal;font-size:11px;color:var(--soft);font-weight:700}
 #siteKey .skwho{font-weight:900;color:#fff;background:var(--c);padding:3px 9px;border-radius:999px}
+/* country place dots: same size as UNESCO/Parks dots */
+.pmk,.pmk:not(.v){width:10px;height:10px;border-width:1.5px;opacity:1;box-shadow:0 0 0 1px rgba(255,255,255,.6);cursor:pointer}
+.pmk.v{width:15px;height:15px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.pmk svg{display:none}
+body.incountry #sheetBack{display:none!important}

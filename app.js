@@ -225,9 +225,9 @@ function fillColor(){
 // One road-map tile layer for everything: Streets shows it always; the white Map view fades it in on zoom or when a country opens.
 function applyBase(){
   const st = BASE==='street';
-  G.setPaintProperty('detail','raster-opacity', st||OPEN||SITES==='parks' ? 1 : ['interpolate',['linear'],['zoom'],1.8,0,3.2,1]);
-  G.setPaintProperty('detail','raster-saturation', st ? -0.15 : -0.45);
-  G.setPaintProperty('detail','raster-brightness-min', st ? 0 : 0.12);
+  G.setPaintProperty('detail','raster-opacity', st||OPEN||SITES==='parks' ? 1 : 0);
+  G.setPaintProperty('detail','raster-saturation', st ? -0.3 : -0.45);
+  G.setPaintProperty('detail','raster-brightness-min', st ? 0.16 : 0.2);
   G.setPaintProperty('bg','background-color', '#ffffff');
   G.setPaintProperty('cfill','fill-opacity', fillPaint());
   G.setPaintProperty('cfill','fill-color', fillColor());
@@ -388,7 +388,7 @@ function siteFC(kind){
     return {type:'Feature', geometry:{type:'Point', coordinates:[x.lon,x.lat]}, properties:{n:x.n, ico:x.ico||'', where:x.where||'', me:me?1:0, who:who.filter(u=>u.id!==SV).map(u=>u.id===ME?'Me':u.name).join(', ')}}; }).sort((a,b)=>a.properties.me-b.properties.me)};
 }
 function setSites(kind){
-  if(!G || !G.isStyleLoaded || !G.getLayer('cfill')){ if(G) G.once('load',()=>setSites(kind)); SITES=kind; return; }
+  if(!G || !G.isStyleLoaded || !G.getLayer('cfill')){ if(G) G.once('load',()=>{ SITES=null; setSites(kind); }); SITES=kind; return; }
   const was = SITES; SITES = kind||null;
   if(SITES==='parks' && was!=='parks'){ PREVVIEW = {center:G.getCenter(), zoom:G.getZoom()}; G.fitBounds([[-124.8,24.4],[-66.9,49.4]], {padding:innerWidth<700?{top:70,bottom:90,left:12,right:12}:{top:80,bottom:80,left:40,right:40}, duration:900}); }
   else if(was==='parks' && SITES!=='parks' && PREVVIEW){ G.flyTo({center:PREVVIEW.center, zoom:PREVVIEW.zoom, duration:900}); PREVVIEW=null; }
@@ -455,7 +455,7 @@ function route(){
   closeMenu();
   if(H2H && h[0]!=='compare' && !(h[0]==='country')) setH2H(null);
   navState(h); document.querySelectorAll('#layers a').forEach(a=>a.classList.toggle('on', a.dataset.l===(['unesco','parks'].includes(h[0])?h[0]:'')));
-  mobileWorld(!(h[0]==='country' && h[1])); if(SITES && h[0]!=='unesco' && h[0]!=='parks') setSites(null);
+  document.body.classList.toggle('incountry', h[0]==='country' && !!h[1]); mobileWorld(!(h[0]==='country' && h[1])); if(SITES && h[0]!=='unesco' && h[0]!=='parks') setSites(null);
   setOpen(h[0]==='country' && h[1] ? h[1] : null);
   if(h[0]==='country' && h[1]) return showCountry(h[1]);
   hideCelebrate();
@@ -523,10 +523,8 @@ const CITYDATA = {};
 function loadCities(code){ const a=iso2(code); if(!a) return Promise.resolve(); if(CITYDATA[code]) return Promise.resolve(CITYDATA[code]);
   return fetch(`assets/cities/${a.toUpperCase()}.json`).then(r=>r.ok?r.json():[]).catch(()=>[]).then(d=>{ CITYDATA[code]=d; window.PLACE_GEO=window.PLACE_GEO||{}; d.slice(0,10).forEach(c=>{ const k=code+'|'+c[0]; if(!PLACE_GEO[k]) PLACE_GEO[k]=[c[1],c[2]]; }); return d; }); }
 function cityChips(code, sel, names){
-  const d=CITYDATA[code], top = d ? d.slice(0,10).map(c=>c[0]) : placesOf(code).city;
-  const other = new Set(names.filter(n=>typeOf(code,n)!=='City'));
-  const extra = [...sel].filter(n=>!top.includes(n)&&!other.has(n));
-  return [...new Set([...top, ...extra])];
+  const d=CITYDATA[code], BORO=/^(Queens|Brooklyn|Manhattan|The Bronx|Bronx|Staten Island)$/;
+  return (PLACES[code] || !d) ? placesOf(code).city.slice(0,10) : d.filter(c=>!BORO.test(c[0])).slice(0,10).map(c=>c[0]);
 }
 const citySearch = code => `<div class="csrch"><input type="search" class="cq" placeholder="Other cities & sites…" autocomplete="off"><div class="cres"></div></div>`;
 function bindCitySearch(root, code){
@@ -553,7 +551,7 @@ const GROUPS = [['City','🏙️ Cities',['City']],['UNESCO','🏛️ UNESCO sit
 const grpHead = (lbl, n, tot, cls='') => `<summary><span class="gl">${lbl}</span><span class="gc ${cls}">${n}/${tot}</span></summary>`;
 function placeCards(code, sel){
   const p = placesOf(code), names = [...new Set([].concat(p.city,p.site,p.nature))];
-  return `<div class="pcards">${GROUPS.map(([k,lbl,ts],gi)=>{ const al=Object.values(aliasOf(code)), l=k==='City'?cityChips(code,sel,names):k==='UNESCO'?unescoList(code):names.filter(n=>!al.includes(n)&&!whcOf(code).includes(n)&&ts.includes(typeOf(code,n))); if(!l.length&&k!=='City') return '';
+  return `<div class="pcards">${GROUPS.map(([k,lbl,ts],gi)=>{ const al=Object.values(aliasOf(code)), l=k==='City'?cityChips(code,sel,names):k==='UNESCO'?unescoList(code):names.filter(n=>!al.includes(n)&&!whcOf(code).includes(n)&&ts.includes(typeOf(code,n))); if((!l.length&&k!=='City') || (code==='USA'&&k==='Nature')) return '';
     return `<details class="pgrp" data-g="${k}"${gi===0?' open':''}>${grpHead(lbl, l.filter(n=>hasPlace(code,sel,n)).length, l.length)}<div class="pchips">${l.map(n=>{ const t=typeOf(code,n), T=TYPES[t]; return `<button type="button" class="pcard${hasPlace(code,sel,n)?' on':''}" data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)}"><span class="pchk">✓</span>${esc(n)}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div>${k==='City'?citySearch(code):''}</details>`; }).join('')}</div>`;
 }
 // Jurisdictions (states/provinces) and US National Parks: tick-off lists, saved per user, not scored
@@ -608,9 +606,12 @@ function drawCountryMap(code, b){
     items.sort((a,c)=>a.me-c.me).forEach(({n,g,t,me})=>{
       if(!g) return; const T = TYPES[t];
       if(mapFilter.off.has(t) || (mapFilter.visited && !me)) return;
-      const el = document.createElement('div'); el.className='pmk '+(me?'v':''); el.style.setProperty('--c',T.c); el.innerHTML=symSvg(t,14);
-      GMK.push(new maplibregl.Marker({element:el}).setLngLat([g[1],g[0]])
-        .setPopup(new maplibregl.Popup({offset:14}).setHTML(`<b>${esc(n)}</b><br><span style="color:${T.c};font-weight:800">${t}</span> · ${me?'You explored':'Not yet'}`)).addTo(G));
+      const el = document.createElement('div'); el.className='pmk '+(me?'v':''); el.style.setProperty('--c',T.c);
+      const SV=PLAYER||ME, who=badgeOwners([code],n).filter(u=>u.id!==SV).map(u=>u.id===ME?'Me':u.name).join(', ');
+      const html=`<div class="rcard spop"><span class="sbadge" style="background:${T.c}">${symSvg(t,16)}</span><div><b>${esc(n)}</b><small>${esc(t)} · ${me?'✓ '+(PLAYER?esc(user(PLAYER).name):'You')+' explored':'Not yet'}${who?'<br>Also: '+esc(who):''}</small></div></div>`;
+      const pp=new maplibregl.Popup({closeButton:false, offset:8, maxWidth:'240px', className:'rpop'}).setHTML(html);
+      const mk=new maplibregl.Marker({element:el}).setLngLat([g[1],g[0]]).setPopup(pp).addTo(G); GMK.push(mk);
+      if(!matchMedia('(hover: none)').matches){ el.addEventListener('mouseenter',()=>{ if(!pp.isOpen()) mk.togglePopup(); }); el.addEventListener('mouseleave',()=>{ if(pp.isOpen()) mk.togglePopup(); }); }
     });
   };
   CMAP_DRAW = draw; draw();
