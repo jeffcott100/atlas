@@ -647,3 +647,14 @@ body.incountry #sheetBack{display:none!important}
 #dockLb{background:var(--bg);border:1.5px solid var(--line);box-shadow:0 4px 16px rgba(80,60,30,.12)}
 #dockLb .rhead{background:none;color:var(--ink);padding:4px 2px 8px;border-bottom:1px solid var(--line)}
 #dockLb .rhead small{color:var(--soft);opacity:1}
+/* read-only friend view */
+#viewBar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;background:#fffaf3;border:2px solid var(--c);color:var(--ink);border-radius:999px;padding:6px 6px 6px 14px;font:700 13px Nunito,sans-serif;box-shadow:0 6px 18px rgba(60,50,40,.18);white-space:nowrap}
+#viewBar[hidden]{display:none}
+#viewBar .vdot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+#viewBar button{border:0;background:#f0705f;color:#fff;font:800 12.5px Nunito,sans-serif;border-radius:999px;padding:6px 12px;cursor:pointer}
+body.viewing #nav .addbtn{visibility:hidden;pointer-events:none}
+.roview .pcard{pointer-events:none;cursor:default}
+.roview .csrch,.roview input,.roview .cadd{display:none!important}
+/* light hover popup */
+.rhead{background:#fffaf3;color:var(--ink);border-bottom:3px solid #f0705f}
+.rhead small{color:#f0705f;opacity:1}
