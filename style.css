@@ -545,3 +545,29 @@ body:has(#sheet:not(.hidden)) #h2hbar,body:has(#sheet:not(.hidden)) #layers{disp
 .mtx2 small{font:700 12px/1.25 Nunito,sans-serif;color:var(--soft)}
 .mitem>svg:last-child,.mgroup>svg:last-child{flex:none;opacity:.45}
 .mitem .dot{width:12px;height:12px;border-radius:50%;flex:none}
+/* header: visited + flag strip + #1 focus */
+.counters{flex-wrap:wrap;justify-content:flex-end;max-width:min(330px,46vw);row-gap:5px}
+button.pill{font:inherit;color:inherit;cursor:pointer;border:2px solid var(--jeff)}
+button.pill b{color:var(--jeff)}
+button.pill.on{background:var(--jeff)}button.pill.on b,button.pill.on small{color:#fff}
+#hflags{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;max-height:44px;overflow-y:auto;scrollbar-width:none}
+#hflags::-webkit-scrollbar{display:none}
+#hflags .hf{display:block;line-height:0;transition:opacity .4s}
+#hflags .fimg{width:18px!important;height:12px!important;border-radius:2px;object-fit:cover}
+#hflags .hf.fade{opacity:.28}
+.plabel{transition:opacity .4s}
+#siteKey{display:none}
+body.sites #siteKey{display:flex;position:fixed;left:50%;transform:translateX(-50%);top:calc(108px + env(safe-area-inset-top));z-index:6;gap:10px;align-items:center;background:#fff;border-radius:999px;padding:5px 12px;box-shadow:0 2px 10px rgba(80,60,30,.15);font:800 11.5px Nunito,sans-serif;white-space:nowrap}
+#siteKey i{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid #fff;margin-right:4px;vertical-align:-1px;box-shadow:0 0 0 1px rgba(0,0,0,.1)}
+#siteKey i:not(.on){background:#fff;border-width:1.5px}
+#siteKey a{color:var(--ink);text-decoration:none}
+.spop{padding:10px 12px}.spop b{display:block;font-size:13px}.spop small{color:var(--soft);font-weight:700}
+@media (max-width:599px){
+  #top{grid-template-columns:auto 1fr auto}
+  .counters{max-width:62vw;gap:4px}
+  .counters .pill{min-width:0;padding:3px 6px}
+  .counters .pill b{font-size:16px}.counters .pill small{font-size:8px;letter-spacing:.3px}
+  #hflags{max-height:30px}
+  #hflags .fimg{width:15px!important;height:10px!important}
+  body.sites #siteKey{top:calc(150px + env(safe-area-inset-top))}
+}

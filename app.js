@@ -49,10 +49,10 @@ const flag = code => { code = normCode(code); const f = BYCODE[code]; let a2 = A
 // Territories, overseas departments and dependencies count toward their sovereign country.
 const TERR = {FRA:'GUF GF REU RE MTQ MQ GLP GP MYT YT NCL NC PYF PF ATF TF SPM PM BLM BL MAF MF WLF WF',
   USA:'PRI PR GUM GU VIR VI ASM AS MNP MP UMI UM', GBR:'GIB GI FLK FK BMU BM CYM KY VGB VG TCA TC MSR MS AIA AI SHN SH PCN PN IOT IO SGS GS GGY GG JEY JE IMN IM',
-  NLD:'ABW AW CUW CW SXM SX BES BQ', DNK:'FRO FO', NOR:'SJM SJ BVT BV', AUS:'NFK NF CXR CX CCK CC HMD HM', NZL:'COK CK NIU NU TKL TK', CHN:'HKG HK MAC MO', FIN:'ALA AX'};
+  NLD:'ABW AW CUW CW SXM SX BES BQ', DNK:'FRO FO GRL GL', NOR:'SJM SJ BVT BV', AUS:'NFK NF CXR CX CCK CC HMD HM', NZL:'COK CK NIU NU TKL TK', CHN:'HKG HK MAC MO', FIN:'ALA AX'};
 const TERR_OF = {}; Object.entries(TERR).forEach(([k,v])=>v.split(' ').forEach(x=>TERR_OF[x]=k));
 // Special cases kept as their own entry, with a note.
-const SPECIAL = {GRL:'Greenland is an autonomous territory of Denmark. It is tracked on its own because it is a world apart from mainland Denmark.', SAH:'Western Sahara is a disputed territory, so it is tracked on its own rather than under any country.'};
+const SPECIAL = {DNK:'Includes Greenland, an autonomous territory of Denmark: trips there count toward Denmark.', SAH:'Western Sahara is a disputed territory, so it is tracked on its own rather than under any country.'};
 const A2TO3 = {}; const normCode = code => { code = String(code||'').toUpperCase(); if(TERR_OF[code]) return TERR_OF[code]; if(BYCODE[code]) return code; if(!Object.keys(A2TO3).length) FEATURES.forEach(f=>{ const a=A2FIX[codeOf(f)]||f.properties.ISO_A2; if(a&&a.length===2) A2TO3[a]=codeOf(f); }); return A2TO3[code] || code; };
 const cname = code => { const c = normCode(code); if(!BYCODE[c]) return code; const p=BYCODE[c].properties; return /\./.test(p.NAME) ? (p.NAME_LONG && !/\./.test(p.NAME_LONG) ? p.NAME_LONG : p.ADMIN||p.NAME) : p.NAME; };
 const iso2 = code => { code = normCode(code); const f = BYCODE[code]; const a2 = A2FIX[code] || (f && f.properties.ISO_A2); return a2 && a2.length===2 ? a2.toLowerCase() : null; };
@@ -198,10 +198,12 @@ function fillPaint(){
   const st = BASE==='street', hv = ['boolean',['feature-state','hover'],false];
   if(H2H && !OPEN){ const e=Object.entries(H2H.col), op=['match',['get','code'],...e.flatMap(([c,v])=>[c,v[1][0]==='b'?1:.45]),1]; return e.length?['case',hv,.8,op]:1; }
   if(OPEN) return ['case',['==',['get','code'],OPEN],0,['case',hv,.35,st?.25:.55]];
-  const key = PLAYER ? 's_'+PLAYER : 'lsc', has = PLAYER ? ['>',['get',key],0] : ['!=',['get','st'],''];
-  if(st) return ['case',has,['*',ramp(key),['case',hv,.8,.62]], ['case',hv,.25,0]];
+  const key = PLAYER ? 's_'+PLAYER : 'lsc', has0 = PLAYER ? ['>',['get',key],0] : ['!=',['get','st'],''];
+  const lf = LEADF ? ['case',['in',['get','code'],['literal',SUM.leads[ME]]],1,.3] : 1, has = has0;
+  if(SITES) return ['case',has,['*',ramp(key),.45],1];
+  if(st) return ['case',has,['*',ramp(key),['case',hv,.8,.62],lf], ['case',hv,.25,0]];
   // White overview: solid fills, easing out as you zoom so the road map underneath fades in.
-  const full = ['case',has,['*',ramp(key),['case',hv,.85,1]],1];
+  const full = ['case',has,['*',ramp(key),['case',hv,.85,1],lf],1];
   return ['interpolate',['linear'],['zoom'],3.2,full,5.5,['*',full,.55]];
 }
 let WISH = []; try { WISH = JSON.parse(localStorage.getItem('atlas.wish'))||[]; } catch(e){}
@@ -238,7 +240,7 @@ function initGlobe(){
     center:[12,28], zoom: mob ? 0.15 : 1.15, minZoom: mob ? 0 : 0.8,
     style:{version:8, projection:{type:'mercator'},
       sources:{
-        detail:{type:'raster', tileSize:256, maxzoom:19, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'], attribution:'Tiles © Esri, HERE, Garmin, USGS, OpenStreetMap contributors'},
+        detail:{type:'raster', tileSize:256, maxzoom:19, tiles:['a','b','c','d'].map(x=>`https://${x}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png`), attribution:'© OpenStreetMap contributors © CARTO'},
         countries:{type:'geojson', data:countryFC()}},
       layers:[
         {id:'bg', type:'background', paint:{'background-color':'#ffffff'}},
@@ -262,7 +264,7 @@ function initGlobe(){
   G.on('mousemove','cfill', e=>{ if(touch) return; const f=e.features[0]; if(hov!==null) G.setFeatureState({source:'countries',id:hov},{hover:false}); hov=f.id; G.setFeatureState({source:'countries',id:hov},{hover:true}); G.getCanvas().style.cursor='pointer';
     const c=f.properties.code; if(pop._code!==c){ pop._code=c; pop.setHTML(resultsHTML(c,false)); } pop.setLngLat(e.lngLat).addTo(G); });
   G.on('mouseleave','cfill', ()=>{ if(touch) return; if(hov!==null) G.setFeatureState({source:'countries',id:hov},{hover:false}); hov=null; G.getCanvas().style.cursor=''; pop.remove(); pop._code=null; });
-  G.on('click', e=>{ if(e.originalEvent.target.closest && e.originalEvent.target.closest('.pmk')) return;
+  G.on('click', e=>{ if(e.originalEvent.target.closest && e.originalEvent.target.closest('.pmk')) return; if(SITES && G.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],{layers:['sitept']}).length) return;
     const f = G.queryRenderedFeatures(e.point,{layers:['cfill']})[0];
     if(!touch){ if(f) location.hash = '#/country/'+f.properties.code; return; }
     if(!f || OPEN){ pop.remove(); pop._code=null; if(f && OPEN) location.hash = '#/country/'+f.properties.code; return; }
@@ -287,17 +289,18 @@ function countryArea(code){ const f=BYCODE[code]; if(!f) return 0; const p=f.geo
 function buildLabels(){
   if(!LBL){ LBL=document.createElement('div'); LBL.id='plabels'; $('#globe').appendChild(LBL); }
   LBL.innerHTML=''; LBLS=[];
-  if(!PLAYER || OPEN || !G) return;
-  LBLS = allCountries().filter(c=>stats(PLAYER,c)).map(c=>({c, at:centroid(c), area:countryArea(c)})).filter(x=>x.at).sort((a,b)=>b.area-a.area);
+  if(OPEN || H2H || SITES || !G) return;
+  LBLS = allCountries().filter(c=>PLAYER?stats(PLAYER,c):true).map(c=>({c, at:centroid(c), area:countryArea(c)})).filter(x=>x.at).sort((a,b)=>b.area-a.area);
   LBLS.forEach(x=>{ const el=document.createElement('div'); el.className='plabel'; el.innerHTML=`${flagImg(x.c,16)}<span>${esc(cname(x.c))}</span>`; LBL.appendChild(el); x.el=el; });
   placeLabels();
 }
 function placeLabels(){
-  if(!LBLS.length) return; const W=G.getContainer().clientWidth, H=G.getContainer().clientHeight, boxes=[];
+  if(!LBLS.length) return; const W=G.getContainer().clientWidth, H=G.getContainer().clientHeight, boxes=[], zf=Math.pow(4,G.getZoom());
   LBLS.forEach(x=>{ const p=G.project([x.at.lng,x.at.lat]), w=x.el.offsetWidth||80, h=x.el.offsetHeight||20;
+    if(x.area*zf < 40){ x.el.style.visibility='hidden'; return; } // tiny country at this zoom
     const bx={l:p.x-w/2-2,r:p.x+w/2+2,t:p.y-h/2-2,b:p.y+h/2+2};
     const ok = isFinite(p.x) && bx.l>=0 && bx.r<=W && bx.t>=0 && bx.b<=H && !boxes.some(o=>bx.l<o.r&&bx.r>o.l&&bx.t<o.b&&bx.b>o.t);
-    x.el.style.visibility = ok?'visible':'hidden';
+    x.el.style.visibility = ok?'visible':'hidden'; x.el.style.opacity = LEADF && !SUM.leads[ME].includes(x.c) ? .35 : '';
     if(ok){ boxes.push(bx); x.el.style.transform=`translate(${Math.round(p.x-w/2)}px,${Math.round(p.y-h/2)}px)`; } });
 }
 // Flat (mercator) vs Globe (3D rotatable) projection
@@ -338,9 +341,42 @@ function centroid(code){
 function refresh(){
   SUM = summary();
   if(G && G.getSource('countries')) G.getSource('countries').setData(countryFC());
-  $('#wonCount').textContent = SUM.leads[ME].length;
+  $('#wonCount').textContent = SUM.leads[ME].length; renderHdr();
   $('#contCount').textContent = SUM.contested.length;
   renderLegend();
+}
+// Header: countries visited, flag strip, #1 spots focus toggle.
+let LEADF = false;
+function renderHdr(){
+  const mine = allCountries().filter(c=>stats(ME,c)).sort((a,b)=>{ const fa=firstYears()[a], fb=firstYears()[b]; return fa-fb || cname(a).localeCompare(cname(b)); }), led = SUM.leads[ME];
+  $('#visCount').textContent = mine.length;
+  $('#hflags').innerHTML = mine.map(c=>`<a href="#/country/${c}" class="hf${LEADF&&!led.includes(c)?' fade':''}${led.includes(c)?' led':''}" title="${esc(cname(c))}">${flagImg(c,18)}</a>`).join('');
+  $('#wonPill').classList.toggle('on', LEADF); $('#wonPill').setAttribute('aria-pressed', LEADF);
+}
+function setLeadF(on){ LEADF = on; renderHdr(); if(G && G.getLayer && G.getLayer('cfill')) applyBase(); placeLabels(); }
+$('#wonPill').onclick = () => setLeadF(!LEADF);
+// UNESCO / National Parks plotted on the home map (bundled data, no API key).
+let SITES = null;
+function siteFC(kind){
+  const rows = kind==='parks' ? (window.US_NP_GEO||[]).map(r=>({n:r[0], codes:['USA'], lat:r[2], lon:r[3], where:'United States'})) : (window.WHC||[]).map(r=>({n:r[0], codes:r[1], lat:r[2], lon:r[3], where:r[6], cat:r[4]}));
+  const npSel = kind==='parks' ? extraOf('USA','np') : new Set();
+  return {type:'FeatureCollection', features:rows.filter(x=>x.lat!=null).map(x=>{ const who=badgeOwners(x.codes,x.n), me = who.some(u=>u.id===ME) || npSel.has(x.n);
+    return {type:'Feature', geometry:{type:'Point', coordinates:[x.lon,x.lat]}, properties:{n:x.n, where:x.where||'', me:me?1:0, who:who.filter(u=>u.id!==ME).map(u=>u.name).join(', ')}}; }).sort((a,b)=>a.properties.me-b.properties.me)};
+}
+function setSites(kind){
+  if(!G || !G.isStyleLoaded || !G.getLayer('cfill')){ if(G) G.once('load',()=>setSites(kind)); SITES=kind; return; }
+  SITES = kind||null; const col = SITES==='parks' ? '#2f9a5f' : '#e08a1e';
+  if(!G.getSource('sites')){
+    G.addSource('sites',{type:'geojson', data:{type:'FeatureCollection',features:[]}});
+    G.addLayer({id:'sitept', type:'circle', source:'sites', paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,['case',['==',['get','me'],1],4.5,2.4],5,['case',['==',['get','me'],1],8,5]], 'circle-color':['case',['==',['get','me'],1],col,'#ffffff'], 'circle-stroke-color':['case',['==',['get','me'],1],'#ffffff',col], 'circle-stroke-width':['case',['==',['get','me'],1],1.6,1.2]}});
+    const sp = new maplibregl.Popup({closeButton:false, offset:8, maxWidth:'240px', className:'rpop'});
+    G.on('click','sitept', e=>{ const f=e.features[0].properties; sp.setLngLat(e.features[0].geometry.coordinates).setHTML(`<div class="rcard spop"><b>${esc(f.n)}</b><small>${esc(f.where)} · ${f.me?'✓ You explored':'Not yet'}${f.who?'<br>Also: '+esc(f.who):''}</small></div>`).addTo(G); e.originalEvent.__site=1; });
+    G.on('mouseenter','sitept',()=>G.getCanvas().style.cursor='pointer'); G.on('mouseleave','sitept',()=>G.getCanvas().style.cursor='');
+  }
+  G.getSource('sites').setData(SITES ? siteFC(SITES) : {type:'FeatureCollection',features:[]});
+  if(SITES){ const n=G.getSource('sites')._data.features, me=n.filter(f=>f.properties.me).length; $('#siteKey').innerHTML=`<span><i class="on" style="background:${col}"></i>Explored ${me}</span><span><i style="border-color:${col}"></i>Not yet ${n.length-me}</span><a href="#/badges">Badges ›</a>`; }
+  document.body.classList.toggle('sites', !!SITES);
+  applyBase(); buildLabels();
 }
 function setPlayer(uid, fromPop){ closePop(); const np = uid && (fromPop || uid!==PLAYER) ? uid : null; if(!fromPop && np!==PLAYER){ const d=(history.state&&history.state.d)||0; history.pushState({d:d+1, player:np}, '', location.hash||'#/'); }
   if(H2H && np && !fromPop){ setH2H(null); if(/^#\/compare/.test(location.hash)) history.replaceState({d:(history.state&&history.state.d)||0, player:np}, '', '#/'); }
@@ -388,14 +424,13 @@ function route(){
   closeMenu();
   if(H2H && h[0]!=='compare' && !(h[0]==='country')) setH2H(null);
   navState(h); document.querySelectorAll('#layers a').forEach(a=>a.classList.toggle('on', a.dataset.l===(['unesco','parks'].includes(h[0])?h[0]:'')));
-  mobileWorld(!(h[0]==='country' && h[1]));
+  mobileWorld(!(h[0]==='country' && h[1])); if(SITES && h[0]!=='unesco' && h[0]!=='parks') setSites(null);
   setOpen(h[0]==='country' && h[1] ? h[1] : null);
   if(h[0]==='country' && h[1]) return showCountry(h[1]);
   hideCelebrate();
   if(h[0]==='new' && h[1]) { closeSheet(); return showCelebrate(h[1]); }
   if(h[0]==='badges') return showBadges();
-  if(h[0]==='unesco'){ badgeTab='un'; badgeMore=0; return showBadges(); }
-  if(h[0]==='parks'){ badgeTab='np'; badgeMore=0; return showBadges(); }
+  if(h[0]==='unesco' || h[0]==='parks'){ closeSheet(); return setSites(h[0]); }
   if(h[0]==='passport') return showPassport();
   if(h[0]==='leaderboard') return showLeaderboard();
   if(h[0]==='groups') return showGroups();
@@ -807,7 +842,7 @@ async function drawRecap(year){
   const n=d.cs.length, cols=n<=4?4:n<=10?5:6, fw=Math.floor((W-220-(cols-1)*20)/cols), fh=Math.round(fw*2/3), rows=Math.min(Math.ceil(n/cols), Math.floor(260/(fh+18))||1);
   d.cs.slice(0,cols*rows).forEach((c,i)=>{ const fx=110+(i%cols)*(fw+20), fy=800+Math.floor(i/cols)*(fh+18);
     x.save(); x.beginPath(); x.roundRect(fx,fy,fw,fh,14); x.clip();
-    if(imgs[i]) x.drawImage(imgs[i],fx,fy,fw,fh); else { const fc=flagColors(c); fc.forEach((col,k)=>{ x.fillStyle=col; x.fillRect(fx+k*fw/3,fy,fw/3+1,fh); }); }
+    if(imgs[i]){ const im=imgs[i], iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height, k=Math.max(fw/iw,fh/ih), sw=fw/k, sh=fh/k; x.drawImage(im,(iw-sw)/2,(ih-sh)/2,sw,sh,fx,fy,fw,fh); } else { const fc=flagColors(c); fc.forEach((col,k)=>{ x.fillStyle=col; x.fillRect(fx+k*fw/3,fy,fw/3+1,fh); }); }
     x.restore(); x.strokeStyle='#ece5d8'; x.lineWidth=3; x.beginPath(); x.roundRect(fx,fy,fw,fh,14); x.stroke(); });
   if(!n){ x.fillStyle=soft; x.font='700 34px Nunito, sans-serif'; x.fillText('No trips logged this year yet',110,860); }
   const ty=1090; x.fillStyle='#fbf7f0'; x.beginPath(); x.roundRect(110,ty,W-220,130,32); x.fill();
