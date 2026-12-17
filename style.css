@@ -571,3 +571,46 @@ body.sites #siteKey{display:flex;position:fixed;left:50%;transform:translateX(-5
   #hflags .fimg{width:15px!important;height:10px!important}
   body.sites #siteKey{top:calc(150px + env(safe-area-inset-top))}
 }
+/* wave: Atlas logo */
+.logo{font:900 30px/1 Nunito,sans-serif;letter-spacing:-.6px;color:#2d2a32;white-space:nowrap;display:inline-block;padding-top:9px}
+.logo .lp{position:relative;display:inline-block}
+.logo .pin{position:absolute;left:50%;top:-.36em;width:.42em;height:.52em;transform:translateX(-50%)}
+.logo .la{display:inline-block;width:.56em;height:.56em;vertical-align:0;margin:0 .02em 0 .03em}
+.logo.sm{font-size:26px}
+.brand{display:flex;flex-direction:column;align-items:center}
+.tagline{font:700 10.5px/1.2 Nunito,sans-serif;white-space:nowrap;letter-spacing:.1px}
+/* wave: side menu trimmed */
+#menu .mlbl:first-child{margin-top:0}
+#menu .mgroup{margin-bottom:8px}
+/* wave: bottom nav in side-menu style */
+#nav{background:var(--bg);border-top:none;border-radius:26px 26px 0 0;box-shadow:0 -6px 22px rgba(80,60,30,.10);padding:6px 8px env(safe-area-inset-bottom);gap:4px}
+#nav a{gap:2px;color:var(--soft);font:800 10.5px Nunito,sans-serif}
+#nav a:not(.addbtn) svg{box-sizing:content-box;width:22px;height:22px;padding:7px 13px;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(80,60,30,.06);border:2px solid transparent;color:var(--ink)}
+#nav a.on:not(.addbtn) svg{background:var(--ink);color:#fff;border-color:var(--ink)}
+#nav a.on{color:var(--ink)}
+#nav a em{font-style:normal}
+#nav a .plus{border-radius:18px;margin-top:-26px;box-shadow:0 8px 18px rgba(224,100,85,.35),0 0 0 6px var(--bg)}
+/* wave: no layout jump: layers + back keep fixed spots */
+body.canback #layers,#layers{left:50%;right:auto;transform:translateX(-50%)}
+#mapBack{display:block;visibility:hidden}
+body.canback #mapBack{visibility:visible}
+#layers a,#baseToggle button,.seg button,.tabs button,.chip,.vsp{font-weight:800}
+/* wave: mobile header */
+@media (max-width:599px){
+  #top{grid-template-columns:auto 1fr auto;column-gap:8px;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;align-items:center}
+  .burger{width:40px;height:40px;border-radius:14px}
+  .brand{align-items:flex-start;min-width:0}
+  .logo{font-size:23px;padding-top:7px}
+  .tagline{font-size:8.5px;margin-top:2px}
+  .counters{max-width:none;flex-wrap:nowrap;gap:4px}
+  .counters .pill{min-width:44px;padding:3px 5px}
+  #hflags{grid-column:1/-1;grid-row:2;flex-basis:auto;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;max-height:none;height:14px;margin-top:6px;pointer-events:auto;-webkit-mask:linear-gradient(90deg,#000 92%,transparent)}
+  #hflags .hf{flex:none}
+  #globe{top:calc(92px + env(safe-area-inset-top))}
+  #mapBack{top:calc(100px + env(safe-area-inset-top));left:20px}
+  #layers,body.canback #layers{top:calc(100px + env(safe-area-inset-top));left:auto;right:20px;transform:none}
+  #baseToggle{top:calc(142px + env(safe-area-inset-top))}
+  body.sites #siteKey{top:calc(142px + env(safe-area-inset-top))}
+}
+@media (min-width:600px){ #hflags{grid-column:3;grid-row:2;justify-self:end;max-width:min(330px,46vw);margin-top:5px;pointer-events:auto} }
+@media (max-width:599px){ #mapBack{left:14px;padding:8px 10px} #layers,body.canback #layers{right:14px} #layers a{padding:6px 8px} }

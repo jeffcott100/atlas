@@ -80,6 +80,7 @@ const ICO = {
   crown:'<path d="M4 18h16M4.5 15L3 7l5 4 4-6 4 6 5-4-1.5 8z"/>',
   badge:'<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5L7 21l5-2.5 5 2.5-1.5-7.5"/>',
   chev:'<path d="M9 6l6 6-6 6"/>',
+  gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M5.5 18.5l1.9-1.9M16.6 7.4l1.9-1.9"/><circle cx="12" cy="12" r="6.6"/>',
   lock:'<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/>',
   tree:'<path d="M12 3l6 8h-3l4 6H5l4-6H6z"/><path d="M12 17v4"/>',
   mtn:'<path d="M3 19l6-10 4 6 2-3 6 7z"/><path d="M7.5 11.5l1.5 1 1.5-1"/>',
@@ -415,7 +416,7 @@ $('#sheetClose').onclick = () => location.hash = '#/';
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.add('hidden'),2200); }
 
 function navState(){ const st=history.state; if(!st || st.d==null){ history.replaceState({d:navState.last==null?0:navState.last+1, player:PLAYER}, '', location.hash||'#/'); } navState.last=history.state.d; updateBack(); }
-function updateBack(){ const can=((history.state&&history.state.d)||0)>0; document.body.classList.toggle('canback', can || !!(location.hash.replace(/^#\/?/,''))); }
+function updateBack(){ const root=!location.hash.replace(/^#\/?/,'') && !PLAYER && !(typeof H2H!=='undefined'&&H2H); document.body.classList.toggle('canback', !root); }
 function goBack(){ if(((history.state&&history.state.d)||0)>0) history.back(); else location.hash='#/'; }
 addEventListener('popstate', e=>{ const st=e.state; if(st && st.d!=null){ navState.last=st.d; const pl=st.player||null; if(pl!==PLAYER) setPlayer(pl, true); updateBack(); } });
 function route(){
@@ -439,6 +440,7 @@ function route(){
   if(h[0]==='compare'){ let oid=h[1]; if(!user(oid)||oid===ME){ const f=S.users.find(u=>u.id!==ME); oid=f&&f.id; } if(PLAYER){ PLAYER=null; renderLegend(); } closeSheet(); setH2H(oid); return; }
   if(h[0]==='share') return showShare();
   if(h[0]==='recap') return showRecap(h[1]);
+  if(h[0]==='settings') return showSettings();
   if(h[0]==='profile') return showProfile(h[1]||ME);
   closeSheet();
 }
@@ -823,13 +825,26 @@ function recapData(year){
   return {year, cs, fresh, top, places, weeks};
 }
 const loadImg = src => new Promise(r=>{ if(!src) return r(null); const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>r(i); i.onerror=()=>r(null); i.src=src; });
+function drawLogo(x,X,Y,fs,ink,cor){
+  x.save(); x.font=`900 ${fs}px Nunito, sans-serif`; x.fillStyle=ink; x.textBaseline='alphabetic';
+  x.fillText('Atl',X,Y); const w1=x.measureText('At').width, w2=x.measureText('Atl').width, lw=w2-w1;
+  const u=fs*.56/60; let ax=X+w2+fs*.03; const ay=Y-fs*.56;
+  x.strokeStyle=ink; x.lineWidth=9*u; x.beginPath(); x.arc(ax+26*u,ay+33*u,20*u,0,7); x.stroke();
+  const P=(pts,c)=>{x.fillStyle=c;x.beginPath();pts.forEach(([a,b],i)=>x[i?'lineTo':'moveTo'](ax+a*u,ay+b*u));x.fill();};
+  P([[26,18],[30.2,33],[21.8,33]],cor); P([[26,48],[21.8,33],[30.2,33]],ink);
+  x.globalAlpha=.55; P([[11.5,33],[26,29.4],[26,36.6]],ink); P([[40.5,33],[26,36.6],[26,29.4]],ink); x.globalAlpha=1;
+  x.fillStyle=ink; x.beginPath(); x.roundRect(ax+41.5*u,ay+13*u,9.5*u,40*u,4.75*u); x.fill();
+  x.fillText('s',ax+53*u,Y);
+  const px=X+w1+lw/2, py=Y-fs*.98, r=fs*.15; x.fillStyle=cor; x.beginPath(); x.arc(px,py,r,Math.PI*.85,Math.PI*.15); x.lineTo(px,py+r*2.1); x.closePath(); x.fill(); x.fillStyle='#fff'; x.beginPath(); x.arc(px,py,r*.4,0,7); x.fill();
+  x.restore();
+}
 async function drawRecap(year){
   const W=1080, H=1350, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const x=cv.getContext('2d');
   const me=user(ME), d=recapData(year), coral=me.color, ink='#2d2a32', soft='#8a8494';
   x.fillStyle='#fbf7f0'; x.fillRect(0,0,W,H);
   x.fillStyle=mix(coral,.75); x.beginPath(); x.arc(W-60,90,260,0,7); x.fill(); x.fillStyle=mix(coral,.88); x.beginPath(); x.arc(60,H-40,220,0,7); x.fill();
   x.fillStyle='#fff'; x.beginPath(); x.roundRect(56,56,W-112,H-112,56); x.fill();
-  x.font='700 54px Fredoka, sans-serif'; x.fillStyle=ink; x.fillText('At',110,165); const aw=x.measureText('At').width; x.fillStyle=coral; x.fillText('las',110+aw,165);
+  drawLogo(x,110,165,62,ink,'#f0705f');
   x.textAlign='right'; x.fillStyle=soft; x.font='800 30px Nunito, sans-serif'; x.fillText('YEAR IN TRAVEL',W-110,160); x.textAlign='left';
   x.fillStyle=ink; x.font='700 200px Fredoka, sans-serif'; x.fillText(String(year),100,380);
   x.fillStyle=soft; x.font='800 40px Nunito, sans-serif'; x.fillText(me.name+"'s recap",108,445); if(AVIMG&&AVIMG.complete&&AVIMG.naturalWidth){ const rw=x.measureText(me.name+"'s recap").width; x.save(); x.beginPath(); x.roundRect(128+rw,398,60,60,16); x.clip(); x.drawImage(AVIMG,128+rw,398,60,60); x.restore(); }
@@ -976,24 +991,23 @@ function showBadges(){
   document.querySelectorAll('.btabs button').forEach(b=>b.onclick=()=>{ badgeTab=b.dataset.b; badgeMore=0; showBadges(); });
   const m=$('#bMore'); if(m) m.onclick=()=>{ const st=$('#sheet')?$('#sheet').scrollTop:0; badgeMore++; showBadges(); if($('#sheet')) $('#sheet').scrollTop=st; };
 }
+function showSettings(){
+  const B=localStorage.getItem('pp_base')||'light', P=localStorage.getItem('pp_proj')||'flat';
+  openSheet(`<h2>Settings</h2><div class="sub">How your Atlas looks.</div><label>Map style</label><div class="seg" id="setB"><button data-b="light"${B==='light'?' class="on"':''}>Map</button><button data-b="street"${B==='street'?' class="on"':''}>Streets</button></div><label>View</label><div class="seg" id="setP"><button data-p="flat"${P==='flat'?' class="on"':''}>Flat</button><button data-p="globe"${P==='globe'?' class="on"':''}>Globe</button></div><button class="btn ghost" onclick="location.hash='#/profile'">Profile picture and color</button><button class="btn ghost" onclick="location.hash='#/groups'">My groups</button><button class="btn ghost" onclick="location.hash='#/recap'">Year recap</button>`,'full');
+  ['#setB','#setP'].forEach(id=>$(id).querySelectorAll('button').forEach(bt=>bt.onclick=()=>{ const k=bt.dataset.b?'b':'p', t=$('#baseToggle'), src=t&&t.querySelector(`[data-${k}="${bt.dataset[k]}"]`); if(src) src.click(); $(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===bt)); }));
+}
 function openMenu(){ $('#menu').classList.remove('hidden'); $('#menuBg').classList.remove('hidden'); drawMenu(); }
 function closeMenu(){ $('#menu').classList.add('hidden'); $('#menuBg').classList.add('hidden'); }
 function drawMenu(){
-  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on', b.dataset.t===menuTab));
   const mb = $('#menuBody');
-  if(menuTab==='games'){
-    const g = curG(), cur = location.hash.split('/')[1]||'';
-    const it = (h,ic,l,s) => `<a class="mitem${cur===h.split('/')[1]?' on':''}" href="${h}"><span class="mic">${ic}</span><span class="mtx2"><b>${l}</b>${s?`<small>${s}</small>`:''}</span>${ico('chev',16,2.4)}</a>`;
-    mb.innerHTML = `<a class="mgroup" href="#/groups"><span class="mgav">${S.users.slice(0,4).map(u=>`<span class="av" style="background:${avBg(u)}">${avIn(u)}</span>`).join('')}</span><span class="mtx2"><small>Current group</small><b>${esc(g.name)}</b><small>${pl(S.users.length,'member')} · tap to switch</small></span>${ico('chev',16,2.4)}</a>
-     <h3 class="mlbl">Go to</h3><div class="mlist">${it('#/leaderboard',ico('trophy',18,2.2),'Rankings','Who leads where')}${it('#/groups',ico('user',18,2.2),'My groups',pl(GRPS.length,'group'))}${it('#/badges',ico('badge',18,2.2),'Badges','UNESCO + National Parks')}${it('#/unesco',ico('globe',18,2.2),'UNESCO sites map')}${it('#/parks',ico('tree',18,2.2),'US National Parks map')}${it('#/add',ico('plus',18,2.4),'Add trip')}${it('#/profile',ico('user',18,2.2),'Me','Profile, stats, color')}</div>
-     <div class="mitem soon"><span class="mic">${ico('swords',18,2.2)}</span><span class="mtx2"><b>New game</b><small>Coming soon</small></span></div>`;
-  } else {
-    const cs = allCountries().map(c=>({c,b:board(c)})).sort((a,b)=>cname(a.c).localeCompare(cname(b.c)));
-    mb.innerHTML = `<div class="sub" style="margin-bottom:10px">${pl(cs.length,'country','countries')} in play</div><div class="clist mlist">` + cs.map(({c,b})=>`<a class="mitem" href="#/country/${c}">${flagImg(c,28)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(user(b[0].uid).name)} · ${pct(b[0].score)}</div></div><span class="dot" style="margin-left:auto;background:${SUM.status[c]==='contested'?'var(--gold)':user(b[0].uid).color}"></span></a>`).join('')+'</div>';
-  }
+  const g = curG(), cur = location.hash.split('/')[1]||'';
+  const it = (h,ic,l,sm) => `<a class="mitem${cur===h.split('/')[1]?' on':''}" href="${h}"><span class="mic">${ic}</span><span class="mtx2"><b>${l}</b>${sm?`<small>${sm}</small>`:''}</span>${ico('chev',16,2.4)}</a>`;
+  mb.innerHTML = `<h3 class="mlbl">Groups</h3><a class="mgroup" href="#/groups"><span class="mgav">${S.users.slice(0,4).map(u=>`<span class="av" style="background:${avBg(u)}">${avIn(u)}</span>`).join('')}</span><span class="mtx2"><small>Current group</small><b>${esc(g.name)}</b><small>${pl(S.users.length,'member')} · tap to switch</small></span>${ico('chev',16,2.4)}</a>
+   <div class="mlist">${it('#/groups',ico('user',18,2.2),'My groups',pl(GRPS.length,'group'))}</div>
+   <h3 class="mlbl">You</h3><div class="mlist">${it('#/profile',ico('user',18,2.2),'Profile','Picture, color, stats')}${it('#/settings',ico('gear',18,2.2),'Settings','Map style and view')}</div>`;
 }
 $('#menuBtn').onclick = openMenu; $('#menuClose').onclick = closeMenu; $('#menuBg').onclick = closeMenu;
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ menuTab=b.dataset.t; drawMenu(); });
+$('#menu').addEventListener('click', e=>{ if(e.target.closest('a')) closeMenu(); });
 
 // ---------- boot ----------
 document.documentElement.style.setProperty('--jeff', user(ME).color);
