@@ -121,6 +121,7 @@ function applyBase(){
   G.setPaintProperty('cfill','fill-opacity', fillPaint());
   G.setPaintProperty('cfill','fill-color', fillColor());
   G.setPaintProperty('cline','line-width', OPEN&&!sat ? ['case',['==',['get','code'],OPEN],2,['interpolate',['linear'],['zoom'],1,.6,5,1.2]] : ['interpolate',['linear'],['zoom'],1,.6,5,1.4]);
+  G.setPaintProperty('cline','line-opacity', OPEN&&!sat ? 0 : 1);
   G.setPaintProperty('cline','line-color', sat?'rgba(255,255,255,.55)':(OPEN?['case',['==',['get','code'],OPEN],'#b9b2a6','#ffffff']:'#ffffff'));
 }
 function initGlobe(){
@@ -541,17 +542,30 @@ function scanForm(){
 // ---------- menu ----------
 let menuTab='games';
 function seenBy(code, name){ return S.users.filter(u=>S.trips.some(t=>t.user===u.id&&t.country===code&&(t.places||[]).includes(name))); }
+let badgeTab='np', badgeMore=0;
+const bnorm = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+function npIcon(n){ const s=n.toLowerCase();
+  return /arch/.test(s)?'arch':/yellowstone/.test(s)?'geyser':/volcan|haleakal|lassen|crater/.test(s)?'volcano':/canyon|gorge|black canyon/.test(s)?'canyon':/cave|cavern/.test(s)?'cave':/glacier|fjord|arctic|kobuk|wrangell|denali|katmai|lake clark/.test(s)?'glacier':/sands|dunes|death valley|badlands|petrified|white|great basin/.test(s)?'desert':/saguaro|joshua|big bend|pinnacles/.test(s)?'cactus':/redwood|sequoia|kings|congaree/.test(s)?'tree':/everglades/.test(s)?'swamp':/islands|isle|biscayne|tortugas|samoa|virgin|acadia|voyageurs/.test(s)?'reef':/cuyahoga|new river|hot springs|indiana|shenandoah|smoky|mammoth/.test(s)?'forest':'mountain'; }
+function badgeOwners(codes, name){ // users with a trip to one of these countries naming this place
+  const nn = bnorm(name);
+  return S.users.filter(u=>S.trips.some(t=>t.user===u.id && codes.includes(t.country) && (t.places||[]).some(p=>{ const q=bnorm(p); return q===nn || (q.length>=5 && (nn.includes(q) || q.includes(nn))); })));
+}
 function showBadges(){
-  const un = []; Object.keys(PLACES).forEach(c=>(PLACES[c].site||[]).forEach(n=>un.push({c,n})));
-  const np = (window.US_NP||[]).map(n=>({c:'USA',n}));
-  const tok = (x, ico) => { const who = seenBy(x.c,x.n), me = who.some(u=>u.id===ME);
-    return `<div class="badge${me?' on':''}"><div class="bico">${ico}</div><b>${esc(x.n)}</b><small>${x.c==='USA'&&ico==='🏞️'?'USA':esc(cname(x.c))}</small><div class="bwho">${who.filter(u=>u.id!==ME).map(u=>`<span class="av" title="${esc(u.name)}" style="background:${u.color}">${esc(u.name[0])}</span>`).join('')}</div></div>`; };
-  const sec = (title, list, ico) => { const got = list.filter(x=>seenBy(x.c,x.n).some(u=>u.id===ME)); const sorted = [...got, ...list.filter(x=>!got.includes(x))];
-    return `<div class="pgroup"><h3>${title} <em>${got.length}/${list.length}</em></h3><div class="bbar"><i style="width:${list.length?got.length/list.length*100:0}%"></i></div><div class="bgrid">${sorted.map(x=>tok(x,ico)).join('')}</div></div>`; };
-  const tot = un.filter(x=>seenBy(x.c,x.n).some(u=>u.id===ME)).length + np.filter(x=>seenBy(x.c,x.n).some(u=>u.id===ME)).length;
-  openSheet(`<h2>Badge collection</h2><div class="sub">Collect a token for every UNESCO site and US National Park you visit. Friend dots show who else has it.</div>
+  const un = (window.WHC||[]).map(r=>({n:r[0], codes:r[1], lat:r[2], lon:r[3], cat:r[4], ico:r[5], where:r[6]}));
+  const np = (window.US_NP_GEO||[]).map(r=>({n:r[0], codes:['USA'], lat:r[2], lon:r[3], ico:npIcon(r[0]), where:r[1]}));
+  [...un,...np].forEach(x=>{ x.who=badgeOwners(x.codes,x.n); x.me=x.who.some(u=>u.id===ME); });
+  const catL = {C:'Cultural',N:'Natural',M:'Mixed'};
+  const tok = x => `<div class="badge${x.me?' on':''}"><img class="bico" src="assets/badges/${x.ico}.svg" alt="" loading="lazy" width="56" height="56"><b>${esc(x.n)}</b><small>${esc(x.where)}${x.cat?' · '+catL[x.cat]:''}</small><div class="bwho">${x.who.filter(u=>u.id!==ME).map(u=>`<span class="av" title="${esc(u.name)}" style="background:${u.color}">${esc(u.name[0])}</span>`).join('')}</div></div>`;
+  const LIM = 120;
+  const sec = (title, list) => { const got = list.filter(x=>x.me), sorted = [...got, ...list.filter(x=>!x.me)], show = sorted.slice(0, LIM*(badgeMore+1));
+    return `<div class="pgroup"><h3>${title} <em>${got.length}/${list.length}</em></h3><div class="bbar"><i style="width:${list.length?got.length/list.length*100:0}%"></i></div><div class="bgrid">${show.map(tok).join('')}</div>${show.length<sorted.length?`<button class="btn bmore" id="bMore">Show more (${sorted.length-show.length} left)</button>`:''}</div>`; };
+  const tot = un.filter(x=>x.me).length + np.filter(x=>x.me).length;
+  openSheet(`<h2>Badge collection</h2><div class="sub">Collect a token for every UNESCO World Heritage site and US National Park you visit. Friend dots show who else has it.</div>
    <div class="pstats"><div><b>${tot}</b><small>Earned</small></div><div><b>${un.length+np.length-tot}</b><small>To go</small></div></div>
-   ${sec('🏛️ UNESCO World Heritage', un, '🏛️')}${sec('🏞️ US National Parks', np, '🏞️')}`, 'full');
+   <div class="btabs"><button data-b="np" class="${badgeTab==='np'?'on':''}">🏞️ National Parks <em>${np.length}</em></button><button data-b="un" class="${badgeTab==='un'?'on':''}">🏛️ UNESCO <em>${un.length}</em></button></div>
+   ${badgeTab==='np' ? sec('🏞️ US National Parks', np) : sec('🏛️ UNESCO World Heritage', un)}`, 'full');
+  document.querySelectorAll('.btabs button').forEach(b=>b.onclick=()=>{ badgeTab=b.dataset.b; badgeMore=0; showBadges(); });
+  const m=$('#bMore'); if(m) m.onclick=()=>{ const st=$('#sheet')?$('#sheet').scrollTop:0; badgeMore++; showBadges(); if($('#sheet')) $('#sheet').scrollTop=st; };
 }
 function openMenu(){ $('#menu').classList.remove('hidden'); $('#menuBg').classList.remove('hidden'); drawMenu(); }
 function closeMenu(){ $('#menu').classList.add('hidden'); $('#menuBg').classList.add('hidden'); }
