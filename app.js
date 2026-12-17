@@ -105,17 +105,23 @@ function fillPaint(){
   const visited = sat ? ['case',hv,.72,.5] : ['case',hv,.82,1];
   const unv = sat ? ['case',hv,.25,0] : ['case',hv,1,1];
   const worldOp = ['case',['==',['get','st'],''],unv,visited];
-  if(sat) return worldOp;
-  // clean map: solid at world zoom, fade so the light basemap shows at country zoom
-  return ['interpolate',['linear'],['zoom'],2.3,worldOp,3.6,['case',['==',['get','st'],''],0,.45]];
+  if(OPEN) return sat ? ['case',['==',['get','code'],OPEN],0,['case',hv,.2,0]] : 1;
+  return sat ? worldOp : ['case',['==',['get','st'],''],1,['case',hv,.82,1]];
+}
+let OPEN = null; // country code currently opened: friend fills hidden while set
+function setOpen(code){ OPEN = code||null; if(G && G.getLayer && G.getLayer('cfill')) applyBase(); }
+function fillColor(){
+  if(OPEN && BASE!=='sat') return ['case',['==',['get','code'],OPEN],'#fbf7f0','#e6e8ec'];
+  return ['case',['==',['get','st'],''],'#d3d7dd',['get','col']];
 }
 function applyBase(){
   const sat = BASE==='sat';
-  G.setLayoutProperty('lightbase','visibility',sat?'none':'visible'); G.setLayoutProperty('sat','visibility',sat?'visible':'none');
-  G.setPaintProperty('bg','background-color', sat?'#0d1a26':'#eceef1');
+  G.setLayoutProperty('lightbase','visibility','none'); G.setLayoutProperty('sat','visibility',sat?'visible':'none');
+  G.setPaintProperty('bg','background-color', sat?'#0d1a26':'#ffffff');
   G.setPaintProperty('cfill','fill-opacity', fillPaint());
-  G.setPaintProperty('cfill','fill-color', ['case',['==',['get','st'],''],'#d3d7dd',['get','col']]);
-  G.setPaintProperty('cline','line-color', sat?'rgba(255,255,255,.55)':'#ffffff');
+  G.setPaintProperty('cfill','fill-color', fillColor());
+  G.setPaintProperty('cline','line-width', OPEN&&!sat ? ['case',['==',['get','code'],OPEN],2,['interpolate',['linear'],['zoom'],1,.6,5,1.2]] : ['interpolate',['linear'],['zoom'],1,.6,5,1.4]);
+  G.setPaintProperty('cline','line-color', sat?'rgba(255,255,255,.55)':(OPEN?['case',['==',['get','code'],OPEN],'#b9b2a6','#ffffff']:'#ffffff'));
 }
 function initGlobe(){
   const mob = innerWidth<600;
@@ -127,7 +133,7 @@ function initGlobe(){
         light:{type:'raster', tileSize:256, maxzoom:16, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'], attribution:'Tiles © Esri, HERE, Garmin, OpenStreetMap contributors'},
         countries:{type:'geojson', data:countryFC()}},
       layers:[
-        {id:'bg', type:'background', paint:{'background-color':'#eceef1'}},
+        {id:'bg', type:'background', paint:{'background-color':'#ffffff'}},
         {id:'lightbase', type:'raster', source:'light', paint:{'raster-opacity':['interpolate',['linear'],['zoom'],2.3,0,3.6,1]}},
         {id:'sat', type:'raster', source:'sat', layout:{visibility:'none'}},
         {id:'cfill', type:'fill', source:'countries', filter:['!=',['get','code'],'AQ'], paint:{'fill-color':'#d3d7dd','fill-opacity':1}},
@@ -203,6 +209,7 @@ function route(){
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on', a.dataset.r === (h[0]||'home') ));
   closeMenu();
   mobileWorld(!(h[0]==='country' && h[1]));
+  setOpen(h[0]==='country' && h[1] ? h[1] : null);
   if(h[0]==='country' && h[1]) return showCountry(h[1]);
   hideCelebrate();
   if(h[0]==='new' && h[1]) { closeSheet(); return showCelebrate(h[1]); }
@@ -222,11 +229,11 @@ function breakdownCard(s, rank, leaderScore){
       <div><b>${esc(u.name)}${s.uid===ME?' (you)':''}</b>${lead?` <span class="crown" style="background:${u.color}">👑 Leads</span>`:`<div class="sub">${pct(leaderScore-s.score)} behind</div>`}</div>
       <div class="score">${pct(s.score)}</div></div>
     <div class="bar"><b style="width:${s.score}%;background:${u.color}"></b></div>
-    <div class="bd"><span>Cities ${s.seenCity.length}/${s.cityCount} (50%)</span><span>${f1(s.parts.cities)}</span>
+    <details class="bdx"><summary>Score breakdown</summary><div class="bd"><span>Cities ${s.seenCity.length}/${s.cityCount} (50%)</span><span>${f1(s.parts.cities)}</span>
       <span>Sites + nature ${s.seenSite.length+s.seenNat.length}/${s.siteCount} (30%)</span><span>${f1(s.parts.sites)}</span>
       <span>Depth ${Math.round(s.weeks*7)} days (10%)</span><span>${f1(s.parts.depth)}</span>
       <span>Frequency ${s.trips} trips (10%)</span><span>${f1(s.parts.freq)}</span>${s.parts.born?`<span>Born here</span><span>+${f1(s.parts.born)}</span>`:''}</div>
-    <div class="places">${s.seen.length?Object.keys(TYPES).map(t=>[TYPES[t].i+' '+t, s.seen.filter(x=>typeOf(s.code,x)===t)]).filter(x=>x[1].length).map(([l,v])=>`<b>${l}</b> ${esc(v.join(' · '))}`).join('<br>'):'No listed places yet'}</div></div>`;
+    <div class="places">${s.seen.length?Object.keys(TYPES).map(t=>[TYPES[t].i+' '+t, s.seen.filter(x=>typeOf(s.code,x)===t)]).filter(x=>x[1].length).map(([l,v])=>`<b>${l}</b> ${esc(v.join(' · '))}`).join('<br>'):'No listed places yet'}</div></details></div>`;
 }
 function showCountry(code){
   const b = board(code), p = placesOf(code), mine = b.find(x=>x.uid===ME), L = b[0] && user(b[0].uid);
@@ -238,21 +245,51 @@ function showCountry(code){
     ${L?`<span class="lead"><i style="background:${L.color}"></i>${b[0].uid===ME?'You lead':esc(L.name)+' leads'} · ${pct(b[0].score)}</span>`:`<span class="lead"><i style="background:#ddd"></i>Unclaimed</span>`}
     ${b.length>1?`<span class="lead cont">⚔️ Contested · ${b.length} travelers</span>`:''}</div></div>`;
   html += `<div class="tiles">${tile('⭐', mine?f1(mine.score)+'%':'–','Your score')}${tile('📅', mine?Math.round(mine.weeks*7):0,'Days')}${tile('✈️', myTrips.length,'Trips')}${tile('📍', mine?mine.seen.length:0,'Places')}</div>`;
-  html += `<h3>Where have you been?</h3><div class="sub">Tap the places you've visited.</div>${placeCards(code, myPlaces(code))}`;
+  html += `<h3>Where have you been?</h3><div class="sub">Open a group, tap what you've visited.</div>${placeCards(code, myPlaces(code))}${extraMenus(code)}`;
   html += `<h3>On the map</h3><div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}"><span class="tsym" style="color:${v.c}">${symSvg(t,13)}</span>${t}</button>`).join('')}<button class="fchip" data-t="visited"><span class="tb hol"></span>Visited only</button></div>
    <div class="mlegend"><span><i class="sv">${symSvg("City",9)}</i>You visited</span><span><i class="sn">${symSvg("City",9)}</i>Not yet</span><span>Shown on the map · tap a symbol</span></div>`;
+  if(b.length) html += whoViz(code, b);
   if(b.length){ html += `<h3>Head to head</h3>` + b.map((s,i)=>breakdownCard(s,i,b[0].score)).join(''); }
   else html += `<h3>Head to head</h3><div class="card sub">Nobody has claimed this one yet. Be the first.</div>`;
   html += `<h3>What counts here</h3><div class="places">${Object.keys(TYPES).map(t=>{ const l=[].concat(p.city,p.site,p.nature).filter(x=>typeOf(code,x)===t); return l.length?`<b>${TYPES[t].i} ${t}:</b> ${esc(l.join(', '))}`:''; }).filter(Boolean).join('<br>')}${p.iconic?'<br><b>⭐ Iconic:</b> '+esc(p.iconic.join(', ')):''}</div>
     <button class="btn" onclick="location.hash='#/add/${code}'">＋ Log a trip to ${esc(cname(code))}</button>`;
   openSheet(html, innerWidth<900?'half country':'full country');
-  bindPlaceCards(body, code);
+  bindPlaceCards(body, code); bindExtra(body, code);
   drawCountryMap(code, b);
 }
 function myPlaces(code){ const s=new Set(); S.trips.filter(t=>t.user===ME&&t.country===code).forEach(t=>(t.places||[]).forEach(x=>s.add(x))); return s; }
+const GROUPS = [['City','🏙️ Cities',['City']],['UNESCO','🏛️ UNESCO sites',['UNESCO']],['Nature','🌲 Parks & nature',['National park','Natural wonder']],['Other','📍 Other',['Other']]];
+const grpHead = (lbl, n, tot, cls='') => `<summary><span class="gl">${lbl}</span><span class="gc ${cls}">${n}/${tot}</span></summary>`;
 function placeCards(code, sel){
   const p = placesOf(code), names = [...new Set([].concat(p.city,p.site,p.nature))];
-  return `<div class="pcards">${names.map(n=>{ const t=typeOf(code,n), T=TYPES[t]; return `<button type="button" class="pcard${sel.has(n)?' on':''}" data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.82)}"><span class="pchk">✓</span><span class="pic">${T.i}</span><b>${esc(n)}</b><small>${(p.iconic||[]).includes(n)?'⭐ ':''}${t}</small></button>`; }).join('')}</div>`;
+  return `<div class="pcards">${GROUPS.map(([k,lbl,ts],gi)=>{ const l=names.filter(n=>ts.includes(typeOf(code,n))); if(!l.length) return '';
+    return `<details class="pgrp" data-g="${k}"${gi===0?' open':''}>${grpHead(lbl, l.filter(n=>sel.has(n)).length, l.length)}<div class="pchips">${l.map(n=>{ const t=typeOf(code,n), T=TYPES[t]; return `<button type="button" class="pcard${sel.has(n)?' on':''}" data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)}"><span class="pchk">✓</span>${esc(n)}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div></details>`; }).join('')}</div>`;
+}
+// Jurisdictions (states/provinces) and US National Parks: tick-off lists, saved per user, not scored
+const extraOf = (code, k) => new Set(((S.extra||{})[code+'|'+k])||[]);
+function extraMenus(code){
+  const blk = (k, lbl, list) => { const sel = extraOf(code,k); return `<details class="pgrp xgrp" data-k="${k}">${grpHead(lbl, list.filter(n=>sel.has(n)).length, list.length)}<div class="pchips">${list.map(n=>`<button type="button" class="pcard xch${sel.has(n)?' on':''}" data-x="${esc(n)}" style="--c:#7d8595;--l:#eef0f3"><span class="pchk">✓</span>${esc(n)}</button>`).join('')}</div></details>`; };
+  let h = '';
+  const sd = (window.SUBDIV||{})[code]; if(sd) h += blk('sub', '🗺️ '+sd.label, sd.list);
+  if(code==='USA' && window.US_NP) h += blk('np', '🏞️ US National Parks', US_NP);
+  return h ? `<div class="pcards xmenus">${h}</div>` : '';
+}
+function bindExtra(root, code){
+  root.querySelectorAll('.xgrp').forEach(g=>{ const k=g.dataset.k; g.querySelectorAll('.xch').forEach(el=>el.onclick=()=>{
+    S.extra = S.extra||{}; const key=code+'|'+k, set=new Set(S.extra[key]||[]), n=el.dataset.x;
+    set.has(n)?set.delete(n):set.add(n); S.extra[key]=[...set]; save(); el.classList.toggle('on', set.has(n));
+    g.querySelector('.gc').textContent = set.size+'/'+g.querySelectorAll('.xch').length; }); });
+}
+function syncGroupCounts(root){ root.querySelectorAll('.pcards .pgrp:not(.xgrp)').forEach(g=>{ const c=g.querySelectorAll('.pcard'); g.querySelector('.gc').textContent=[...c].filter(x=>x.classList.contains('on')).length+'/'+c.length; }); }
+// Side-by-side: who has been here, and who has which place
+function whoViz(code, b){
+  const p = placesOf(code), names = [...new Set([].concat(p.city,p.site,p.nature))], top = b[0].score||1;
+  const cols = b.map((s,i)=>{ const u=user(s.uid); return `<div class="wcol${s.uid===ME?' me':''}"><div class="wbar"><b style="height:${Math.max(6,s.score/top*100)}%;background:${u.color}"></b></div><div class="av" style="background:${u.color}">${esc(u.name[0])}</div><small>${esc(u.name)}</small><em>${pct(s.score)}</em>${i===0?'<span class="wcr">👑</span>':''}</div>`; }).join('');
+  const row = n => { const t=typeOf(code,n); return `<tr><th><span class="tsym" style="color:${TYPES[t].c}">${symSvg(t,11)}</span>${esc(n)}</th>${b.map(s=>{ const u=user(s.uid), has=s.seen.includes(n); return `<td>${has?`<i style="background:${u.color}"></i>`:'<i class="no"></i>'}</td>`; }).join('')}</tr>`; };
+  const seenAny = names.filter(n=>b.some(s=>s.seen.includes(n))), rest = names.filter(n=>!seenAny.includes(n));
+  return `<h3>Who's been</h3><div class="card wviz"><div class="wcols">${cols}</div></div>
+   <h3>Who has which place</h3><div class="card mtx"><div class="mscroll"><table><thead><tr><th></th>${b.map(s=>{ const u=user(s.uid); return `<td><div class="av sm" style="background:${u.color}" title="${esc(u.name)}">${esc(u.name[0])}</div></td>`; }).join('')}</tr></thead><tbody>${seenAny.map(row).join('')}</tbody></table></div>
+   ${rest.length?`<details class="mrest"><summary>${rest.length} places nobody has yet</summary><div class="places">${esc(rest.join(' · '))}</div></details>`:''}</div>`;
 }
 function bindPlaceCards(root, code){
   root.querySelectorAll('.pcards .pcard').forEach(el=>el.onclick=()=>{
@@ -260,7 +297,7 @@ function bindPlaceCards(root, code){
     const ts=S.trips.filter(t=>t.user===ME&&t.country===code).sort((x,y)=>y.start.localeCompare(x.start));
     if(on){ if(ts.length){ ts[0].places=[...(ts[0].places||[]),n]; } else { S.trips.push({id:'p'+Date.now(),user:ME,country:code,start:new Date().toISOString().slice(0,10),weeks:1,places:[n]}); } }
     else ts.forEach(t=>t.places=(t.places||[]).filter(x=>x!==n));
-    save(); refresh(); const m=stats(ME,code), tl=root.querySelectorAll('.tiles .tile b'); if(tl.length>3){ tl[0].textContent=m?f1(m.score)+'%':'–'; tl[3].textContent=m?m.seen.length:0; }
+    save(); refresh(); syncGroupCounts(root); const m=stats(ME,code), tl=root.querySelectorAll('.tiles .tile b'); if(tl.length>3){ tl[0].textContent=m?f1(m.score)+'%':'–'; tl[3].textContent=m?m.seen.length:0; }
     toast(on?`✓ ${n} added`:`${n} removed`);
   });
 }
@@ -290,6 +327,13 @@ function drawCountryMap(code, b){
 }
 function continentOf(code){ const f = BYCODE[code]; return f ? f.properties.CONTINENT : 'Other'; }
 let pMode = 'year';
+function postcard(x){
+  const [a,,c] = flagColors(x.c), tint = v => v.startsWith('#') ? mix(v,.86) : '#f3eee4';
+  return `<div class="fcard post" onclick="location.hash='#/country/${x.c}'" style="--pa:${tint(a)};--pc:${tint(c)}${x.lead?';border-color:'+mix(user(ME).color,.35):''}">
+    <span class="pstamp">${flagImg(x.c,34)}</span>${x.lead?'<span class="cr">👑</span>':''}
+    <small class="pgreet">Greetings from</small><b class="pname">${esc(cname(x.c))}</b>
+    <span class="pmeta">${x.year} · ${pMode==='year'?pct(x.s.score):x.s.trips+(x.s.trips===1?' trip':' trips')}</span></div>`;
+}
 function showPassport(){
   const mine = allCountries().map(c=>({c, s:stats(ME,c)})).filter(x=>x.s).map(x=>{ const first = S.trips.filter(t=>t.user===ME&&t.country===x.c).map(t=>t.start).sort()[0]; return {...x, year:+first.slice(0,4), first, lead: board(x.c)[0].uid===ME}; });
   const conts = new Set(mine.map(x=>continentOf(x.c)));
@@ -301,7 +345,7 @@ function showPassport(){
    <div class="pstats"><div><b>${mine.length}</b><small>Countries</small></div><div><b>${conts.size}</b><small>Continents</small></div><div><b>${mine.filter(x=>x.lead).length}</b><small>Leading</small></div></div>
    <div class="seg">${[['year','By year'],['continent','Continent'],['az','A to Z']].map(([k,l])=>`<button data-m="${k}" class="${pMode===k?'on':''}">${l}</button>`).join('')}</div>`;
   if(pMode==='year'){ keys=['all']; groups={all:mine.sort((x,y)=>y.first.localeCompare(x.first))}; }
-  html += keys.map(k=>`<div class="pgroup">${k==='all'?'':`<h3>${esc(k)} <em>${groups[k].length} ${groups[k].length===1?'country':'countries'}</em></h3>`}<div class="fgrid">${groups[k].sort((a,b)=>pMode==='year'?b.first.localeCompare(a.first):cname(a.c).localeCompare(cname(b.c))).map(x=>`<div class="fcard" onclick="location.hash='#/country/${x.c}'" style="${x.lead?'border-color:'+mix(user(ME).color,.4):''}">${x.lead?'<span class="cr">👑</span>':''}${flagUrl(x.c)?`<img src="${flagUrl(x.c)}" alt="" loading="lazy">`:'<div style="font-size:40px">🏳️</div>'}<b>${esc(cname(x.c))}</b><small>${pMode==='year'?x.year+' · '+pct(x.s.score):x.year+' · '+x.s.trips+(x.s.trips===1?' trip':' trips')}</small></div>`).join('')}</div></div>`).join('');
+  html += keys.map(k=>`<div class="pgroup">${k==='all'?'':`<h3>${esc(k)} <em>${groups[k].length} ${groups[k].length===1?'country':'countries'}</em></h3>`}<div class="fgrid">${groups[k].sort((a,b)=>pMode==='year'?b.first.localeCompare(a.first):cname(a.c).localeCompare(cname(b.c))).map(x=>postcard(x)).join('')}</div></div>`).join('');
   openSheet(html,'full');
   body.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ pMode=b.dataset.m; showPassport(); });
 }

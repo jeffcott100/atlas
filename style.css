@@ -3,7 +3,7 @@
 html,body{height:100%;background:var(--bg);color:var(--ink);font-family:'Nunito',sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer}
 ::-webkit-scrollbar{display:none}
-#globe{position:fixed;top:calc(92px + env(safe-area-inset-top));left:12px;right:12px;bottom:calc(var(--nav) + 10px);background:#eceef1;border-radius:22px;overflow:hidden;box-shadow:0 2px 14px rgba(60,50,40,.08)}
+#globe{position:fixed;top:calc(92px + env(safe-area-inset-top));left:12px;right:12px;bottom:calc(var(--nav) + 10px);background:#ffffff;border-radius:22px;overflow:hidden;box-shadow:0 2px 14px rgba(60,50,40,.08)}
 #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg);z-index:50;color:var(--soft);font-size:13px}
 .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--jeff);animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -177,16 +177,6 @@ input,select{width:100%;background:#fff;border:2px solid var(--line);color:var(-
 .mlegend i.sv,.mlegend i.sn{width:16px;height:16px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
 .mlegend i.sv{background:var(--ink);color:#fff}.mlegend i.sn{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
 
-.pcards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0 6px}
-.pcard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 12px 10px;border-radius:18px;border:2px solid var(--c);background:linear-gradient(145deg,#fff 30%,var(--l));color:#2d2a32;font:inherit;cursor:pointer;box-shadow:0 3px 0 var(--l);transition:background .2s,transform .15s}
-.pcard .pic{font-size:28px;line-height:1;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--l);margin-bottom:4px}
-.pcard b{font:600 15px Fredoka,sans-serif;line-height:1.15}
-.pcard small{font-size:11px;font-weight:800;color:var(--c);text-transform:uppercase;letter-spacing:.04em}
-.pcard .pchk{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;font-size:14px;font-weight:900;color:transparent;background:#fff}
-.pcard.on{background:var(--c);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.15)}
-.pcard.on small{color:#fff}.pcard.on .pic{background:rgba(255,255,255,.3)}
-.pcard.on .pchk{background:#fff;color:var(--c);border-color:#fff}
-.pcard.pop{animation:ppop .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes ppop{0%{transform:scale(1)}40%{transform:scale(1.08) rotate(-2deg)}100%{transform:scale(1)}}
 .vspick{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 10px;scrollbar-width:none}
 .vsp{display:flex;align-items:center;gap:6px;flex:none;padding:5px 12px 5px 5px;border-radius:999px;border:2px solid var(--c);background:#fff;color:#2d2a32;text-decoration:none;font-weight:800;font-size:14px}
@@ -205,3 +195,55 @@ input,select{width:100%;background:#fff;border:2px solid var(--line);color:var(-
 #globe .maplibregl-ctrl-bottom-right{bottom:0}
 #globe .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) .maplibregl-ctrl-attrib-inner{display:none}
 }
+/* compact grouped place menus */
+.pcards{display:flex;flex-direction:column;gap:6px;margin:8px 0 4px}
+.pgrp{background:#fff;border-radius:14px;box-shadow:0 2px 8px rgba(80,60,30,.06)}
+.pgrp summary{list-style:none;display:flex;align-items:center;gap:8px;padding:9px 12px;cursor:pointer;font:600 14px Fredoka,sans-serif}
+.pgrp summary::-webkit-details-marker{display:none}
+.pgrp summary::after{content:'›';margin-left:6px;color:var(--soft);font-size:18px;line-height:1;transition:transform .2s}
+.pgrp[open] summary::after{transform:rotate(90deg)}
+.pgrp .gl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pgrp .gc{font:800 11px Nunito,sans-serif;color:var(--soft);background:var(--bg);border-radius:999px;padding:2px 8px}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 10px;max-height:240px;overflow-y:auto}
+.pcard{display:inline-flex;align-items:center;gap:5px;max-width:100%;border:1.5px solid var(--c);background:var(--l);color:var(--ink);border-radius:999px;padding:4px 10px 4px 5px;font:700 12.5px Nunito,sans-serif;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .pchk{flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--c);background:#fff;display:grid;place-items:center;font-size:10px;font-weight:900;color:transparent}
+.pcard.on{background:var(--c);color:#fff}
+.pcard.on .pchk{color:var(--c);border-color:#fff}
+.pcard.pop{animation:ppop .35s cubic-bezier(.3,1.6,.5,1)}
+.xmenus{margin-top:6px}
+/* collapsed score breakdown */
+.bdx{margin-top:8px}
+.bdx summary{cursor:pointer;font-size:12px;font-weight:800;color:var(--soft);list-style:none}
+.bdx summary::-webkit-details-marker{display:none}
+.bdx summary::before{content:'＋ '}.bdx[open] summary::before{content:'－ '}
+/* who's been: side-by-side columns */
+.wcols{display:flex;gap:8px;align-items:flex-end;overflow-x:auto}
+.wcol{flex:1 0 52px;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative;padding:4px 2px;border-radius:12px}
+.wcol.me{background:var(--bg)}
+.wbar{width:18px;height:80px;background:var(--bg);border-radius:8px;display:flex;align-items:flex-end;overflow:hidden}
+.wcol.me .wbar{background:#fff}
+.wbar b{display:block;width:100%;border-radius:8px}
+.wcol .av{width:28px;height:28px;font-size:13px;border-radius:10px}
+.wcol small{font-size:11px;font-weight:800;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wcol em{font-style:normal;font-size:11px;color:var(--soft);font-weight:700;font-variant-numeric:tabular-nums}
+.wcr{position:absolute;top:-4px;right:2px;font-size:13px}
+/* who has which place matrix */
+.mscroll{overflow-x:auto}
+.mtx table{border-collapse:collapse;width:100%;font-size:12px}
+.mtx th{text-align:left;font-weight:700;color:var(--ink);padding:4px 6px 4px 0;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.mtx th .tsym{display:inline-flex;vertical-align:-1px;margin-right:4px}
+.mtx td{text-align:center;padding:3px 2px;min-width:28px}
+.mtx tbody tr:nth-child(odd){background:var(--bg)}
+.mtx td i{display:inline-block;width:14px;height:14px;border-radius:50%}
+.mtx td i.no{width:6px;height:6px;background:var(--line)}
+.av.sm{width:24px;height:24px;font-size:12px;border-radius:8px;margin:0 auto}
+.mrest summary{cursor:pointer;font-size:12px;font-weight:800;color:var(--soft);margin-top:8px}
+/* passport postcards */
+.fgrid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.fcard.post{text-align:left;padding:12px 12px 10px;min-height:128px;padding-top:52px;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(135deg,var(--pa),#fff 55%,var(--pc));border:2px solid #fff;outline:1.5px dashed var(--line);outline-offset:-7px;overflow:hidden}
+.fcard.post .pstamp{position:absolute;top:10px;right:10px;padding:3px;background:#fff;border:1.5px dashed #cfc6b6;border-radius:3px;line-height:0;transform:rotate(4deg)}
+.fcard.post .pstamp img{border-radius:1px}
+.fcard.post .pgreet{font:italic 700 10px Nunito,sans-serif;color:var(--soft);letter-spacing:.3px}
+.fcard.post .pname{font:700 20px/1.05 Fredoka,sans-serif;color:var(--ink);margin:1px 0 4px;white-space:normal;overflow-wrap:anywhere;text-shadow:2px 2px 0 rgba(255,255,255,.9);letter-spacing:-.2px}
+.fcard.post .pmeta{font-size:11px;font-weight:800;color:var(--soft)}
+.fcard.post .cr{top:6px;left:6px;right:auto}
