@@ -170,6 +170,7 @@ function countryFC(){
 // Score -> shade: ~20% tint at low score, deep/full at 80-100%.
 let POP = null; const closePop = () => { if(POP){ POP.remove(); POP._code=null; } };
 let PLAYER = null; // legend filter: show one player's countries only
+const VU = () => PLAYER||ME; // person the country panel is showing
 const ramp = key => ['interpolate',['linear'],['get',key],0,.2,50,.55,80,.92,100,1];
 function fillPaint(){
   const st = BASE==='street', hv = ['boolean',['feature-state','hover'],false];
@@ -313,7 +314,7 @@ function refresh(){
   $('#contCount').textContent = SUM.contested.length;
   renderLegend();
 }
-function setPlayer(uid){ closePop(); PLAYER = uid && uid!==PLAYER ? uid : null; renderLegend(); if(G && G.getLayer && G.getLayer('cfill')) applyBase(); buildLabels(); }
+function setPlayer(uid){ closePop(); PLAYER = uid && uid!==PLAYER ? uid : null; renderLegend(); if(G && G.getLayer && G.getLayer('cfill')) applyBase(); buildLabels(); const m=location.hash.match(/^#\/country\/([A-Z0-9_-]+)/i); if(m) showCountry(m[1]); }
 function renderLegend(){
   const lg = $('#legend'); if(!lg) return;
   lg.classList.toggle('filtered', !!PLAYER);
@@ -383,15 +384,15 @@ const TNAMES = {FRA:'French Guiana, Réunion, Martinique, Guadeloupe, Mayotte, N
 const terrNames = c => TNAMES[c]||'';
 function showCountry(code){
   const nc = normCode(code); if(nc!==code && BYCODE[nc]){ location.replace('#/country/'+nc); return; }
-  const b = board(code), p = placesOf(code), mine = b.find(x=>x.uid===ME), L = b[0] && user(b[0].uid);
+  const b = board(code), p = placesOf(code), mine = b.find(x=>x.uid===VU()), L = b[0] && user(b[0].uid), V = user(VU()), vn = VU()===ME?'you':esc(V.name), vr = b.findIndex(x=>x.uid===VU())+1;
   
-  const myTrips = S.trips.filter(t=>t.user===ME && t.country===code);
+  const myTrips = S.trips.filter(t=>t.user===VU() && t.country===code);
   const tile = (ic,v,l) => `<div class="tile"><div class="ic">${ico(ic,18)}</div><b>${v}</b><small>${l}</small></div>`;
   let html = `<div class="chero">${banner(code)}
-    <div class="info">${flagImg(code,34)}<h2>${esc(cname(code))}</h2><button class="wishbtn${WISH.includes(code)?' on':''}" id="wishBtn" aria-label="Wishlist">${ico('star',16,2.4)}<span>${WISH.includes(code)?'On wishlist':'Wishlist'}</span></button>
-    ${L?`<span class="lead"><i style="background:${L.color}"></i>${b[0].uid===ME?'Most explored by you':'Most explored by '+esc(L.name)} · ${pct(b[0].score)}</span>`:`<span class="lead"><i style="background:#ddd"></i>Not yet explored</span>`}
+    <div class="info">${flagImg(code,48)}<h2>${esc(cname(code))}</h2><button class="wishbtn${WISH.includes(code)?' on':''}" id="wishBtn" aria-label="Wishlist">${ico('star',16,2.4)}<span>${WISH.includes(code)?'On wishlist':'Wishlist'}</span></button>
+    ${L?`<span class="lead"><i style="background:${L.color}"></i>${b[0].uid===VU()?'Most explored by '+vn:'Most explored by '+(b[0].uid===ME?'you':esc(L.name))} · ${pct(b[0].score)}</span>${b[0].uid!==VU()?`<span class="lead"><i style="background:${V.color}"></i>${VU()===ME?'You':esc(V.name)}: ${vr?'#'+vr+' · '+pct(mine.score):'not yet explored'}</span>`:''}`:`<span class="lead"><i style="background:#ddd"></i>Not yet explored</span>`}
     ${b.length>1?`<span class="lead cont">${ico('globe',13,2.2)} Shared · ${b.length} travelers</span>`:''}</div></div>`;
-  html += `<div class="tiles">${tile('star', mine?f1(mine.score)+'%':'–','Your score')}${tile('cal', fmtWk(mine?mine.weeks:0), wkLabel(mine?mine.weeks:0))}${tile('plane', myTrips.length,'Trips')}${tile('pin', mine?mine.seen.length:0,'Places')}</div>`;
+  html += `<div class="tiles">${tile('star', mine?f1(mine.score)+'%':'–',VU()===ME?'Your score':esc(V.name)+"'s score")}${tile('cal', fmtWk(mine?mine.weeks:0), wkLabel(mine?mine.weeks:0))}${tile('plane', myTrips.length,'Trips')}${tile('pin', mine?mine.seen.length:0,'Places')}</div>`;
   if(SPECIAL[code]) html += `<div class="tnote">${ico('globe',15,2.2)}<span>${esc(SPECIAL[code])}</span></div>`;
   else if(TERR[code]) html += `<div class="tnote">${ico('globe',15,2.2)}<span>Includes ${esc(terrNames(code))}.</span></div>`;
   html += `<h3 class="lbl">Where you've been</h3><div class="sub">Open a group, tap what you've visited.</div>${placeCards(code, myPlaces(code))}${extraMenus(code)}`;
@@ -436,8 +437,8 @@ function redrawCityGroup(root, code){
   const ng=tmp.querySelector('.pgrp[data-g="City"]'); ng.open=open; g.replaceWith(ng);
   ng.querySelectorAll('.pcard').forEach(el=>el.onclick=()=>togglePlace(root, code, el)); bindCitySearch(root, code);
 }
-function myPlaces(code){ const s=new Set(); S.trips.filter(t=>t.user===ME&&t.country===code).forEach(t=>(t.places||[]).forEach(x=>s.add(x))); return s; }
-const GROUPS = [['City','Cities',['City']],['UNESCO','UNESCO sites',['UNESCO']],['Nature','Parks & nature',['National park','Natural wonder']],['Other','Other',['Other']]];
+function myPlaces(code){ const s=new Set(); S.trips.filter(t=>t.user===VU()&&t.country===code).forEach(t=>(t.places||[]).forEach(x=>s.add(x))); return s; }
+const GROUPS = [['City','🏙️ Cities',['City']],['UNESCO','🏛️ UNESCO sites',['UNESCO']],['Nature','🌲 Parks & nature',['National park','Natural wonder']],['Other','📍 Other',['Other']]];
 const grpHead = (lbl, n, tot, cls='') => `<summary><span class="gl">${lbl}</span><span class="gc ${cls}">${n}/${tot}</span></summary>`;
 function placeCards(code, sel){
   const p = placesOf(code), names = [...new Set([].concat(p.city,p.site,p.nature))];
@@ -475,10 +476,10 @@ function bindPlaceCards(root, code){
 }
 function togglePlace(root, code, el){ {
     const n=el.dataset.p, on=!el.classList.contains('on'); el.classList.toggle('on',on); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
-    const ts=S.trips.filter(t=>t.user===ME&&t.country===code).sort((x,y)=>y.start.localeCompare(x.start));
-    if(on){ if(ts.length){ ts[0].places=[...(ts[0].places||[]),n]; } else { S.trips.push({id:'p'+Date.now(),user:ME,country:code,start:new Date().toISOString().slice(0,10),weeks:1,places:[n]}); } }
+    const ts=S.trips.filter(t=>t.user===VU()&&t.country===code).sort((x,y)=>y.start.localeCompare(x.start));
+    if(on){ if(ts.length){ ts[0].places=[...(ts[0].places||[]),n]; } else { S.trips.push({id:'p'+Date.now(),user:VU(),country:code,start:new Date().toISOString().slice(0,10),weeks:1,places:[n]}); } }
     else { const a=aliasOf(code)[n]; ts.forEach(t=>t.places=(t.places||[]).filter(x=>x!==n&&x!==a)); }
-    save(); refresh(); syncGroupCounts(root); const m=stats(ME,code), tl=root.querySelectorAll('.tiles .tile b'); if(tl.length>3){ tl[0].textContent=m?f1(m.score)+'%':'–'; tl[3].textContent=m?m.seen.length:0; }
+    save(); refresh(); syncGroupCounts(root); const m=stats(VU(),code), tl=root.querySelectorAll('.tiles .tile b'); if(tl.length>3){ tl[0].textContent=m?f1(m.score)+'%':'–'; tl[3].textContent=m?m.seen.length:0; }
     toast(on?`✓ ${n} added`:`${n} removed`); CMAP_DRAW && CMAP_DRAW();
   }
 }
