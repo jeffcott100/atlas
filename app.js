@@ -12,6 +12,8 @@ let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){}
 if(!S || !S.users) S = seed();
 // profiles v3: fictional demo friends; reset saved data from older demo rosters
 if(S.pal!==3 || S.users.some(u=>!SEED_USERS.find(s=>s.id===u.id))){ const mine=(S.trips||[]).filter(t=>t.user==='jeff' && /^p/.test(t.id)); S = seed(); S.trips.push(...mine); S.pal=3; localStorage.setItem(KEY, JSON.stringify(S)); }
+const fmtWk = w => { w=+w||0; return w<10 ? String(+w.toFixed(1)) : String(Math.round(w)); };
+const wkLabel = w => fmtWk(w)==='1' ? 'Week' : 'Weeks';
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 save();
 const user = id => S.users.find(u=>u.id===id);
@@ -373,7 +375,7 @@ function breakdownCard(s, rank, leaderScore){
     <div class="bar"><b style="width:${s.score}%;background:${u.color}"></b></div>
     <details class="bdx"><summary>Score breakdown</summary><div class="bd"><span>Cities ${s.seenCity.length}/${s.cityCount} (50%)</span><span>${f1(s.parts.cities)}</span>
       <span>Sites + nature ${s.seenSite.length+s.seenNat.length}/${s.siteCount} (30%)</span><span>${f1(s.parts.sites)}</span>
-      <span>Depth ${Math.round(s.weeks*7)} days (10%)</span><span>${f1(s.parts.depth)}</span>
+      <span>Depth ${fmtWk(s.weeks)} ${wkLabel(s.weeks).toLowerCase()} (10%)</span><span>${f1(s.parts.depth)}</span>
       <span>Frequency ${s.trips} trips (10%)</span><span>${f1(s.parts.freq)}</span>${s.parts.born?`<span>Born here</span><span>+${f1(s.parts.born)}</span>`:''}</div>
     <div class="places">${s.seen.length?Object.keys(TYPES).map(t=>[t, s.seen.filter(x=>typeOf(s.code,x)===t)]).filter(x=>x[1].length).map(([l,v])=>`<b>${l}</b> ${esc(v.join(' · '))}`).join('<br>'):'No listed places yet'}</div></details></div>`;
 }
@@ -389,7 +391,7 @@ function showCountry(code){
     <div class="info">${flagImg(code,34)}<h2>${esc(cname(code))}</h2><button class="wishbtn${WISH.includes(code)?' on':''}" id="wishBtn" aria-label="Wishlist">${ico('star',16,2.4)}<span>${WISH.includes(code)?'On wishlist':'Wishlist'}</span></button>
     ${L?`<span class="lead"><i style="background:${L.color}"></i>${b[0].uid===ME?'Most explored by you':'Most explored by '+esc(L.name)} · ${pct(b[0].score)}</span>`:`<span class="lead"><i style="background:#ddd"></i>Not yet explored</span>`}
     ${b.length>1?`<span class="lead cont">${ico('globe',13,2.2)} Shared · ${b.length} travelers</span>`:''}</div></div>`;
-  html += `<div class="tiles">${tile('star', mine?f1(mine.score)+'%':'–','Your score')}${tile('cal', mine?Math.round(mine.weeks*7):0,'Days')}${tile('plane', myTrips.length,'Trips')}${tile('pin', mine?mine.seen.length:0,'Places')}</div>`;
+  html += `<div class="tiles">${tile('star', mine?f1(mine.score)+'%':'–','Your score')}${tile('cal', fmtWk(mine?mine.weeks:0), wkLabel(mine?mine.weeks:0))}${tile('plane', myTrips.length,'Trips')}${tile('pin', mine?mine.seen.length:0,'Places')}</div>`;
   if(SPECIAL[code]) html += `<div class="tnote">${ico('globe',15,2.2)}<span>${esc(SPECIAL[code])}</span></div>`;
   else if(TERR[code]) html += `<div class="tnote">${ico('globe',15,2.2)}<span>Includes ${esc(terrNames(code))}.</span></div>`;
   html += `<h3 class="lbl">Where you've been</h3><div class="sub">Open a group, tap what you've visited.</div>${placeCards(code, myPlaces(code))}${extraMenus(code)}`;
@@ -711,8 +713,8 @@ function recapData(year){
   const cs = [...new Set(ts.map(t=>t.country))], fy = firstYears(), fresh = cs.filter(c=>fy[c]===year);
   const per = {}; ts.forEach(t=>{ per[t.country]=(per[t.country]||0)+(t.weeks||0)*7+(t.places||[]).length; });
   const top = cs.slice().sort((a,b)=>per[b]-per[a])[0];
-  const places = ts.reduce((a,t)=>a+(t.places||[]).length,0), days = Math.round(ts.reduce((a,t)=>a+(t.weeks||0)*7,0));
-  return {year, cs, fresh, top, places, days};
+  const places = ts.reduce((a,t)=>a+(t.places||[]).length,0), weeks = ts.reduce((a,t)=>a+(+t.weeks||0),0);
+  return {year, cs, fresh, top, places, weeks};
 }
 const loadImg = src => new Promise(r=>{ if(!src) return r(null); const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>r(i); i.onerror=()=>r(null); i.src=src; });
 async function drawRecap(year){
@@ -740,7 +742,7 @@ async function drawRecap(year){
   const ty=1090; x.fillStyle='#fbf7f0'; x.beginPath(); x.roundRect(110,ty,W-220,130,32); x.fill();
   x.fillStyle=soft; x.font='800 26px Nunito, sans-serif'; x.fillText('TOP COUNTRY',150,ty+50);
   x.fillStyle=ink; x.font='700 52px Fredoka, sans-serif'; x.fillText(d.top?cname(d.top):'—',150,ty+105);
-  x.textAlign='right'; x.fillStyle=coral; x.font='700 44px Fredoka, sans-serif'; x.fillText(d.days+' days away',W-150,ty+90); x.textAlign='left';
+  x.textAlign='right'; x.fillStyle=coral; x.font='700 44px Fredoka, sans-serif'; x.fillText(fmtWk(d.weeks)+' '+wkLabel(d.weeks).toLowerCase()+' away',W-150,ty+90); x.textAlign='left';
   x.fillStyle=soft; x.font='700 26px Nunito, sans-serif'; x.textAlign='center'; x.fillText('explore the world with friends',W/2,H-90); x.textAlign='left';
   return cv;
 }
