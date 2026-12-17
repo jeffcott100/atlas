@@ -640,3 +640,6 @@ button.pill.vis b{color:inherit}button.pill.gold b{color:#5a5f7a}
 .pmk.v{width:15px;height:15px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .pmk svg{display:none}
 body.incountry #sheetBack{display:none!important}
+#dockLb{position:fixed;left:16px;bottom:84px;z-index:5;background:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 4px 18px rgba(0,0,0,.14);pointer-events:auto}
+#dockLb .rcard{min-width:200px;max-width:240px}
+@media (max-width:599px){#dockLb{left:10px;bottom:auto;top:190px;padding:6px 10px}#dockLb .rcard{min-width:0;max-width:200px}#dockLb:not(.exp) .rbars{display:none}#dockLb .rhead small::after{content:' ▾'}}

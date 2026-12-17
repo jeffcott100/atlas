@@ -211,7 +211,13 @@ function fillPaint(){
 let WISH = []; try { WISH = JSON.parse(localStorage.getItem('atlas.wish'))||[]; } catch(e){}
 const saveWish = () => { localStorage.setItem('atlas.wish', JSON.stringify(WISH)); if(G && G.getLayer && G.getLayer('wline')) applyBase(); };
 let OPEN = null; // country code currently opened: friend fills hidden while set
-function setOpen(code){ OPEN = code||null; if(G && G.getLayer && G.getLayer('cfill')) applyBase(); if(G) buildLabels(); }
+function setOpen(code){ OPEN = code||null; if(G && G.getLayer && G.getLayer('cfill')) applyBase(); if(G) buildLabels(); dockLb(); }
+// Open country: leaderboard docked bottom-left instead of a cursor-following card (keeps site dots hoverable).
+function dockLb(){ let d=document.getElementById('dockLb');
+  if(!OPEN || !location.hash.startsWith('#/country/')){ if(d) d.remove(); return; }
+  if(!d){ d=document.createElement('div'); d.id='dockLb'; d.onclick=()=>{ if(innerWidth<600) d.classList.toggle('exp'); }; document.body.appendChild(d); }
+  d.innerHTML=resultsHTML(OPEN,false);
+  const pos=()=>{ const lg=document.getElementById('legend'); if(!d.isConnected) return; if(innerWidth>=600 && lg && lg.offsetHeight) d.style.bottom=(innerHeight-lg.getBoundingClientRect().top+10)+'px'; else d.style.bottom=''; }; pos(); setTimeout(pos,300); setTimeout(pos,1500); }
 let H2H = null; // {oid, col:{code:color}}
 function h2hColors(oid){ const me=user(ME), o=user(oid), d=vsData(oid), out={};
   Object.keys(d.cat).forEach(c=>{ const m=d.mv.has(c), t=d.tv.has(c); if(m&&t){ const sm=stats(ME,c).score, st=stats(oid,c).score; out[c]= sm>=st ? mix(me.color,.0) : mix(o.color,.0); out[c]=[out[c], sm>=st?'bm':'bt']; } else out[c]=[m?me.color:o.color, m?'om':'ot']; });
@@ -266,7 +272,7 @@ function initGlobe(){
   const touch = matchMedia('(hover: none)').matches;
   G.on('mousemove','cfill', e=>{ if(touch) return; const f=e.features[0]; if(hov!==null) G.setFeatureState({source:'countries',id:hov},{hover:false}); hov=f.id; G.setFeatureState({source:'countries',id:hov},{hover:true}); G.getCanvas().style.cursor='pointer';
     if(SITEHOV || (SITES && G.getLayer('sitept') && G.queryRenderedFeatures([[e.point.x-4,e.point.y-4],[e.point.x+4,e.point.y+4]],{layers:['sitept']}).length)){ pop.remove(); pop._code=null; return; }
-    const c=f.properties.code; if(pop._code!==c){ pop._code=c; pop.setHTML(resultsHTML(c,false)); } pop.setLngLat(e.lngLat).addTo(G); });
+    const c=f.properties.code; if(OPEN && c===OPEN){ pop.remove(); pop._code=null; return; } if(pop._code!==c){ pop._code=c; pop.setHTML(resultsHTML(c,false)); } pop.setLngLat(e.lngLat).addTo(G); });
   G.on('mouseleave','cfill', ()=>{ if(touch) return; if(hov!==null) G.setFeatureState({source:'countries',id:hov},{hover:false}); hov=null; G.getCanvas().style.cursor=''; pop.remove(); pop._code=null; });
   G.on('click', e=>{ if(e.originalEvent.target.closest && e.originalEvent.target.closest('.pmk')) return; if(SITES && G.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],{layers:['sitept']}).length) return;
     const f = G.queryRenderedFeatures(e.point,{layers:['cfill']})[0];
@@ -1050,7 +1056,7 @@ fetch('https://cdn.jsdelivr.net/gh/vasturiano/globe.gl@master/example/datasets/n
   WISH = [...new Set(WISH.map(normCode))];
   refresh(); initGlobe();
   setTimeout(()=>$('#loading').classList.add('hidden'), 600);
-  addEventListener('hashchange', route); route();
+  addEventListener('hashchange', ()=>{ route(); dockLb(); }); route();
 }).catch(e=>{ $('#loading').innerHTML = '<div>Could not load map data. Check your connection.</div>'; });
 window.__passport = { stats, board, summary };
 })();
