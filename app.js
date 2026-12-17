@@ -116,7 +116,6 @@ function applyBase(){
   G.setPaintProperty('cfill','fill-opacity', fillPaint());
   G.setPaintProperty('cfill','fill-color', ['case',['==',['get','st'],''],'#d3d7dd',['get','col']]);
   G.setPaintProperty('cline','line-color', sat?'rgba(255,255,255,.55)':'#ffffff');
-  G.setPaintProperty('ccont','line-color', sat?'#ffffff':'#2d2a32');
 }
 function initGlobe(){
   const mob = innerWidth<600;
@@ -132,8 +131,7 @@ function initGlobe(){
         {id:'lightbase', type:'raster', source:'light', paint:{'raster-opacity':['interpolate',['linear'],['zoom'],2.3,0,3.6,1]}},
         {id:'sat', type:'raster', source:'sat', layout:{visibility:'none'}},
         {id:'cfill', type:'fill', source:'countries', filter:['!=',['get','code'],'AQ'], paint:{'fill-color':'#d3d7dd','fill-opacity':1}},
-        {id:'cline', type:'line', source:'countries', paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],1,.6,5,1.4]}},
-        {id:'ccont', type:'line', source:'countries', filter:['==',['get','st'],'contested'], paint:{'line-color':'#2d2a32','line-width':innerWidth<600?['interpolate',['linear'],['zoom'],0,.7,3,1.2,5,2]:2,'line-dasharray':innerWidth<600?[3,2]:[2,1.4]}}
+        {id:'cline', type:'line', source:'countries', paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],1,.6,5,1.4]}}
       ]}});
   if(!mob) G.addControl(new maplibregl.NavigationControl({showCompass:false}), 'bottom-right');
   G.on('load', ()=>{ applyBase(); if(mob) setTimeout(()=>document.querySelectorAll('#globe .maplibregl-ctrl-attrib').forEach(a=>{a.classList.remove('maplibregl-compact-show');a.removeAttribute('open');}),50); });
@@ -181,7 +179,7 @@ function refresh(){
   if(G && G.getSource('countries')) G.getSource('countries').setData(countryFC());
   $('#wonCount').textContent = SUM.leads[ME].length;
   $('#contCount').textContent = SUM.contested.length;
-  $('#legend').innerHTML = S.users.map(u=>`<div><i style="background:${u.color}"></i>${esc(u.name)}</div>`).join('') + `<div><i style="background:#fff;border:2px dashed #2d2a32"></i>Contested</div><div><i style="background:#d3d7dd"></i>Unvisited</div>`;
+  $('#legend').innerHTML = S.users.map(u=>`<div><i style="background:${u.color}"></i>${esc(u.name)}</div>`).join('') + `<div><i style="background:#d3d7dd"></i>Unvisited</div>`;
 }
 
 // ---------- point in polygon (photo scan) ----------
