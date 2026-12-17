@@ -403,7 +403,7 @@ function setSites(kind){
     G.addSource('sites',{type:'geojson', data:{type:'FeatureCollection',features:[]}});
     G.addLayer({id:'sitept', type:'circle', source:'sites', paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,['case',['==',['get','me'],1],4.5,2.4],5,['case',['==',['get','me'],1],8,5]], 'circle-color':['case',['==',['get','me'],1],col,'#ffffff'], 'circle-stroke-color':['case',['==',['get','me'],1],'#ffffff',col], 'circle-stroke-width':['case',['==',['get','me'],1],1.6,1.2]}});
     const sp = new maplibregl.Popup({closeButton:false, closeOnClick:false, offset:8, maxWidth:'240px', className:'rpop'});
-    const card = f => `<div class="rcard spop">${f.ico?`<img class="bico" src="assets/badges/${esc(f.ico)}.svg" alt="" width="44" height="44" style="flex:none;width:44px;height:44px">`:`<span class="sbadge" style="background:${SITES==='parks'?'#2f9a5f':'#5B92E5'}">${symSvg(SITES==='parks'?'National park':'UNESCO',16)}</span>`}<div><b>${esc(f.n)}</b><small>${esc(f.where)} · ${f.me?'✓ '+(PLAYER?esc(user(PLAYER).name):'You')+' explored':'Not yet'}${f.who?'<br>Also: '+esc(f.who):''}</small></div></div>`;
+    const card = f => `<div class="rcard spop">${f.ico?`<img class="bico" src="assets/badges/${esc(f.ico)}.svg" alt="" width="44" height="44" style="flex:none;width:44px;height:44px">`:`<span class="sbadge" style="background:${SITES==='parks'?'#2f9a5f':'#5B92E5'}">${symSvg(SITES==='parks'?'National park':'UNESCO',16)}</span>`}<div><b>${esc(f.n)}</b><small>${esc(f.where)} · ${f.me?'✓ '+(PLAYER?esc(user(PLAYER).name):'You')+' explored':'Not yet'}</small></div></div>`;
     G.on('click','sitept', e=>{ const f=e.features[0].properties; sp.setLngLat(e.features[0].geometry.coordinates).setHTML(card(f)).addTo(G); e.originalEvent.__site=1; if(POP){ POP.remove(); POP._code=null; } });
     G.on('mousemove','sitept', e=>{ SITEHOV=1; if(POP){ POP.remove(); POP._code=null; } G.getCanvas().style.cursor='pointer'; const f=e.features[0].properties; sp.setLngLat(e.features[0].geometry.coordinates).setHTML(card(f)).addTo(G); });
     G.on('click', e=>{ if(!G.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],{layers:['sitept']}).length) sp.remove(); });
@@ -614,7 +614,7 @@ function drawCountryMap(code, b){
       if(mapFilter.off.has(t) || (mapFilter.visited && !me)) return;
       const el = document.createElement('div'); el.className='pmk '+(me?'v':''); el.style.setProperty('--c',T.c);
       const SV=PLAYER||ME, who=badgeOwners([code],n).filter(u=>u.id!==SV).map(u=>u.id===ME?'Me':u.name).join(', ');
-      const html=`<div class="rcard spop"><span class="sbadge" style="background:${T.c}">${symSvg(t,16)}</span><div><b>${esc(n)}</b><small>${esc(t)} · ${me?'✓ '+(PLAYER?esc(user(PLAYER).name):'You')+' explored':'Not yet'}${who?'<br>Also: '+esc(who):''}</small></div></div>`;
+      const html=`<div class="rcard spop"><span class="sbadge" style="background:${T.c}">${symSvg(t,16)}</span><div><b>${esc(n)}</b><small>${esc(t)} · ${me?'✓ '+(PLAYER?esc(user(PLAYER).name):'You')+' explored':'Not yet'}</small></div></div>`;
       const pp=new maplibregl.Popup({closeButton:false, offset:8, maxWidth:'240px', className:'rpop'}).setHTML(html);
       const mk=new maplibregl.Marker({element:el}).setLngLat([g[1],g[0]]).setPopup(pp).addTo(G); GMK.push(mk);
       if(!matchMedia('(hover: none)').matches){ el.addEventListener('mouseenter',()=>{ if(!pp.isOpen()) mk.togglePopup(); }); el.addEventListener('mouseleave',()=>{ if(pp.isOpen()) mk.togglePopup(); }); }
@@ -1048,7 +1048,7 @@ $('#menu').addEventListener('click', e=>{ if(e.target.closest('a')) closeMenu();
 
 // ---------- boot ----------
 document.documentElement.style.setProperty('--jeff', user(ME).color);
-fetch('https://cdn.jsdelivr.net/gh/vasturiano/globe.gl@master/example/datasets/ne_110m_admin_0_countries.geojson').then(r=>r.json()).then(d=>{
+fetch('assets/countries50m.json').then(r=>r.json()).then(d=>{
   const polys = g => g.type==='Polygon' ? [g.coordinates] : g.coordinates;
   FEATURES = d.features.filter(f=>f.properties.ADM0_A3!=='ATA'); FEATURES.forEach(f=>BYCODE[codeOf(f)]=f);
   FEATURES = FEATURES.filter(f=>{ const s=TERR_OF[codeOf(f)]; if(!s||!BYCODE[s]) return true; const t=BYCODE[s]; t.geometry={type:'MultiPolygon',coordinates:polys(t.geometry).concat(polys(f.geometry))}; delete BYCODE[codeOf(f)]; return false; });
