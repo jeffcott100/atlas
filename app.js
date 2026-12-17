@@ -880,27 +880,43 @@ function bindYChart(root){ const ch=root.querySelector('.ychart'); if(!ch) retur
   ch.querySelectorAll('.yb').forEach(b=>{ b.onmouseenter=()=>show(b); b.onclick=e=>{ e.stopPropagation(); if(b.classList.contains('on')&&!tip.hidden&&matchMedia('(hover:none)').matches){ tip.hidden=true; b.classList.remove('on'); } else show(b); }; });
   ch.querySelector('.ybars').onmouseleave=()=>{ if(matchMedia('(hover:hover)').matches){ tip.hidden=true; ch.querySelectorAll('.yb').forEach(x=>x.classList.remove('on')); } }; }
 function milestones(){
-  const cs = myCountries(), conts = new Set(cs.map(continentOf)), seen = [];
-  S.trips.filter(t=>t.user===ME).forEach(t=>(t.places||[]).forEach(x=>seen.push(typeOf(t.country,x))));
-  const has = t => seen.includes(t), n = cs.length, cities = S.trips.filter(t=>t.user===ME).reduce((a,t)=>a+(t.places||[]).filter(x=>typeOf(t.country,x)==='City').length,0);
+  const cs = myCountries(), conts = new Set(cs.map(continentOf)), seen = [], mine = S.trips.filter(t=>t.user===ME), me = user(ME);
+  mine.forEach(t=>(t.places||[]).forEach(x=>seen.push(typeOf(t.country,x))));
+  const has = t => seen.includes(t), n = cs.length, cities = mine.reduce((a,t)=>a+(t.places||[]).filter(x=>typeOf(t.country,x)==='City').length,0);
+  const E = badgeEarned(ME), un = E.un.size, parkSet = new Set([...E.np]); mine.forEach(t=>{ if(t.country!=='USA') (t.places||[]).forEach(x=>{ if(typeOf(t.country,x)==='National park') parkSet.add(t.country+':'+x); }); });
+  const parks = parkSet.size, lived = new Set(mine.filter(t=>t.lived && t.country!==(me&&me.born)).map(t=>t.country)), born = me && me.born;
+  const fr = (v,g) => `${Math.min(v,g)}/${g}`, C = (c,i) => [i,c==='Oceania'?'Down under':c,'Visit a country in '+c, conts.has(c), conts.has(c)?'1/1':'0/1', 'Continents'];
   return [
-    ['plane','First stamp','Visit your first country', n>=1, `${Math.min(n,1)}/1`],
-    ['pin','Getting going','Visit 5 countries', n>=5, `${Math.min(n,5)}/5`],
-    ['globe','Globetrotter','Visit 10 countries', n>=10, `${Math.min(n,10)}/10`],
-    ['crown','World citizen','Visit 25 countries', n>=25, `${Math.min(n,25)}/25`],
-    ['book','Half century','Visit 50 countries', n>=50, `${Math.min(n,50)}/50`],
-    ['swords','Three continents','Set foot on 3 continents', conts.size>=3, `${Math.min(conts.size,3)}/3`],
-    ['trophy','Every continent','Reach all 6 inhabited continents', conts.size>=6, `${Math.min(conts.size,6)}/6`],
-    ['badge','Heritage','Visit your first UNESCO site', has('UNESCO'), has('UNESCO')?'1/1':'0/1'],
-    ['tree','Into the wild','Visit your first National Park', has('National park'), has('National park')?'1/1':'0/1'],
-    ['mtn','Natural wonder','See a natural wonder', has('Natural wonder'), has('Natural wonder')?'1/1':'0/1'],
-    ['city','City hopper','Explore 20 cities', cities>=20, `${Math.min(cities,20)}/20`],
-    ['star','Top explorer','Be #1 in a country', SUM.leads[ME].length>=1, `${Math.min(SUM.leads[ME].length,1)}/1`],
-  ].map(([i,t,d,on,pr])=>({i,t,d,on,pr}));
+    ['plane','First stamp','Visit your first country', n>=1, fr(n,1),'Countries'],
+    ['pin','Getting going','Visit 5 countries', n>=5, fr(n,5),'Countries'],
+    ['globe','Globetrotter','Visit 10 countries', n>=10, fr(n,10),'Countries'],
+    ['crown','World citizen','Visit 25 countries', n>=25, fr(n,25),'Countries'],
+    ['book','Half century','Visit 50 countries', n>=50, fr(n,50),'Countries'],
+    ['trophy','Centurion','Visit 100 countries', n>=100, fr(n,100),'Countries'],
+    ['swords','Three continents','Set foot on 3 continents', conts.size>=3, fr(conts.size,3),'Continents'],
+    ['globe','Five continents','Set foot on 5 continents', conts.size>=5, fr(conts.size,5),'Continents'],
+    ['trophy','Every continent','Reach all 6 inhabited continents', conts.size>=6, fr(conts.size,6),'Continents'],
+    C('Europe','city'), C('Asia','pin'), C('Africa','mtn'), C('North America','star'), C('South America','tree'), C('Oceania','globe'),
+    ['star','Polar explorer','Set foot on Antarctica', conts.has('Antarctica'), conts.has('Antarctica')?'1/1':'0/1','Continents'],
+    ['badge','Heritage','Visit your first UNESCO site', un>=1||has('UNESCO'), fr(Math.max(un,has('UNESCO')?1:0),1),'Heritage & nature'],
+    ['badge','Heritage hunter','Visit 10 UNESCO sites', un>=10, fr(un,10),'Heritage & nature'],
+    ['badge','Heritage legend','Visit 25 UNESCO sites', un>=25, fr(un,25),'Heritage & nature'],
+    ['tree','Into the wild','Visit your first national park', parks>=1, fr(parks,1),'Heritage & nature'],
+    ['tree','Park ranger','Visit 10 national parks', parks>=10, fr(parks,10),'Heritage & nature'],
+    ['tree','Trailblazer','Visit 25 national parks', parks>=25, fr(parks,25),'Heritage & nature'],
+    ['mtn','Natural wonder','See a natural wonder', has('Natural wonder'), has('Natural wonder')?'1/1':'0/1','Heritage & nature'],
+    ['city','City hopper','Explore 20 cities', cities>=20, fr(cities,20),'Life & travel'],
+    ['user','Expat','Live abroad', lived.size>=1, fr(lived.size,1),'Life & travel'],
+    ['user','Citizen of the world','Live in 3 countries abroad', lived.size>=3, fr(lived.size,3),'Life & travel'],
+    ['plane','Homecoming', born?'Go back to '+cname(born)+', where you were born':'Set your birth country, then visit it', !!born && cs.includes(born), born&&cs.includes(born)?'1/1':'0/1','Life & travel'],
+    ['cal','Regular','Make 5 trips to one country', cs.some(c=>stats(ME,c).trips>=5), fr(Math.max(0,...cs.map(c=>stats(ME,c).trips)),5),'Life & travel'],
+    ['star','Top explorer','Be #1 in a country', SUM.leads[ME].length>=1, fr(SUM.leads[ME].length,1),'Life & travel'],
+    ['crown','Dominator','Be #1 in 10 countries', SUM.leads[ME].length>=10, fr(SUM.leads[ME].length,10),'Life & travel'],
+  ].map(([i,t,d,on,pr,g])=>({i,t,d,on,pr,g}));
 }
 function milestonesHTML(){
   const m = milestones(), got = m.filter(x=>x.on).length;
-  return `<h3>${ico('badge',16,2.4)} Milestones <em class="cnt">${got}/${m.length}</em></h3><div class="mgrid">${m.map(x=>`<div class="mst${x.on?' on':''}"><div class="mi">${ico(x.on?x.i:'lock',22,2.2)}</div><b>${esc(x.t)}</b><small>${esc(x.d)}</small><em>${x.on?'Unlocked':x.pr}</em></div>`).join('')}</div>`;
+  return `<h3>${ico('badge',16,2.4)} Milestones <em class="cnt">${got}/${m.length}</em></h3>${[...new Set(m.map(x=>x.g))].map(g=>{ const l=m.filter(x=>x.g===g); return `<div class="mgh">${esc(g)} <em>${l.filter(x=>x.on).length}/${l.length}</em></div><div class="mgrid">${l.map(x=>`<div class="mst${x.on?' on':''}"><div class="mi">${ico(x.on?x.i:'lock',22,2.2)}</div><b>${esc(x.t)}</b><small>${esc(x.d)}</small><em>${x.on?'Unlocked':x.pr}</em></div>`).join('')}</div>`; }).join('')}`;
 }
 function recapYears(){ return [...new Set(S.trips.filter(t=>t.user===ME).map(t=>+String(t.start).slice(0,4)))].sort((a,b)=>b-a); }
 function recapData(year){

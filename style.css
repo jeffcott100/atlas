@@ -730,3 +730,4 @@ body.picking #hint{display:none}
 .ychart .xl{text-align:center;font:800 9px Nunito,sans-serif;color:var(--soft);margin:4px 0 0 26px}
 .ytip{position:absolute;top:28px;max-width:220px;padding:8px 10px;border-radius:12px;background:#2d2a32;color:#fff;font:700 12px Nunito,sans-serif;z-index:3;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 .ytip div{font-weight:600;opacity:.85;margin-top:2px}
+.mgh{font:800 11px Nunito,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:14px 0 6px}.mgh em{font-style:normal;color:var(--ink)}
