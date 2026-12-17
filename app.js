@@ -245,7 +245,7 @@ function fillColor(){
 // One road-map tile layer for everything: Streets shows it always; the white Map view fades it in on zoom or when a country opens.
 function applyBase(){
   const st = BASE==='street';
-  G.setPaintProperty('detail','raster-opacity', st||OPEN||SITES==='parks' ? 1 : 0);
+  G.setPaintProperty('detail','raster-opacity', st||OPEN||SITES==='parks' ? 1 : ['interpolate',['linear'],['zoom'],1.8,0,3.2,1]);
   G.setPaintProperty('detail','raster-saturation', st ? -0.3 : -0.45);
   G.setPaintProperty('detail','raster-brightness-min', st ? 0.16 : 0.2);
   G.setPaintProperty('bg','background-color', '#ffffff');
