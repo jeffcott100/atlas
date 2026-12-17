@@ -305,7 +305,7 @@ function initGlobe(){
     if(SITEHOV || (SITES && G.getLayer('sitept') && G.queryRenderedFeatures([[e.point.x-4,e.point.y-4],[e.point.x+4,e.point.y+4]],{layers:['sitept']}).length)){ pop.remove(); pop._code=null; return; }
     const c=f.properties.code; if(OPEN && c===OPEN){ pop.remove(); pop._code=null; return; } if(pop._code!==c){ pop._code=c; pop.setHTML(resultsHTML(c,false)); } pop.setLngLat(e.lngLat).addTo(G); });
   G.on('mouseleave','cfill', ()=>{ if(touch) return; unhover(); });
-  G.on('click', e=>{ if(e.originalEvent.target.closest && e.originalEvent.target.closest('.pmk')) return; if(SITES && G.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],{layers:['sitept']}).length) return;
+  G.on('click', e=>{ if(PICK){ const pf=G.queryRenderedFeatures([[e.point.x-4,e.point.y-4],[e.point.x+4,e.point.y+4]],{layers:['cfill'].concat(G.getLayer('smallhit')?['smallhit']:[])})[0]; if(pf) pickToggle(pf.properties.code); pop.remove(); pop._code=null; return; } if(e.originalEvent.target.closest && e.originalEvent.target.closest('.pmk')) return; if(SITES && G.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],{layers:['sitept']}).length) return;
     const sh = G.getLayer('smallhit') ? G.queryRenderedFeatures([[e.point.x-4,e.point.y-4],[e.point.x+4,e.point.y+4]],{layers:['smallhit']}) : [];
     const f = sh.length ? {properties:{code:sh[0].properties.code}} : G.queryRenderedFeatures(e.point,{layers:['cfill']})[0];
     if(!touch){ if(f) location.hash = '#/country/'+f.properties.code; return; }
@@ -504,6 +504,8 @@ function route(){
   if(h[0]==='leaderboard') return showLeaderboard();
   if(h[0]==='groups') return showGroups();
   if((h[0]==='add'||h[0]==='edit') && RO()) setPlayer(null, true);
+  if(h[0]!=='start' && PICK) endPick();
+  if(h[0]==='start') return showStart(h[1]);
   if(h[0]==='add'){ EDIT=null; return showAdd(h[1]); }
   if(h[0]==='edit'){ const t=S.trips.find(x=>x.id===h[1]); if(!t){ location.replace('#/'); return; } EDIT=t; addMode='manual'; showAdd(t.country); body.querySelector('h2').textContent='Edit trip'; body.querySelector('.seg').remove(); return; }
   if(h[0]==='compare'){ let oid=h[1]; if(!user(oid)||oid===ME){ const f=S.users.find(u=>u.id!==ME); oid=f&&f.id; } if(PLAYER){ PLAYER=null; renderLegend(); } closeSheet(); setH2H(oid); return; }
@@ -961,6 +963,48 @@ async function showRecap(y){
     else { dl(); toast('Sharing not supported here, downloaded instead'); } };
 }
 
+
+// ---------- quick first-run: pick countries (search + map tap), then optional details ----------
+let PICK = null;
+function pickLayer(){ if(!G || !G.getLayer || !G.getLayer('cfill')) return; if(!G.getLayer('pickfill')){ G.addLayer({id:'pickfill', type:'fill', source:'countries', filter:['in',['get','code'],['literal',[]]], paint:{'fill-color':user(ME).color,'fill-opacity':.85}}); G.addLayer({id:'pickline', type:'line', source:'countries', filter:['in',['get','code'],['literal',[]]], paint:{'line-color':'#fff','line-width':1.2}}); }
+  const f=['in',['get','code'],['literal',PICK?[...PICK]:[]]]; G.setFilter('pickfill',f); G.setFilter('pickline',f); }
+function endPick(){ PICK=null; document.body.classList.remove('picking'); pickLayer(); }
+function pickToggle(c){ if(!PICK||!BYCODE[c]) return; const on=!PICK.has(c); on?PICK.add(c):PICK.delete(c); pickLayer(); drawPicked(); if(on) toast(cname(c)+' added'); }
+function drawPicked(){ const el=$('#pkSel'); if(!el) return; const l=[...PICK];
+  el.innerHTML = l.length ? l.map(c=>`<button class="pkchip" data-c="${c}">${flagImg(c,18)}<span>${esc(cname(c))}</span><i>✕</i></button>`).join('') : `<div class="sub">Nothing picked yet. Search above or tap countries on the map.</div>`;
+  el.querySelectorAll('.pkchip').forEach(b=>b.onclick=()=>pickToggle(b.dataset.c));
+  $('#pkN').textContent=l.length; $('#pkGo').disabled=!l.length; $('#pkGo').querySelector('span').textContent = l.length ? `Add ${l.length} ${l.length===1?'country':'countries'}` : 'Pick at least one';
+  const q=$('#pkQ'); if(q) pkSearch(q.value); }
+function pkSearch(q){ const box=$('#pkRes'); if(!box) return; q=q.trim().toLowerCase(); if(!q){ box.innerHTML=''; return; }
+  const all=FEATURES.map(f=>[codeOf(f),f.properties.NAME]).filter(([c,n])=>n && !stats(ME,c)), hit=all.filter(([c,n])=>n.toLowerCase().startsWith(q)).concat(all.filter(([c,n])=>!n.toLowerCase().startsWith(q)&&n.toLowerCase().includes(q))).slice(0,8);
+  box.innerHTML = hit.length ? hit.map(([c,n])=>`<button class="pkres${PICK.has(c)?' on':''}" data-c="${c}">${flagImg(c,20)}<span>${esc(n)}</span><em>${PICK.has(c)?'✓ Added':'+ Add'}</em></button>`).join('') : '<div class="sub">No match</div>';
+  box.querySelectorAll('.pkres').forEach(b=>b.onclick=()=>{ pickToggle(b.dataset.c); const q=$('#pkQ'); q.value=''; box.innerHTML=''; q.focus(); }); }
+function showStart(step){
+  if(step==='details' && PICK && PICK.size) return startDetails();
+  if(!PICK) PICK=new Set(); document.body.classList.add('picking'); pickLayer();
+  const first=!S.trips.some(t=>t.user===ME);
+  openSheet(`<div class="pkstep">Step 1 of 2</div><h2>${first?'Welcome to Atlas! Where have you been?':'Add countries fast'}</h2>
+   <div class="sub">Search, or tap countries on the map. Details like dates and places are optional.</div>
+   <div class="pksearch">${ico('globe',18,2.2)}<input id="pkQ" type="search" placeholder="Search a country…" autocomplete="off"></div><div id="pkRes"></div>
+   <h3 class="lbl">Picked <em class="cnt" id="pkN">0</em></h3><div id="pkSel" class="pksel"></div>
+   <button class="btn" id="pkGo"><span>Pick at least one</span></button>${first?'<button class="btn ghost" id="pkSkip">Skip for now</button>':''}`, innerWidth<900?'half pick':'full pick');
+  $('#pkQ').oninput=e=>pkSearch(e.target.value);
+  $('#pkQ').onkeydown=e=>{ if(e.key==='Enter'){ const b=$('#pkRes .pkres'); if(b) b.click(); } };
+  $('#pkGo').onclick=()=>{ if(PICK.size) location.hash='#/start/details'; };
+  const sk=$('#pkSkip'); if(sk) sk.onclick=()=>{ localStorage.setItem('atlas.onb','1'); endPick(); location.hash='#/'; };
+  drawPicked();
+}
+function startDetails(){
+  const l=[...PICK], yNow=new Date().getFullYear();
+  openSheet(`<div class="pkstep">Step 2 of 2 · optional</div><h2>Any details?</h2><div class="sub">Add a year or mark where you lived. Leave blank and fill it in later.</div>
+   <div class="pkdet">${l.map(c=>`<div class="card pkd" data-c="${c}"><div class="row">${flagImg(c,26)}<b>${esc(cname(c))}</b></div><div class="pkf"><input type="number" class="pky" min="1940" max="${yNow}" placeholder="Year" inputmode="numeric"><label class="pkl"><input type="checkbox" class="pklv"> Lived here</label></div></div>`).join('')}</div>
+   <button class="btn" id="pkSave">Save ${l.length} ${l.length===1?'country':'countries'}</button><button class="btn ghost" id="pkBack">‹ Back to picking</button>`, 'full pick');
+  $('#pkBack').onclick=()=>location.hash='#/start';
+  $('#pkSave').onclick=()=>{ const ts=[...body.querySelectorAll('.pkd')].map((d,i)=>{ const y=+d.querySelector('.pky').value, lv=d.querySelector('.pklv').checked;
+      return {id:'p'+Date.now().toString(36)+i, user:ME, country:d.dataset.c, start:String(y>=1900&&y<=yNow?y:yNow), weeks:lv?0:1, places:[], ...(lv?{lived:12}:{})}; });
+    S.trips.push(...ts); save(); localStorage.setItem('atlas.onb','1'); endPick(); refresh(); location.hash='#/'; toast(`${ts.length} ${ts.length===1?'country':'countries'} added · open one to add places`); };
+}
+
 // ---------- add trip ----------
 let addMode = 'manual';
 function countryOptions(sel){
@@ -970,6 +1014,7 @@ let EDIT = null;
 function showAdd(pre){
   const html = `<h2>Add a trip</h2><div class="sub">Log it by hand, or let your photos fill it in.</div>
    <div class="seg"><button data-m="manual" class="${addMode==='manual'?'on':''}">Manual</button><button data-m="scan" class="${addMode==='scan'?'on':''}">Scan photos</button></div>
+   <button class="qstart" onclick="location.hash='#/start'">${ico('globe',18,2.4)}<span><b>Quick add countries</b><small>Pick every country you've been to in a minute</small></span><em>›</em></button>
    <div id="addBody"></div>`;
   openSheet(html,'full');
   body.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ addMode=b.dataset.m; showAdd(pre); });
@@ -1125,7 +1170,7 @@ fetch('assets/countries50m.json').then(r=>r.json()).then(d=>{
   WISH = [...new Set(WISH.map(normCode))];
   refresh(); initGlobe();
   setTimeout(()=>$('#loading').classList.add('hidden'), 600);
-  addEventListener('hashchange', ()=>{ route(); dockLb(); }); route();
+  addEventListener('hashchange', ()=>{ route(); dockLb(); }); if(!S.trips.some(t=>t.user===ME) && !localStorage.getItem('atlas.onb') && !location.hash.replace(/^#\/?/,'')) location.replace('#/start'); route();
 }).catch(e=>{ $('#loading').innerHTML = '<div>Could not load map data. Check your connection.</div>'; });
 window.__passport = { stats, board, summary, placesOf, get S(){ return S; } };
 })();
