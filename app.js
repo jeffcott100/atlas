@@ -23,7 +23,14 @@ const placesOf = code => PLACES[code] || genericPlaces(code);
 const placeList = code => { const p = placesOf(code); return [].concat(p.city,p.site,p.nature); };
 const flag = code => { code = normCode(code); const f = BYCODE[code]; let a2 = A2FIX[code] || (f && f.properties.ISO_A2); if(!a2 || a2.length!==2) return '🏳️'; return String.fromCodePoint(...[...a2.toUpperCase()].map(c=>127397+c.charCodeAt(0))); };
 // Accept ISO-2 (KE) as well as ADM0_A3 (KEN) codes everywhere.
-const A2TO3 = {}; const normCode = code => { code = String(code||'').toUpperCase(); if(BYCODE[code]) return code; if(!Object.keys(A2TO3).length) FEATURES.forEach(f=>{ const a=A2FIX[codeOf(f)]||f.properties.ISO_A2; if(a&&a.length===2) A2TO3[a]=codeOf(f); }); return A2TO3[code] || code; };
+// Territories, overseas departments and dependencies count toward their sovereign country.
+const TERR = {FRA:'GUF GF REU RE MTQ MQ GLP GP MYT YT NCL NC PYF PF ATF TF SPM PM BLM BL MAF MF WLF WF',
+  USA:'PRI PR GUM GU VIR VI ASM AS MNP MP UMI UM', GBR:'GIB GI FLK FK BMU BM CYM KY VGB VG TCA TC MSR MS AIA AI SHN SH PCN PN IOT IO SGS GS GGY GG JEY JE IMN IM',
+  NLD:'ABW AW CUW CW SXM SX BES BQ', DNK:'FRO FO', NOR:'SJM SJ BVT BV', AUS:'NFK NF CXR CX CCK CC HMD HM', NZL:'COK CK NIU NU TKL TK', CHN:'HKG HK MAC MO', FIN:'ALA AX'};
+const TERR_OF = {}; Object.entries(TERR).forEach(([k,v])=>v.split(' ').forEach(x=>TERR_OF[x]=k));
+// Special cases kept as their own entry, with a note.
+const SPECIAL = {GRL:'Greenland is an autonomous territory of Denmark. It is tracked on its own because it is a world apart from mainland Denmark.', SAH:'Western Sahara is a disputed territory, so it is tracked on its own rather than under any country.'};
+const A2TO3 = {}; const normCode = code => { code = String(code||'').toUpperCase(); if(TERR_OF[code]) return TERR_OF[code]; if(BYCODE[code]) return code; if(!Object.keys(A2TO3).length) FEATURES.forEach(f=>{ const a=A2FIX[codeOf(f)]||f.properties.ISO_A2; if(a&&a.length===2) A2TO3[a]=codeOf(f); }); return A2TO3[code] || code; };
 const cname = code => { const c = normCode(code); return BYCODE[c] ? BYCODE[c].properties.NAME : code; };
 const iso2 = code => { code = normCode(code); const f = BYCODE[code]; const a2 = A2FIX[code] || (f && f.properties.ISO_A2); return a2 && a2.length===2 ? a2.toLowerCase() : null; };
 const flagSvg = code => { const c = flagColors(code); return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="1" height="2" fill="${c[0]}"/><rect x="1" width="1" height="2" fill="${c[1]||'#fff'}"/><rect x="2" width="1" height="2" fill="${c[2]||c[0]}"/></svg>`); };
@@ -138,7 +145,7 @@ const f1 = x => (Math.round(x*10+1e-7)/10).toFixed(1);
 const pct = x => f1(x)+'%';
 
 // ---------- flat world map (MapLibre mercator) ----------
-let G, SUM, GMK = [], BASE = localStorage.getItem('pp_base') || 'light', PROJ = localStorage.getItem('pp_proj') || 'flat';
+let G, SUM, GMK = [], BASE = (localStorage.getItem('pp_base')==='sat'?'street':localStorage.getItem('pp_base')) || 'light', PROJ = localStorage.getItem('pp_proj') || 'flat';
 const hexA = (h,a) => h + Math.round(a*255).toString(16).padStart(2,'0');
 const LAND = '#fbfcfd';
 const darken = (hex, t) => { const n = parseInt(hex.slice(1),16), m = x => Math.round(x*(1-t)); return '#'+[m(n>>16),m((n>>8)&255),m(n&255)].map(x=>x.toString(16).padStart(2,'0')).join(''); };
@@ -152,34 +159,36 @@ let POP = null; const closePop = () => { if(POP){ POP.remove(); POP._code=null; 
 let PLAYER = null; // legend filter: show one player's countries only
 const ramp = key => ['interpolate',['linear'],['get',key],0,.2,50,.55,80,.92,100,1];
 function fillPaint(){
-  const sat = BASE==='sat', hv = ['boolean',['feature-state','hover'],false];
-  const visited = sat ? ['case',hv,.72,.5] : ['case',hv,.82,1];
-  const unv = sat ? ['case',hv,.25,0] : ['case',hv,1,1];
-  const worldOp = ['case',['==',['get','st'],''],unv,visited];
-  if(OPEN) return sat ? ['case',['==',['get','code'],OPEN],0,['case',hv,.2,0]] : ['case',['==',['get','code'],OPEN],0,.55];
+  const st = BASE==='street', hv = ['boolean',['feature-state','hover'],false];
+  if(OPEN) return ['case',['==',['get','code'],OPEN],0,['case',hv,.35,st?.25:.55]];
   const key = PLAYER ? 's_'+PLAYER : 'lsc', has = PLAYER ? ['>',['get',key],0] : ['!=',['get','st'],''];
-  const shade = sat ? ['*',ramp(key),['case',hv,.95,.75]] : ['*',ramp(key),['case',hv,.85,1]];
-  return ['case',has,shade, sat ? (PLAYER ? .35 : unv) : 1];
+  if(st) return ['case',has,['*',ramp(key),['case',hv,.8,.62]], ['case',hv,.25,0]];
+  // White overview: solid fills, easing out as you zoom so the road map underneath fades in.
+  const full = ['case',has,['*',ramp(key),['case',hv,.85,1]],1];
+  return ['interpolate',['linear'],['zoom'],3.2,full,5.5,['*',full,.55]];
 }
 let WISH = []; try { WISH = JSON.parse(localStorage.getItem('atlas.wish'))||[]; } catch(e){}
 const saveWish = () => { localStorage.setItem('atlas.wish', JSON.stringify(WISH)); if(G && G.getLayer && G.getLayer('wline')) applyBase(); };
 let OPEN = null; // country code currently opened: friend fills hidden while set
 function setOpen(code){ OPEN = code||null; if(G && G.getLayer && G.getLayer('cfill')) applyBase(); if(G) buildLabels(); }
 function fillColor(){
-  if(OPEN && BASE!=='sat') return ['case',['==',['get','code'],OPEN],'#fbf7f0','#e6e8ec'];
-  if(PLAYER) return ['case',['>',['get','s_'+PLAYER],0],user(PLAYER).color, BASE==='sat'?'#20262e':'#e3e5e9'];
+  if(OPEN) return ['case',['==',['get','code'],OPEN],'#fbf7f0','#e6e8ec'];
+  if(PLAYER) return ['case',['>',['get','s_'+PLAYER],0],user(PLAYER).color, '#e3e5e9'];
   return ['case',['==',['get','st'],''],'#d3d7dd',['get','col']];
 }
+// One road-map tile layer for everything: Streets shows it always; the white Map view fades it in on zoom or when a country opens.
 function applyBase(){
-  const sat = BASE==='sat';
-  G.setLayoutProperty('lightbase','visibility','none'); G.setLayoutProperty('detail','visibility', OPEN&&!sat?'visible':'none'); G.setLayoutProperty('sat','visibility',sat?'visible':'none');
-  G.setPaintProperty('bg','background-color', sat?'#0d1a26':'#ffffff');
+  const st = BASE==='street';
+  G.setPaintProperty('detail','raster-opacity', st||OPEN ? 1 : ['interpolate',['linear'],['zoom'],3,0,5.5,1]);
+  G.setPaintProperty('detail','raster-saturation', st ? -0.15 : -0.45);
+  G.setPaintProperty('detail','raster-brightness-min', st ? 0 : 0.12);
+  G.setPaintProperty('bg','background-color', '#ffffff');
   G.setPaintProperty('cfill','fill-opacity', fillPaint());
   G.setPaintProperty('cfill','fill-color', fillColor());
-  G.setPaintProperty('cline','line-width', OPEN&&!sat ? ['case',['==',['get','code'],OPEN],2,['interpolate',['linear'],['zoom'],1,.6,5,1.2]] : ['interpolate',['linear'],['zoom'],1,.6,5,1.4]);
-  G.setPaintProperty('cline','line-opacity', OPEN&&!sat ? 0 : 1);
-  G.setFilter('wline',['in',['get','code'],['literal',OPEN?[]:WISH]]); G.setPaintProperty('wline','line-color', sat?'#ffd27a':'#e0554f');
-  G.setPaintProperty('cline','line-color', sat?'rgba(255,255,255,.55)':(OPEN?['case',['==',['get','code'],OPEN],'#b9b2a6','#ffffff']:'#ffffff'));
+  G.setPaintProperty('cline','line-width', OPEN ? ['case',['==',['get','code'],OPEN],2,['interpolate',['linear'],['zoom'],1,.6,5,1.2]] : ['interpolate',['linear'],['zoom'],1,.6,5,1.4]);
+  G.setPaintProperty('cline','line-opacity', OPEN ? 0 : st ? .8 : 1);
+  G.setFilter('wline',['in',['get','code'],['literal',OPEN?[]:WISH]]); G.setPaintProperty('wline','line-color', '#e0554f');
+  G.setPaintProperty('cline','line-color', st ? '#9aa1ab' : '#ffffff');
 }
 function initGlobe(){
   const mob = innerWidth<600;
@@ -187,23 +196,19 @@ function initGlobe(){
     center:[12,28], zoom: mob ? 0.15 : 1.15, minZoom: mob ? 0 : 0.8,
     style:{version:8, projection:{type:'mercator'},
       sources:{
-        sat:{type:'raster', tileSize:256, maxzoom:19, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution:'Imagery © Esri, Maxar, Earthstar Geographics'},
-        light:{type:'raster', tileSize:256, maxzoom:16, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'], attribution:'Tiles © Esri, HERE, Garmin, OpenStreetMap contributors'},
         detail:{type:'raster', tileSize:256, maxzoom:19, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'], attribution:'Tiles © Esri, HERE, Garmin, USGS, OpenStreetMap contributors'},
         countries:{type:'geojson', data:countryFC()}},
       layers:[
         {id:'bg', type:'background', paint:{'background-color':'#ffffff'}},
-        {id:'lightbase', type:'raster', source:'light', paint:{'raster-opacity':['interpolate',['linear'],['zoom'],2.3,0,3.6,1]}},
-        {id:'sat', type:'raster', source:'sat', layout:{visibility:'none'}},
-        {id:'detail', type:'raster', source:'detail', layout:{visibility:'none'}},
-        {id:'cfill', type:'fill', source:'countries', filter:['!=',['get','code'],'AQ'], paint:{'fill-color':'#d3d7dd','fill-opacity':1}},
+        {id:'detail', type:'raster', source:'detail', paint:{'raster-opacity':0,'raster-opacity-transition':{duration:900,delay:0},'raster-fade-duration':400}},
+        {id:'cfill', type:'fill', source:'countries', filter:['!=',['get','code'],'AQ'], paint:{'fill-color':'#d3d7dd','fill-opacity':1,'fill-opacity-transition':{duration:900,delay:0},'fill-color-transition':{duration:900,delay:0}}},
         {id:'cline', type:'line', source:'countries', paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],1,.6,5,1.4]}},
         {id:'wline', type:'line', source:'countries', filter:['in',['get','code'],['literal',[]]], layout:{'line-join':'round','line-cap':'round'}, paint:{'line-color':'#e0554f','line-width':['interpolate',['linear'],['zoom'],0,1.4,5,2.6],'line-dasharray':[0.2,1.8]}}
       ]}});
   if(!mob) G.addControl(new maplibregl.NavigationControl({showCompass:false}), 'bottom-right');
   G.on('load', ()=>{ applyBase(); if(PROJ==='globe') applyProj(true); if(mob) setTimeout(()=>document.querySelectorAll('#globe .maplibregl-ctrl-attrib').forEach(a=>{a.classList.remove('maplibregl-compact-show');a.removeAttribute('open');}),50); });
   const tg = document.createElement('div'); tg.id='baseToggle';
-  tg.innerHTML = `<div class="sg"><button data-b="light">Map</button><button data-b="sat">Satellite</button></div><div class="sg"><button data-p="flat">Flat</button><button data-p="globe">Globe</button></div>`;
+  tg.innerHTML = `<div class="sg"><button data-b="light">Map</button><button data-b="street">Streets</button></div><div class="sg"><button data-p="flat">Flat</button><button data-p="globe">Globe</button></div>`;
   document.body.appendChild(tg);
   const syncT = () => tg.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x.dataset.b ? x.dataset.b===BASE : x.dataset.p===PROJ));
   tg.onclick = e => { const b=e.target.closest('button'); if(!b) return;
@@ -359,6 +364,8 @@ function breakdownCard(s, rank, leaderScore){
       <span>Frequency ${s.trips} trips (10%)</span><span>${f1(s.parts.freq)}</span>${s.parts.born?`<span>Born here</span><span>+${f1(s.parts.born)}</span>`:''}</div>
     <div class="places">${s.seen.length?Object.keys(TYPES).map(t=>[t, s.seen.filter(x=>typeOf(s.code,x)===t)]).filter(x=>x[1].length).map(([l,v])=>`<b>${l}</b> ${esc(v.join(' · '))}`).join('<br>'):'No listed places yet'}</div></details></div>`;
 }
+const TNAMES = {FRA:'French Guiana, Réunion, Martinique, Guadeloupe, Mayotte, New Caledonia, French Polynesia and other overseas France', USA:'Puerto Rico, Guam, the US Virgin Islands and other US territories', GBR:'Gibraltar, the Falklands, Bermuda, the Cayman Islands and other British territories', NLD:'Aruba, Curaçao, Sint Maarten and the Caribbean Netherlands', DNK:'the Faroe Islands', NOR:'Svalbard', AUS:'Norfolk, Christmas and Cocos Islands', NZL:'the Cook Islands, Niue and Tokelau', CHN:'Hong Kong and Macau', FIN:'the Åland Islands'};
+const terrNames = c => TNAMES[c]||'';
 function showCountry(code){
   const nc = normCode(code); if(nc!==code && BYCODE[nc]){ location.replace('#/country/'+nc); return; }
   const b = board(code), p = placesOf(code), mine = b.find(x=>x.uid===ME), L = b[0] && user(b[0].uid);
@@ -370,6 +377,8 @@ function showCountry(code){
     ${L?`<span class="lead"><i style="background:${L.color}"></i>${b[0].uid===ME?'Most explored by you':'Most explored by '+esc(L.name)} · ${pct(b[0].score)}</span>`:`<span class="lead"><i style="background:#ddd"></i>Not yet explored</span>`}
     ${b.length>1?`<span class="lead cont">${ico('globe',13,2.2)} Shared · ${b.length} travelers</span>`:''}</div></div>`;
   html += `<div class="tiles">${tile('star', mine?f1(mine.score)+'%':'–','Your score')}${tile('cal', mine?Math.round(mine.weeks*7):0,'Days')}${tile('plane', myTrips.length,'Trips')}${tile('pin', mine?mine.seen.length:0,'Places')}</div>`;
+  if(SPECIAL[code]) html += `<div class="tnote">${ico('globe',15,2.2)}<span>${esc(SPECIAL[code])}</span></div>`;
+  else if(TERR[code]) html += `<div class="tnote">${ico('globe',15,2.2)}<span>Includes ${esc(terrNames(code))}.</span></div>`;
   html += `<h3 class="lbl">Where you've been</h3><div class="sub">Open a group, tap what you've visited.</div>${placeCards(code, myPlaces(code))}${extraMenus(code)}`;
   html += `<h3 class="lbl">On the map</h3><div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}"><span class="tsym" style="color:${v.c}">${symSvg(t,13)}</span>${t}</button>`).join('')}<button class="fchip" data-t="visited"><span class="tb hol"></span>Visited only</button></div>
    <div class="mlegend"><span><i class="sv">${symSvg("City",9)}</i>You visited</span><span><i class="sn">${symSvg("City",9)}</i>Not yet</span><span>Shown on the map · tap a symbol</span></div>`;
@@ -764,7 +773,7 @@ function manualForm(pre, prefill){
   };
   $('#fCountry').onchange = draw; draw();
   $('#fSave').onclick = () => {
-    const t = {id:'t'+Date.now(), user:$('#fUser').value, country:$('#fCountry').value, start:$('#fStart').value, weeks: Math.max(0.1, +$('#fWeeks').value||1),
+    const t = {id:'t'+Date.now(), user:$('#fUser').value, country:normCode($('#fCountry').value), start:$('#fStart').value, weeks: Math.max(0.1, +$('#fWeeks').value||1),
       places:[...$('#fPlaces').querySelectorAll('.pcard.on')].map(c=>c.dataset.p)};
     const before = board(t.country)[0], firstTime = t.user===ME && !stats(ME, t.country);
     S.trips.push(t); save(); refresh();
@@ -794,7 +803,7 @@ function scanForm(){
       + ((noGps||outside)?`<div class="sub">Skipped ${noGps+outside} photo${noGps+outside>1?'s':''}: ${[noGps?noGps+' with no GPS':'',outside?outside+' outside any country':''].filter(Boolean).join(', ')}.</div>`:'') + `<button class="btn" id="scanSave">Add selected trips</button><div class="sub" style="margin-top:8px">Tip: open a trip afterwards to tick the places you saw.</div>`;
     $('#scanSave').onclick = () => {
       let n=0; out.querySelectorAll('input[type=checkbox]:checked').forEach(cb=>{ const t=trips[+cb.dataset.i];
-        S.trips.push({id:'p'+Date.now()+cb.dataset.i,user:ME,country:t.c,start:t.start.toISOString().slice(0,10),weeks:+Math.max(0.1,((t.end-t.start)/864e5+1)/7).toFixed(1),places:[]}); n++; });
+        S.trips.push({id:'p'+Date.now()+cb.dataset.i,user:ME,country:normCode(t.c),start:t.start.toISOString().slice(0,10),weeks:+Math.max(0.1,((t.end-t.start)/864e5+1)/7).toFixed(1),places:[]}); n++; });
       save(); refresh(); toast(`${n} trip${n!==1?'s':''} added`); location.hash = '#/profile';
     };
   };
@@ -848,7 +857,11 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ menuTab=b.d
 // ---------- boot ----------
 document.documentElement.style.setProperty('--jeff', user(ME).color);
 fetch('https://cdn.jsdelivr.net/gh/vasturiano/globe.gl@master/example/datasets/ne_110m_admin_0_countries.geojson').then(r=>r.json()).then(d=>{
+  const polys = g => g.type==='Polygon' ? [g.coordinates] : g.coordinates;
   FEATURES = d.features.filter(f=>f.properties.ADM0_A3!=='ATA'); FEATURES.forEach(f=>BYCODE[codeOf(f)]=f);
+  FEATURES = FEATURES.filter(f=>{ const s=TERR_OF[codeOf(f)]; if(!s||!BYCODE[s]) return true; const t=BYCODE[s]; t.geometry={type:'MultiPolygon',coordinates:polys(t.geometry).concat(polys(f.geometry))}; delete BYCODE[codeOf(f)]; return false; });
+  let moved=false; S.trips.forEach(t=>{ const n=normCode(t.country); if(n!==t.country){ t.country=n; moved=true; } }); if(moved) save();
+  WISH = [...new Set(WISH.map(normCode))];
   refresh(); initGlobe();
   setTimeout(()=>$('#loading').classList.add('hidden'), 600);
   addEventListener('hashchange', route); route();

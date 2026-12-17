@@ -449,3 +449,5 @@ h3 .cnt{font:800 12px Nunito,sans-serif;font-style:normal;color:var(--soft);back
 /* recap */
 .yrs{margin-top:12px}
 .recapwrap img{width:100%;border-radius:20px;box-shadow:0 6px 20px rgba(80,60,30,.15);display:block;aspect-ratio:1080/1350;background:#fff}
+.tnote{display:flex;gap:8px;align-items:flex-start;margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:#f3f1ec;color:#5b5f66;font-size:13px;line-height:1.4}
+.tnote .ico{flex:none;margin-top:1px}
