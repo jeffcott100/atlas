@@ -390,7 +390,7 @@ h3.lbl em{font:800 11px Nunito;letter-spacing:.4px;text-transform:none;color:var
 .rhead b{display:block;font:900 16px/1.1 Nunito,sans-serif}
 .rhead small{display:block;font-size:11px;font-weight:700;opacity:.75;margin-top:2px}
 .rbars{padding:9px 13px 11px;display:flex;flex-direction:column;gap:7px}
-.rb{display:grid;grid-template-columns:10px 54px 1fr 42px;align-items:center;gap:7px;font-size:12px;font-weight:800}
+.rb{display:grid;grid-template-columns:16px 58px 1fr 42px;align-items:center;column-gap:11px;row-gap:7px;font-size:12px;font-weight:800}
 .rb .sw{width:10px;height:10px;border-radius:3px}
 .rb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rb .tr{height:10px;background:#eef0f3;border-radius:999px;overflow:hidden}
@@ -614,3 +614,9 @@ body.canback #mapBack{visibility:visible}
 }
 @media (min-width:600px){ #hflags{grid-column:3;grid-row:2;justify-self:end;max-width:min(330px,46vw);margin-top:5px;pointer-events:auto} }
 @media (max-width:599px){ #mapBack{left:14px;padding:8px 10px} #layers,body.canback #layers{right:14px} #layers a{padding:6px 8px} }
+
+#globe .maplibregl-ctrl-attrib{background:transparent!important;font:600 8.5px/1.2 Nunito,sans-serif;opacity:.55;padding:0 4px;margin:0!important}
+#globe .maplibregl-ctrl-attrib a{color:#555}
+#siteKey .sk{display:inline-flex;background:#f1eee8;border-radius:999px;padding:2px}
+#siteKey .sk button{border:0;background:none;font:800 11px Nunito,sans-serif;padding:3px 9px;border-radius:999px;color:var(--ink);cursor:pointer}
+#siteKey .sk button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}

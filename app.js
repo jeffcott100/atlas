@@ -237,7 +237,7 @@ function applyBase(){
 }
 function initGlobe(){
   const mob = innerWidth<600;
-  G = new maplibregl.Map({container:'globe', attributionControl:{compact:true}, maxPitch:0, dragRotate:false, pitchWithRotate:false, renderWorldCopies:true,
+  G = new maplibregl.Map({container:'globe', attributionControl:false, maxPitch:0, dragRotate:false, pitchWithRotate:false, renderWorldCopies:true,
     center:[12,28], zoom: mob ? 0.15 : 1.15, minZoom: mob ? 0 : 0.8,
     style:{version:8, projection:{type:'mercator'},
       sources:{
@@ -250,8 +250,9 @@ function initGlobe(){
         {id:'cline', type:'line', source:'countries', paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],1,.6,5,1.4]}},
         {id:'wline', type:'line', source:'countries', filter:['in',['get','code'],['literal',[]]], layout:{'line-join':'round','line-cap':'round'}, paint:{'line-color':'#e0554f','line-width':['interpolate',['linear'],['zoom'],0,1.4,5,2.6],'line-dasharray':[0.2,1.8]}}
       ]}});
+  G.addControl(new maplibregl.AttributionControl({compact:false}), 'bottom-left');
   if(!mob) G.addControl(new maplibregl.NavigationControl({showCompass:false}), 'bottom-right');
-  G.on('load', ()=>{ applyBase(); if(PROJ==='globe') applyProj(true); if(mob) setTimeout(()=>document.querySelectorAll('#globe .maplibregl-ctrl-attrib').forEach(a=>{a.classList.remove('maplibregl-compact-show');a.removeAttribute('open');}),50); });
+  G.on('load', ()=>{ applyBase(); if(PROJ==='globe') applyProj(true); });
   const tg = document.createElement('div'); tg.id='baseToggle';
   tg.innerHTML = `<div class="sg"><button data-b="light">Map</button><button data-b="street">Streets</button></div><div class="sg"><button data-p="flat">Flat</button><button data-p="globe">Globe</button></div>`;
   document.body.appendChild(tg);
@@ -280,7 +281,7 @@ function resultsHTML(c, tap){
   const b = board(c), rows = S.users.map(u=>({u, s:(b.find(x=>x.uid===u.id)||{score:0}).score})).sort((x,y)=>y.s-x.s);
   const top = b.length ? user(b[0].uid) : null;
   return `<div class="rcard"><div class="rhead">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><small>${top?`Most explored by ${top.id===ME?'you':esc(top.name)}`:'Not yet explored'}${b.length>1?' · shared':''}</small></div></div>
-  <div class="rbars">${rows.map((r,i)=>`<div class="rb${r.s?'':' zero'}${i===0&&r.s?' top':''}">${avOf(r.u)?`<img class="sw swa" src="${avSrc(avOf(r.u))}" alt="">`:`<i class="sw" style="background:${r.u.color}"></i>`}<span class="nm">${esc(r.u.id===ME?'You':r.u.name)}</span><span class="tr"><span style="width:${Math.max(r.s,0)}%;background:${r.u.color}"></span></span><b>${r.s?pct(r.s):'–'}</b></div>`).join('')}</div>
+  ${top?`<div class="rbars">${rows.filter(r=>r.s).map((r,i)=>`<div class="rb${r.s?'':' zero'}${i===0&&r.s?' top':''}">${avOf(r.u)?`<img class="sw swa" src="${avSrc(avOf(r.u))}" alt="">`:`<i class="sw" style="background:${r.u.color}"></i>`}<span class="nm">${esc(r.u.id===ME?'You':r.u.name)}</span><span class="tr"><span style="width:${Math.max(r.s,0)}%;background:${r.u.color}"></span></span><b>${r.s?pct(r.s):'–'}</b></div>`).join('')}</div>`:''}
   ${tap?`<a class="rview" href="#/country/${c}">View ${esc(cname(c))} ›</a>`:''}</div>`;
 }
 // Player view: flag + name labels on that player's explored countries; smaller countries hide on overlap.
@@ -290,7 +291,7 @@ function countryArea(code){ const f=BYCODE[code]; if(!f) return 0; const p=f.geo
 function buildLabels(){
   if(!LBL){ LBL=document.createElement('div'); LBL.id='plabels'; $('#globe').appendChild(LBL); }
   LBL.innerHTML=''; LBLS=[];
-  if(OPEN || H2H || SITES || !G) return;
+  if(OPEN || H2H || SITES || !G || !PLAYER) return;
   LBLS = allCountries().filter(c=>PLAYER?stats(PLAYER,c):true).map(c=>({c, at:centroid(c), area:countryArea(c)})).filter(x=>x.at).sort((a,b)=>b.area-a.area);
   LBLS.forEach(x=>{ const el=document.createElement('div'); el.className='plabel'; el.innerHTML=`${flagImg(x.c,16)}<span>${esc(cname(x.c))}</span>`; LBL.appendChild(el); x.el=el; });
   placeLabels();
@@ -298,6 +299,7 @@ function buildLabels(){
 function placeLabels(){
   if(!LBLS.length) return; const W=G.getContainer().clientWidth, H=G.getContainer().clientHeight, boxes=[], zf=Math.pow(4,G.getZoom());
   LBLS.forEach(x=>{ const p=G.project([x.at.lng,x.at.lat]), w=x.el.offsetWidth||80, h=x.el.offsetHeight||20;
+    if(PROJ==='globe'){ const c=G.getCenter(), R=Math.PI/180, cosd=Math.sin(c.lat*R)*Math.sin(x.at.lat*R)+Math.cos(c.lat*R)*Math.cos(x.at.lat*R)*Math.cos((x.at.lng-c.lng)*R); if(cosd<0.15){ x.el.style.visibility='hidden'; return; } }
     if(x.area*zf < 40){ x.el.style.visibility='hidden'; return; } // tiny country at this zoom
     const bx={l:p.x-w/2-2,r:p.x+w/2+2,t:p.y-h/2-2,b:p.y+h/2+2};
     const ok = isFinite(p.x) && bx.l>=0 && bx.r<=W && bx.t>=0 && bx.b<=H && !boxes.some(o=>bx.l<o.r&&bx.r>o.l&&bx.t<o.b&&bx.b>o.t);
@@ -357,7 +359,7 @@ function renderHdr(){
 function setLeadF(on){ LEADF = on; renderHdr(); if(G && G.getLayer && G.getLayer('cfill')) applyBase(); placeLabels(); }
 $('#wonPill').onclick = () => setLeadF(!LEADF);
 // UNESCO / National Parks plotted on the home map (bundled data, no API key).
-let SITES = null;
+let SITES = null, SITEALL = false;
 function siteFC(kind){
   const rows = kind==='parks' ? (window.US_NP_GEO||[]).map(r=>({n:r[0], codes:['USA'], lat:r[2], lon:r[3], where:'United States'})) : (window.WHC||[]).map(r=>({n:r[0], codes:r[1], lat:r[2], lon:r[3], where:r[6], cat:r[4]}));
   const npSel = kind==='parks' ? extraOf('USA','np') : new Set();
@@ -374,8 +376,9 @@ function setSites(kind){
     G.on('click','sitept', e=>{ const f=e.features[0].properties; sp.setLngLat(e.features[0].geometry.coordinates).setHTML(`<div class="rcard spop"><b>${esc(f.n)}</b><small>${esc(f.where)} · ${f.me?'✓ You explored':'Not yet'}${f.who?'<br>Also: '+esc(f.who):''}</small></div>`).addTo(G); e.originalEvent.__site=1; });
     G.on('mouseenter','sitept',()=>G.getCanvas().style.cursor='pointer'); G.on('mouseleave','sitept',()=>G.getCanvas().style.cursor='');
   }
-  G.getSource('sites').setData(SITES ? siteFC(SITES) : {type:'FeatureCollection',features:[]});
-  if(SITES){ const n=G.getSource('sites')._data.features, me=n.filter(f=>f.properties.me).length; $('#siteKey').innerHTML=`<span><i class="on" style="background:${col}"></i>Explored ${me}</span><span><i style="border-color:${col}"></i>Not yet ${n.length-me}</span><a href="#/badges">Badges ›</a>`; }
+  const FC = SITES ? siteFC(SITES) : null; G.getSource('sites').setData(SITES ? {type:'FeatureCollection', features:FC.features.filter(f=>SITEALL||f.properties.me)} : {type:'FeatureCollection',features:[]});
+  if(SITES){ const n=FC.features, me=n.filter(f=>f.properties.me).length; $('#siteKey').innerHTML=`<span><i class="on" style="background:${col}"></i>Explored ${me}</span><span><i style="border-color:${col}"></i>Not yet ${n.length-me}</span><span class="seg sk"><button data-v="0"${SITEALL?'':' class="on"'}>Visited</button><button data-v="1"${SITEALL?' class="on"':''}>All</button></span><a href="#/badges">Badges ›</a>`;
+    $('#siteKey').querySelectorAll('.sk button').forEach(b=>b.onclick=()=>{ SITEALL=b.dataset.v==='1'; setSites(SITES); }); }
   document.body.classList.toggle('sites', !!SITES);
   applyBase(); buildLabels();
 }
@@ -564,7 +567,7 @@ function togglePlace(root, code, el){ {
     toast(on?`✓ ${n} added`:`${n} removed`); CMAP_DRAW && CMAP_DRAW();
   }
 }
-const mapFilter = { off:new Set(), visited:false };
+const mapFilter = { off:new Set(), visited:true };
 let CMAP_DRAW = null;
 function drawCountryMap(code, b){
   if(!G) return; G.stopSpin && G.stopSpin();
