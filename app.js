@@ -740,7 +740,7 @@ function showProfile(uid){
   if(u.id===ME){
     html += `<button class="btn ghost" id="resetBtn">Reset demo data</button>`;
   }
-  openSheet(html,'full');
+  openSheet(html,'full'); bindYChart(body);
   const vm=$('#viewMap'); if(vm) vm.onclick=()=>{ location.hash='#/'; setPlayer(u.id); };
   body.querySelectorAll('[data-unwish]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); WISH=WISH.filter(x=>x!==b.dataset.unwish); saveWish(); showProfile(ME); });
   const bsl=$('#bornSel'); if(bsl) bsl.onchange=()=>{ const me=ALLU.find(x=>x.id===ME); me.born=bsl.value||undefined; save(); refresh(); route(); toast(me.born?'Birth country set':'Birth country cleared'); };
@@ -864,16 +864,21 @@ function wishHTML(){
 }
 function statsHTML(){
   const cs = myCountries(), conts = new Set(cs.map(continentOf).filter(c=>CONT7.includes(c))), pctW = cs.length/195*100;
-  const fy = firstYears(), years = {}; Object.values(fy).forEach(y=>years[y]=(years[y]||0)+1);
+  const fy = firstYears(), years = {}, byYr = {}; Object.entries(fy).forEach(([c,y])=>{ if(!stats(ME,c)) return; years[y]=(years[y]||0)+1; (byYr[y]=byYr[y]||[]).push(c); });
   const ys = Object.keys(years).map(Number), y0 = Math.min(...ys), y1 = Math.max(...ys, new Date().getFullYear()), mx = Math.max(1,...Object.values(years));
   const bars = []; for(let y=y0;y<=y1;y++) bars.push(y);
   const rows = S.users.map(u=>({u,n:myCountries(u.id).length})).sort((a,b)=>b.n-a.n), rank = rows.findIndex(r=>r.u.id===ME)+1;
   return `<h3>${ico('globe',16,2.4)} Stats</h3><div class="stx">
    <div class="card sring"><svg viewBox="0 0 42 42" width="74" height="74"><circle cx="21" cy="21" r="16" fill="none" stroke="#f1eadf" stroke-width="6"/><circle cx="21" cy="21" r="16" fill="none" stroke="var(--jeff)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(pctW/100*100.5).toFixed(1)} 100.5" transform="rotate(-90 21 21)"/></svg><div><b>${f1(pctW)}%</b><small>of the world</small><div class="sub">${cs.length} of 195 countries</div></div></div>
    <div class="card"><div class="shd"><b>${conts.size}<span>/7</span></b><small>continents</small></div><div class="c7">${CONT7.map(c=>`<span class="${conts.has(c)?'on':''}">${c.replace('North ','N. ').replace('South ','S. ')}</span>`).join('')}</div></div>
-   <div class="card"><div class="shd"><small>New countries by year</small></div>${ys.length?`<div class="ybars">${bars.map(y=>`<div class="yb"><i style="height:${(years[y]||0)/mx*100}%"></i><em>${years[y]||''}</em><span>${y%100<10?'0'+y%100:y%100}</span></div>`).join('')}</div>`:'<div class="sub">No trips yet</div>'}</div>
+   <div class="card ychart"><div class="shd"><small>New countries by year</small></div>${ys.length?`<div class="yaxis"><span class="yl">Countries</span><span class="yt">${mx}</span><span class="yt0">0</span></div><div class="ybars">${bars.map(y=>{ const n=years[y]||0, l=byYr[y]||[]; return `<button class="yb${n?'':' z'}" data-y="${y}" data-n="${n}" data-c="${esc(l.map(cname).join(', '))}" aria-label="${y}: ${n} new"><b>${n||''}</b><i style="height:${n/mx*100}%"></i><span>${bars.length>12&&(y-y0)%Math.ceil(bars.length/8)&&y!==y1?'':"'"+String(y).slice(2)}</span></button>`; }).join('')}</div><div class="xl">Year of first visit</div><div class="ytip" hidden></div>`:'<div class="sub">No trips yet</div>'}</div>
    <div class="card"><div class="shd"><b>#${rank}<span> of ${rows.length}</span></b><small>you vs friends</small></div>${rows.map((r,i)=>`<div class="vrow${r.u.id===ME?' me':''}"><span class="rk">${i+1}</span><i style="background:${r.u.color}"></i><span class="nm">${esc(r.u.id===ME?'Me':r.u.name)}</span><span class="tr"><span style="width:${r.n/Math.max(1,rows[0].n)*100}%;background:${r.u.color}"></span></span><b>${r.n}</b></div>`).join('')}</div></div>`;
 }
+function bindYChart(root){ const ch=root.querySelector('.ychart'); if(!ch) return; const tip=ch.querySelector('.ytip');
+  const show=b=>{ ch.querySelectorAll('.yb').forEach(x=>x.classList.toggle('on',x===b)); const n=+b.dataset.n; tip.innerHTML=`<b>${b.dataset.y}</b> · ${n} new ${n===1?'country':'countries'}${n?`<div>${b.dataset.c}</div>`:''}`; tip.hidden=false;
+    const r=b.getBoundingClientRect(), cr=ch.getBoundingClientRect(); tip.style.left=Math.max(4,Math.min(cr.width-tip.offsetWidth-4, r.left-cr.left+r.width/2-tip.offsetWidth/2))+'px'; };
+  ch.querySelectorAll('.yb').forEach(b=>{ b.onmouseenter=()=>show(b); b.onclick=e=>{ e.stopPropagation(); if(b.classList.contains('on')&&!tip.hidden&&matchMedia('(hover:none)').matches){ tip.hidden=true; b.classList.remove('on'); } else show(b); }; });
+  ch.querySelector('.ybars').onmouseleave=()=>{ if(matchMedia('(hover:hover)').matches){ tip.hidden=true; ch.querySelectorAll('.yb').forEach(x=>x.classList.remove('on')); } }; }
 function milestones(){
   const cs = myCountries(), conts = new Set(cs.map(continentOf)), seen = [];
   S.trips.filter(t=>t.user===ME).forEach(t=>(t.places||[]).forEach(x=>seen.push(typeOf(t.country,x))));
