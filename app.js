@@ -605,6 +605,7 @@ function extraMenus(code){
   const blk = (k, lbl, list) => { const sel = extraOf(code,k); return `<details class="pgrp xgrp" data-k="${k}">${grpHead(lbl, list.filter(n=>sel.has(n)).length, list.length)}<div class="pchips">${list.map(n=>`<button type="button" class="pcard xch${sel.has(n)?' on':''}" data-x="${esc(n)}" style="--c:#7d8595;--l:#eef0f3"><span class="pchk">✓</span>${esc(n)}</button>`).join('')}</div></details>`; };
   let h = '';
   if(code==='USA' && window.US_NP) h += blk('np', '🏞️ US National Parks', US_NP);
+  else if((window.NAT_PARKS||{})[code]) h += blk('np', '🏞️ '+NAT_PARKS[code].label+' (official list)', NAT_PARKS[code].list);
   return h ? `<div class="pcards xmenus">${h}</div>` : '';
 }
 function bindExtra(root, code){
@@ -883,7 +884,7 @@ function milestones(){
   const cs = myCountries(), conts = new Set(cs.map(continentOf)), seen = [], mine = S.trips.filter(t=>t.user===ME), me = user(ME);
   mine.forEach(t=>(t.places||[]).forEach(x=>seen.push(typeOf(t.country,x))));
   const has = t => seen.includes(t), n = cs.length, cities = mine.reduce((a,t)=>a+(t.places||[]).filter(x=>typeOf(t.country,x)==='City').length,0);
-  const E = badgeEarned(ME), un = E.un.size, parkSet = new Set([...E.np]); mine.forEach(t=>{ if(t.country!=='USA') (t.places||[]).forEach(x=>{ if(typeOf(t.country,x)==='National park') parkSet.add(t.country+':'+x); }); });
+  const E = badgeEarned(ME), un = E.un.size, parkSet = new Set([...E.np]); mine.forEach(t=>{ if(t.country!=='USA') (t.places||[]).forEach(x=>{ if(typeOf(t.country,x)==='National park') parkSet.add(t.country+':'+x); }); }); Object.keys(window.NAT_PARKS||{}).forEach(c=>extraOf(c,'np').forEach(x=>parkSet.add(c+':'+x)));
   const parks = parkSet.size, lived = new Set(mine.filter(t=>t.lived && t.country!==(me&&me.born)).map(t=>t.country)), born = me && me.born;
   const fr = (v,g) => `${Math.min(v,g)}/${g}`, C = (c,i) => [i,c==='Oceania'?'Down under':c,'Visit a country in '+c, conts.has(c), conts.has(c)?'1/1':'0/1', 'Continents'];
   return [
