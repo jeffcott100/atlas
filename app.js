@@ -92,7 +92,7 @@ const f1 = x => (Math.round(x*10+1e-7)/10).toFixed(1);
 const pct = x => f1(x)+'%';
 
 // ---------- flat world map (MapLibre mercator) ----------
-let G, SUM, GMK = [], BASE = localStorage.getItem('pp_base') || 'light';
+let G, SUM, GMK = [], BASE = localStorage.getItem('pp_base') || 'light', PROJ = localStorage.getItem('pp_proj') || 'flat';
 const hexA = (h,a) => h + Math.round(a*255).toString(16).padStart(2,'0');
 const LAND = '#fbfcfd';
 const darken = (hex, t) => { const n = parseInt(hex.slice(1),16), m = x => Math.round(x*(1-t)); return '#'+[m(n>>16),m((n>>8)&255),m(n&255)].map(x=>x.toString(16).padStart(2,'0')).join(''); };
@@ -143,12 +143,14 @@ function initGlobe(){
         {id:'cline', type:'line', source:'countries', paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],1,.6,5,1.4]}}
       ]}});
   if(!mob) G.addControl(new maplibregl.NavigationControl({showCompass:false}), 'bottom-right');
-  G.on('load', ()=>{ applyBase(); if(mob) setTimeout(()=>document.querySelectorAll('#globe .maplibregl-ctrl-attrib').forEach(a=>{a.classList.remove('maplibregl-compact-show');a.removeAttribute('open');}),50); });
+  G.on('load', ()=>{ applyBase(); if(PROJ==='globe') applyProj(true); if(mob) setTimeout(()=>document.querySelectorAll('#globe .maplibregl-ctrl-attrib').forEach(a=>{a.classList.remove('maplibregl-compact-show');a.removeAttribute('open');}),50); });
   const tg = document.createElement('div'); tg.id='baseToggle';
-  tg.innerHTML = `<button data-b="light">🗺️ Map</button><button data-b="sat">🛰️ Satellite</button>`;
+  tg.innerHTML = `<button data-b="light">🗺️ Map</button><button data-b="sat">🛰️ Satellite</button><span class="tsep"></span><button data-p="flat">▭ Flat</button><button data-p="globe">🌐 Globe</button>`;
   document.body.appendChild(tg);
-  const syncT = () => tg.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x.dataset.b===BASE));
-  tg.onclick = e => { const b=e.target.closest('button'); if(!b) return; BASE=b.dataset.b; localStorage.setItem('pp_base',BASE); syncT(); applyBase(); };
+  const syncT = () => tg.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x.dataset.b ? x.dataset.b===BASE : x.dataset.p===PROJ));
+  tg.onclick = e => { const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.p){ if(PROJ===b.dataset.p) return; PROJ=b.dataset.p; localStorage.setItem('pp_proj',PROJ); syncT(); applyProj(true); return; }
+    BASE=b.dataset.b; localStorage.setItem('pp_base',BASE); syncT(); applyBase(); };
   syncT();
   let hov = null; const pop = new maplibregl.Popup({closeButton:false, closeOnClick:false, offset:8});
   G.on('mousemove','cfill', e=>{ const f=e.features[0]; if(hov!==null) G.setFeatureState({source:'countries',id:hov},{hover:false}); hov=f.id; G.setFeatureState({source:'countries',id:hov},{hover:true}); G.getCanvas().style.cursor='pointer';
@@ -157,6 +159,15 @@ function initGlobe(){
   G.on('click','cfill', e=>{ if(e.originalEvent.target.closest && e.originalEvent.target.closest('.pmk')) return; location.hash = '#/country/'+e.features[0].properties.code; });
   G.stopSpin = ()=>{}; window.PPMAP = G;
   addEventListener('resize', ()=>{ if(WORLDMODE) mobileWorld(true); });
+}
+// Flat (mercator) vs Globe (3D rotatable) projection
+function applyProj(reset){
+  if(!G) return; const mob = innerWidth<600, globe = PROJ==='globe';
+  G.setProjection({type: globe ? 'globe' : 'mercator'});
+  if(!reset || OPEN) return;
+  if(globe){ G.setMinZoom(0); G.jumpTo({center:[12,25], zoom: mob ? 0.35 : 1.6}); }
+  else if(WORLDMODE) mobileWorld(true);
+  else { G.setMinZoom(mob?0:0.8); G.jumpTo({center:[12,28], zoom: mob?0.15:1.15}); }
 }
 // Mobile world view: size the card to the world's Mercator aspect and fit lon -170..190, lat -56..78 with no empty band.
 let WORLDMODE = false;
@@ -172,6 +183,7 @@ function mobileWorld(on){
     const lt = lg ? lg.getBoundingClientRect().top : innerHeight-120;
     el.style.bottom=Math.round(innerHeight-lt+8)+'px'; G.resize();
     const my = l => Math.log(Math.tan(Math.PI/4 + l*Math.PI/360));
+    if(PROJ==='globe'){ G.setMinZoom(0); G.jumpTo({center:[12,25], zoom:0.35}); return; }
     const f=(my(78)-my(-56))/(2*Math.PI), z=Math.max(1.3,Math.log2(el.clientHeight/(512*f)));
     G.setMinZoom(Math.max(0,z-0.6)); G.jumpTo({center:[10,25], zoom:z});
   } else { el.style.height=''; el.style.bottom=''; G.resize(); }

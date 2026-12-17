@@ -185,6 +185,7 @@ input,select{width:100%;background:#fff;border:2px solid var(--line);color:var(-
 
 #baseToggle{position:fixed;left:24px;top:calc(104px + env(safe-area-inset-top));z-index:6;display:flex;background:#ffffffe6;border-radius:999px;padding:3px;box-shadow:0 2px 8px rgba(80,60,30,.14)}
 #baseToggle button{border:none;background:none;font:800 12px Nunito,sans-serif;padding:6px 11px;border-radius:999px;color:#5a5560;cursor:pointer}
+#baseToggle .tsep{width:1px;margin:4px 3px;background:#d8d4cc}
 #baseToggle button.on{background:#2d2a32;color:#fff}
 .sheet.half.country{max-height:52vh}
 #globe .maplibregl-popup-content{border-radius:12px;font:12px Nunito,sans-serif;padding:7px 11px}
