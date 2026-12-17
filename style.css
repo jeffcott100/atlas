@@ -274,3 +274,101 @@ input,select{width:100%;background:#fff;border:2px solid var(--line);color:var(-
 #pcard .av{width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
 #pcard .sub{font-size:11.5px;color:var(--soft,#777)}
 #pcard button{border:0;background:#f0f1f3;border-radius:50%;width:24px;height:24px;cursor:pointer}
+
+/* ===== v23 restyle: heavier type, chunkier controls, varied surfaces ===== */
+:root{--r:20px;--nav:74px;--cream2:#f4ecdf}
+h2,.word,.hstat b,.score{font-family:'Nunito',sans-serif;font-weight:900;letter-spacing:-.5px}
+h2{font-size:28px;line-height:1.05}
+.word{font-size:27px}
+.sub{font-size:13.5px;line-height:1.45}
+.ico{display:inline-block;vertical-align:-3px;flex:none}
+.burger{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:16px}
+.pill{border-radius:16px;padding:6px 10px;min-width:54px;box-shadow:none;border:2px solid var(--line)}
+.pill b{font-family:'Nunito';font-weight:900;font-size:20px}
+/* section labels */
+h3.lbl,.kicker{font:900 11.5px Nunito,sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:var(--soft);margin:30px 0 12px;display:flex;align-items:baseline;gap:8px}
+h3.lbl em{font:800 11px Nunito;letter-spacing:.4px;text-transform:none;color:var(--soft);opacity:.8;font-style:normal}
+.slabel{display:flex;justify-content:space-between;align-items:baseline;margin:30px 0 12px;font:900 11.5px Nunito,sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:var(--soft)}
+.slabel a{color:var(--jeff);text-decoration:none;letter-spacing:.2px;text-transform:none;font-size:14px}
+.slabel .cnt{letter-spacing:0;color:var(--ink)}
+/* headline stat */
+.kicker{margin:4px 0 2px}
+.hstat{display:flex;align-items:baseline;gap:10px;line-height:.95}
+.hstat b{font-size:76px;letter-spacing:-3px;color:var(--ink)}
+.hstat span{font:900 26px Nunito,sans-serif;letter-spacing:-.5px}
+.hsub{font-weight:700;color:var(--soft);font-size:14.5px;margin:8px 0 16px}
+.cbar{display:flex;gap:4px;height:14px}
+.cbar i{border-radius:999px;min-width:14px}
+.ckey{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12.5px;font-weight:800}
+.ckey span{display:flex;align-items:center;gap:6px}.ckey i{width:9px;height:9px;border-radius:50%}.ckey em{font-style:normal;color:var(--soft)}
+.badgerow{display:flex;align-items:center;gap:14px;padding:16px;border-radius:22px;background:var(--goldsoft);color:var(--ink);text-decoration:none}
+.badgerow .bi{width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;color:#c58a12}
+.badgerow div{flex:1}.badgerow b{display:block;font-weight:900;font-size:16px}.badgerow small{color:#8a6a2a;font-weight:700;font-size:12.5px}
+/* perforated stamp postcards */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:16px 14px}
+.stampc{position:relative;cursor:pointer;background:#fff;padding:8px 8px 0;transform:rotate(var(--rot,0deg));transition:transform .15s;
+  -webkit-mask:radial-gradient(circle 5px at 5px 5px,#0000 98%,#000) -5px -5px/12px 12px round;mask:radial-gradient(circle 5px at 5px 5px,#0000 98%,#000) -5px -5px/12px 12px round;filter:drop-shadow(0 3px 6px rgba(80,60,30,.12))}
+.sgrid .stampc:nth-child(3n+1){--rot:-1.2deg}.sgrid .stampc:nth-child(3n+2){--rot:.8deg}
+.stampc:active{transform:scale(.97)}
+.stampc .sart{position:relative;border-radius:4px;overflow:hidden}
+.stampc .simg{aspect-ratio:4/3;background:var(--pa)}.stampc .simg img{width:100%;height:100%;object-fit:cover;display:block}
+.stampc .sval{position:absolute;left:6px;bottom:6px;background:#fffffff0;border-radius:999px;padding:2px 9px;font:900 12px Nunito;color:var(--ink)}
+.stampc .cr{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#fff;display:grid;place-items:center}
+.stampc .sfoot{display:flex;align-items:center;gap:7px;padding:9px 2px 12px}
+.stampc .pname{flex:1;min-width:0;font:900 14.5px/1.1 Nunito,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stampc .pmeta{font-size:11px;font-weight:800;color:var(--soft)}
+.stampc.lead{background:#fff6e3}
+/* segmented controls */
+.seg{background:var(--cream2);border-radius:18px;padding:5px;margin:16px 0}
+.seg button{padding:11px 8px;border-radius:14px;font-weight:900;font-size:14px}
+.seg button.on{background:var(--ink);color:#fff;box-shadow:none}
+#baseToggle{display:flex;gap:8px;background:none;box-shadow:none;padding:0}
+#baseToggle .sg{display:flex;background:#fffffff2;border-radius:16px;padding:4px;box-shadow:0 3px 12px rgba(80,60,30,.16)}
+#baseToggle button{font:900 13px Nunito,sans-serif;padding:8px 14px;border-radius:12px;color:#5a5560}
+#baseToggle button.on{background:var(--ink);color:#fff}
+/* bottom nav: line icons, raised add */
+#nav{height:var(--nav);border-top:none;box-shadow:0 -6px 24px rgba(80,60,30,.08);border-radius:26px 26px 0 0;align-items:center}
+#nav a{gap:4px;font-size:11px;font-weight:900;color:#a39d97}
+#nav a em{font-style:normal}
+#nav a.on{color:var(--ink)}
+#nav a.addbtn{flex:0 0 76px}
+#nav a .plus{width:60px;height:60px;border-radius:50%;margin-top:-34px;background:var(--jeff);color:#fff;box-shadow:0 8px 18px rgba(224,100,85,.4),0 0 0 6px var(--bg);display:grid;place-items:center}
+/* country page */
+.chero{border-radius:28px;box-shadow:none;background:var(--card)}
+.chero .info{padding:12px 16px 16px}
+.chero h2{font-size:30px}
+.chero .lead{padding:5px 12px 5px 5px;font-weight:900;box-shadow:none;background:var(--bg)}
+.chero .lead.cont{color:#7a5a2a;background:var(--goldsoft);padding-left:10px;gap:5px}
+.tiles{gap:0;background:var(--ink);color:#fff;border-radius:22px;padding:14px 4px}
+.tile{background:none;box-shadow:none;border-radius:0;padding:2px 4px;border-left:1px solid #ffffff22}
+.tile:first-child{border-left:none}
+.tile .ic{color:var(--jeff);height:20px}
+.tile b{font-family:'Nunito';font-weight:900;font-size:20px}
+.tile small{color:#ffffffa0}
+.pgrp{border-radius:18px;box-shadow:none;border:2px solid var(--line);background:#fffdf9}
+.pgrp summary{font:900 15px Nunito,sans-serif;padding:13px 14px}
+.card{box-shadow:none;border-width:2px;border-color:var(--line);border-radius:22px;padding:14px}
+.places.counts{background:none;border-left:3px solid var(--line);padding:2px 0 2px 14px;line-height:1.8;font-size:13px}
+.places.counts .tsym{width:16px;height:16px;vertical-align:-3px}
+.btn{border-radius:20px;padding:17px;font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px}
+.crown{display:inline-flex;align-items:center;gap:3px}
+.fchip{border-width:2px;padding:6px 12px 6px 7px;font-size:12.5px;font-weight:900}
+.sheet{padding:16px 20px 32px}
+/* player card sits at the bottom of the map, above the legend */
+#pcard{top:auto;bottom:calc(var(--nav) + 64px);border-radius:20px;padding:10px 12px 10px 10px;border-left:none;box-shadow:0 6px 20px rgba(60,50,40,.18);max-width:calc(100vw - 48px)}
+#pcard .av{width:36px;height:36px;border-radius:12px}
+#pcard b{font-weight:900}
+#legend{bottom:calc(var(--nav) + 18px)}
+#legend .pchip,#legend div{font-weight:900;font-size:12px;padding:6px 11px}
+#legend .pchip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+@media (max-width:599px){
+  #baseToggle{left:20px;right:20px;top:calc(100px + env(safe-area-inset-top));justify-content:space-between;padding:0}
+  #baseToggle button{font-size:12.5px;padding:8px 12px}
+}
+@media (min-width:900px){
+  .sheet,.sheet.full,.sheet.half{width:460px;padding:20px 24px 32px}
+  #nav{left:50%;right:auto;transform:translateX(-50%);width:440px;bottom:14px;border-radius:28px;height:66px}
+  #nav a .plus{margin-top:-30px}
+  #legend{bottom:96px}
+  #pcard{bottom:140px}
+}

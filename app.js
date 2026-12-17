@@ -21,10 +21,12 @@ let FEATURES = [], BYCODE = {};
 const codeOf = f => f.properties.ADM0_A3;
 const placesOf = code => PLACES[code] || genericPlaces(code);
 const placeList = code => { const p = placesOf(code); return [].concat(p.city,p.site,p.nature); };
-const flag = code => { const f = BYCODE[code]; let a2 = A2FIX[code] || (f && f.properties.ISO_A2); if(!a2 || a2.length!==2) return '🏳️'; return String.fromCodePoint(...[...a2.toUpperCase()].map(c=>127397+c.charCodeAt(0))); };
-const cname = code => BYCODE[code] ? BYCODE[code].properties.NAME : code;
-const iso2 = code => { const f = BYCODE[code]; const a2 = A2FIX[code] || (f && f.properties.ISO_A2); return a2 && a2.length===2 ? a2.toLowerCase() : null; };
-const flagSvg = code => { const c = (window.FLAG_COLORS&&FLAG_COLORS[code]) || flagColors(code); return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="1" height="2" fill="${c[0]}"/><rect x="1" width="1" height="2" fill="${c[1]||'#fff'}"/><rect x="2" width="1" height="2" fill="${c[2]||c[0]}"/></svg>`); };
+const flag = code => { code = normCode(code); const f = BYCODE[code]; let a2 = A2FIX[code] || (f && f.properties.ISO_A2); if(!a2 || a2.length!==2) return '🏳️'; return String.fromCodePoint(...[...a2.toUpperCase()].map(c=>127397+c.charCodeAt(0))); };
+// Accept ISO-2 (KE) as well as ADM0_A3 (KEN) codes everywhere.
+const A2TO3 = {}; const normCode = code => { code = String(code||'').toUpperCase(); if(BYCODE[code]) return code; if(!Object.keys(A2TO3).length) FEATURES.forEach(f=>{ const a=A2FIX[codeOf(f)]||f.properties.ISO_A2; if(a&&a.length===2) A2TO3[a]=codeOf(f); }); return A2TO3[code] || code; };
+const cname = code => { const c = normCode(code); return BYCODE[c] ? BYCODE[c].properties.NAME : code; };
+const iso2 = code => { code = normCode(code); const f = BYCODE[code]; const a2 = A2FIX[code] || (f && f.properties.ISO_A2); return a2 && a2.length===2 ? a2.toLowerCase() : null; };
+const flagSvg = code => { const c = flagColors(code); return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="1" height="2" fill="${c[0]}"/><rect x="1" width="1" height="2" fill="${c[1]||'#fff'}"/><rect x="2" width="1" height="2" fill="${c[2]||c[0]}"/></svg>`); };
 const flagImg = (code, w=28) => { const a = iso2(code), st = `width:${w}px;height:${Math.round(w*2/3)}px`; return `<img class="fimg" src="${a?`https://flagcdn.com/w160/${a}.png`:flagSvg(code)}" data-fb="${esc(flagSvg(code))}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${esc(code)}" style="${st}">`; };
 const flagUrl = code => { const a = iso2(code); return a ? `https://flagcdn.com/w320/${a}.png` : ''; };
 const mix = (hex, t) => { const n = parseInt(hex.slice(1),16), r=n>>16, g=(n>>8)&255, b=n&255, m = x => Math.round(x+(255-x)*t); return '#'+[m(r),m(g),m(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); };
@@ -34,19 +36,38 @@ const SYM = {
   'National park':'<path d="M12 2l5 7h-3l4 6h-4l3 4H7l3-4H6l4-6H7z" fill="currentColor"/><path d="M12 19v3" stroke="currentColor" stroke-width="2"/>',
   'Natural wonder':'<path d="M2 20l7-12 4 6 3-4 6 10z" fill="currentColor"/><path d="M7.5 10.5L9 8l1.6 2.4" fill="none" stroke="#fff" stroke-width="1.3"/>',
   'Other':'<circle cx="12" cy="10" r="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 22s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z" fill="none" stroke="currentColor" stroke-width="2"/>' };
+const ICO = {
+  star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+  cal:'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  plane:'<path d="M2.5 13.5l19-8-5 15-4.5-5.5z"/><path d="M12 15l9.5-9.5"/>',
+  pin:'<path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>',
+  book:'<rect x="5" y="3" width="14" height="18" rx="2.5"/><circle cx="12" cy="10.5" r="3.2"/><path d="M9 16.5h6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  trophy:'<path d="M8 4h8v5a4 4 0 01-8 0zM8 6H4.5a3 3 0 003.5 4M16 6h3.5a3 3 0 01-3.5 4M12 13v4M8.5 20h7M9.5 17h5"/>',
+  user:'<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0115 0"/>',
+  swords:'<path d="M4 4l9 9M20 4l-9 9M7 14l-3 3 3 3 3-3M17 14l3 3-3 3-3-3"/>',
+  crown:'<path d="M4 18h16M4.5 15L3 7l5 4 4-6 4 6 5-4-1.5 8z"/>',
+  badge:'<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5L7 21l5-2.5 5 2.5-1.5-7.5"/>',
+  chev:'<path d="M9 6l6 6-6 6"/>' };
+const ico = (n, sz=20, sw=2) => `<svg class="ico" viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`;
 const symSvg = (t,sz) => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}">${SYM[t]||SYM.Other}</svg>`;
 const TYPES = { 'City':{c:'#4f6bd8',i:'🏙️'}, 'UNESCO':{c:'#e08a1e',i:'🏛️'}, 'National park':{c:'#2f9a5f',i:'🌲'}, 'Natural wonder':{c:'#1fa3b8',i:'⛰️'}, 'Other':{c:'#9a5cc6',i:'📍'} };
-const BANNERS = new Set('FR IT ES PT GB DE NL CH GR NO IS US CA MX BR AR PE JP TH VN ID AU NZ MA ZA EG IN TR HR CZ AT IE CN KR ME'.split(' '));
+const BANNERS = new Set(('FR IT ES PT GB DE NL CH GR NO IS US CA MX BR AR PE JP TH VN ID AU NZ MA ZA EG IN TR HR CZ AT IE CN KR ME '+(window.BANNERS_EXTRA||'')).trim().split(/\s+/));
 const bannerUrl = code => { const a = iso2(code); return a && BANNERS.has(a.toUpperCase()) ? `assets/countries/${a.toUpperCase()}.webp` : ''; };
 function typeOf(code, name){ const p = placesOf(code); if(p.city.includes(name)) return 'City'; if(PLACE_TYPE[name]) return PLACE_TYPE[name]; if(p.site.includes(name)) return 'UNESCO'; if(p.nature.includes(name)) return 'National park'; return 'Other'; }
 const geoOf = (code, name) => (window.PLACE_GEO||{})[code+'|'+name];
-function flagColors(code){ if(FLAG_COLORS[code]) return FLAG_COLORS[code]; let h=0; for(const ch of code) h=(h*31+ch.charCodeAt(0))%360; return [`hsl(${h},60%,48%)`,'#ffffff',`hsl(${(h+150)%360},55%,50%)`]; }
+function flagColors(code){ code = normCode(code); if(FLAG_COLORS[code]) return FLAG_COLORS[code]; const fa = (window.FLAG_COLORS_ALL||{})[code]; if(fa && fa.length) return [fa[0], fa[1]||'#ffffff', fa[2]||fa[0]]; let h=0; for(const ch of code) h=(h*31+ch.charCodeAt(0))%360; return [`hsl(${h},60%,48%)`,'#ffffff',`hsl(${(h+150)%360},55%,50%)`]; }
 // Postcard banner: illustrated landmark, or a soft flag-color gradient with the flag.
 function banner(code, cls='banner'){
   const u = bannerUrl(code);
   if(u) return `<div class="${cls}"><img src="${u}" alt="${esc(cname(code))} landmark illustration"></div>`;
   return `<div class="${cls}"><img src="${sceneSvg(code)}" alt="${esc(cname(code))} illustration"></div>`;
 }
+// Landmark silhouette by geography: 0 peak, 1 spire, 2 dome, 3 pyramids/dunes, 4 tiered temple, 5 palm
+const LMK_OVR = {NPL:0,BTN:0,KGZ:0,TJK:0,AFG:0,LSO:0,CHL:0,BOL:0,ARM:0,GEO:0,EGY:3,SDN:3,LBY:3,DZA:3,MLI:3,NER:3,TCD:3,MRT:3,ESH:3,SAU:3,OMN:3,YEM:3,IRQ:2,IRN:2,SYR:2,UZB:2,TKM:2,TUR:2,RUS:2,MEX:3,GTM:3,BLZ:3,HND:3,KHM:4,MMR:4,LAO:4,THA:4,LKA:4};
+const LMK_CONT = {'Europe':[1,2,0],'Asia':[4,4,2,0],'Africa':[5,3,0],'North America':[1,0,5],'South America':[0,5,3],'Oceania':[5,0],'Seven seas (open ocean)':[5]};
+function landmarkKind(code, rnd){ code=normCode(code); if(code in LMK_OVR) return LMK_OVR[code]; const f=BYCODE[code], l=LMK_CONT[f&&f.properties.CONTINENT]||[0,1,2,3,4,5]; return l[Math.floor(rnd()*l.length)]; }
 // Illustrated fallback postcard: a seeded flat landscape + landmark in the country's flag colours.
 function sceneSvg(code){
   let h=7; for(const ch of code) h=(h*131+ch.charCodeAt(0))>>>0; const rnd = () => (h=(h*1103515245+12345)>>>0, (h>>>8)/16777216);
@@ -54,7 +75,7 @@ function sceneSvg(code){
   const a = fc[0].toLowerCase()==='#ffffff' ? fc[2]||'#6a8caf' : fc[0], b = (fc[2]&&fc[2].toLowerCase()!=='#ffffff') ? fc[2] : a;
   const sky1 = tint(a,.82), sky2 = tint(b,.62), sunX = 150+rnd()*900, sunY = 120+rnd()*120;
   const hills = (y, amp, col) => { let d=`M0 800 L0 ${y}`; for(let x=0;x<=1200;x+=150){ d+=` Q${x+75} ${y-amp*(.4+rnd())} ${x+150} ${y+amp*(rnd()-.5)*.6}`; } return `<path d="${d} L1200 800Z" fill="${col}"/>`; };
-  const ink = darken(a.length===7?a:'#557799',.45), lx = 380+rnd()*440, k = Math.floor(rnd()*6);
+  const ink = darken(a.length===7?a:'#557799',.45), lx = 380+rnd()*440, k = landmarkKind(code, rnd);
   const marks = [
     `<path d="M${lx-160} 560 L${lx} 300 L${lx+70} 400 L${lx+120} 340 L${lx+260} 560Z" fill="${ink}"/><path d="M${lx-34} 355 L${lx} 300 L${lx+30} 350 L${lx+8} 340Z" fill="#fff"/>`,
     `<rect x="${lx-14}" y="300" width="28" height="260" fill="${ink}"/><path d="M${lx-40} 560 L${lx} 250 L${lx+40} 560Z" fill="${ink}" opacity=".9"/>`,
@@ -173,7 +194,7 @@ function initGlobe(){
   if(!mob) G.addControl(new maplibregl.NavigationControl({showCompass:false}), 'bottom-right');
   G.on('load', ()=>{ applyBase(); if(PROJ==='globe') applyProj(true); if(mob) setTimeout(()=>document.querySelectorAll('#globe .maplibregl-ctrl-attrib').forEach(a=>{a.classList.remove('maplibregl-compact-show');a.removeAttribute('open');}),50); });
   const tg = document.createElement('div'); tg.id='baseToggle';
-  tg.innerHTML = `<button data-b="light">🗺️ Map</button><button data-b="sat">🛰️ Satellite</button><span class="tsep"></span><button data-p="flat">▭ Flat</button><button data-p="globe">🌐 Globe</button>`;
+  tg.innerHTML = `<div class="sg"><button data-b="light">Map</button><button data-b="sat">Satellite</button></div><div class="sg"><button data-p="flat">Flat</button><button data-p="globe">Globe</button></div>`;
   document.body.appendChild(tg);
   const syncT = () => tg.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x.dataset.b ? x.dataset.b===BASE : x.dataset.p===PROJ));
   tg.onclick = e => { const b=e.target.closest('button'); if(!b) return;
@@ -242,6 +263,7 @@ function renderLegend(){
   card.hidden=false; card.style.setProperty('--c',u.color);
   card.innerHTML = `<div class="av" style="background:${u.color}">${esc(u.name[0])}</div><div><b>${esc(u.name)}</b><div class="sub">${cs.length} countries · ${Math.round(tot)} pts · ${SUM.leads[PLAYER].length} leads</div></div><button aria-label="Show all">✕</button>`;
   card.querySelector('button').onclick=()=>setPlayer(null);
+  const lt = lg.getBoundingClientRect().top; if(lt>0) card.style.bottom = Math.round(innerHeight - lt + 10)+'px';
 }
 
 // ---------- point in polygon (photo scan) ----------
@@ -283,33 +305,34 @@ function breakdownCard(s, rank, leaderScore){
   const u = user(s.uid), lead = rank===0;
   return `<div class="card" style="border-color:${lead?u.color:'transparent'};${s.uid===ME?'background:'+mix(u.color,.93):''}">
     <div class="row"><div class="av" style="background:${u.color}">${esc(u.name[0])}</div>
-      <div><b>${esc(u.name)}${s.uid===ME?' (you)':''}</b>${lead?` <span class="crown" style="background:${u.color}">👑 Leads</span>`:`<div class="sub">${pct(leaderScore-s.score)} behind</div>`}</div>
+      <div><b>${esc(u.name)}${s.uid===ME?' (you)':''}</b>${lead?` <span class="crown" style="background:${u.color}">${ico('crown',12,2.4)} Leads</span>`:`<div class="sub">${pct(leaderScore-s.score)} behind</div>`}</div>
       <div class="score">${pct(s.score)}</div></div>
     <div class="bar"><b style="width:${s.score}%;background:${u.color}"></b></div>
     <details class="bdx"><summary>Score breakdown</summary><div class="bd"><span>Cities ${s.seenCity.length}/${s.cityCount} (50%)</span><span>${f1(s.parts.cities)}</span>
       <span>Sites + nature ${s.seenSite.length+s.seenNat.length}/${s.siteCount} (30%)</span><span>${f1(s.parts.sites)}</span>
       <span>Depth ${Math.round(s.weeks*7)} days (10%)</span><span>${f1(s.parts.depth)}</span>
       <span>Frequency ${s.trips} trips (10%)</span><span>${f1(s.parts.freq)}</span>${s.parts.born?`<span>Born here</span><span>+${f1(s.parts.born)}</span>`:''}</div>
-    <div class="places">${s.seen.length?Object.keys(TYPES).map(t=>[TYPES[t].i+' '+t, s.seen.filter(x=>typeOf(s.code,x)===t)]).filter(x=>x[1].length).map(([l,v])=>`<b>${l}</b> ${esc(v.join(' · '))}`).join('<br>'):'No listed places yet'}</div></details></div>`;
+    <div class="places">${s.seen.length?Object.keys(TYPES).map(t=>[t, s.seen.filter(x=>typeOf(s.code,x)===t)]).filter(x=>x[1].length).map(([l,v])=>`<b>${l}</b> ${esc(v.join(' · '))}`).join('<br>'):'No listed places yet'}</div></details></div>`;
 }
 function showCountry(code){
+  const nc = normCode(code); if(nc!==code && BYCODE[nc]){ location.replace('#/country/'+nc); return; }
   const b = board(code), p = placesOf(code), mine = b.find(x=>x.uid===ME), L = b[0] && user(b[0].uid);
   
   const myTrips = S.trips.filter(t=>t.user===ME && t.country===code);
-  const tile = (ic,v,l) => `<div class="tile"><div class="ic">${ic}</div><b>${v}</b><small>${l}</small></div>`;
+  const tile = (ic,v,l) => `<div class="tile"><div class="ic">${ico(ic,18)}</div><b>${v}</b><small>${l}</small></div>`;
   let html = `<div class="chero">${banner(code)}
     <div class="info">${flagImg(code,34)}<h2>${esc(cname(code))}</h2>
     ${L?`<span class="lead"><i style="background:${L.color}"></i>${b[0].uid===ME?'You lead':esc(L.name)+' leads'} · ${pct(b[0].score)}</span>`:`<span class="lead"><i style="background:#ddd"></i>Unclaimed</span>`}
-    ${b.length>1?`<span class="lead cont">⚔️ Contested · ${b.length} travelers</span>`:''}</div></div>`;
-  html += `<div class="tiles">${tile('⭐', mine?f1(mine.score)+'%':'–','Your score')}${tile('📅', mine?Math.round(mine.weeks*7):0,'Days')}${tile('✈️', myTrips.length,'Trips')}${tile('📍', mine?mine.seen.length:0,'Places')}</div>`;
-  html += `<h3>Where have you been?</h3><div class="sub">Open a group, tap what you've visited.</div>${placeCards(code, myPlaces(code))}${extraMenus(code)}`;
-  html += `<h3>On the map</h3><div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}"><span class="tsym" style="color:${v.c}">${symSvg(t,13)}</span>${t}</button>`).join('')}<button class="fchip" data-t="visited"><span class="tb hol"></span>Visited only</button></div>
+    ${b.length>1?`<span class="lead cont">${ico('swords',13,2.2)} Contested · ${b.length} travelers</span>`:''}</div></div>`;
+  html += `<div class="tiles">${tile('star', mine?f1(mine.score)+'%':'–','Your score')}${tile('cal', mine?Math.round(mine.weeks*7):0,'Days')}${tile('plane', myTrips.length,'Trips')}${tile('pin', mine?mine.seen.length:0,'Places')}</div>`;
+  html += `<h3 class="lbl">Where you've been</h3><div class="sub">Open a group, tap what you've visited.</div>${placeCards(code, myPlaces(code))}${extraMenus(code)}`;
+  html += `<h3 class="lbl">On the map</h3><div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}"><span class="tsym" style="color:${v.c}">${symSvg(t,13)}</span>${t}</button>`).join('')}<button class="fchip" data-t="visited"><span class="tb hol"></span>Visited only</button></div>
    <div class="mlegend"><span><i class="sv">${symSvg("City",9)}</i>You visited</span><span><i class="sn">${symSvg("City",9)}</i>Not yet</span><span>Shown on the map · tap a symbol</span></div>`;
   if(b.length) html += whoViz(code, b);
-  if(b.length){ html += `<h3>Head to head</h3>` + b.map((s,i)=>breakdownCard(s,i,b[0].score)).join(''); }
-  else html += `<h3>Head to head</h3><div class="card sub">Nobody has claimed this one yet. Be the first.</div>`;
-  html += `<h3>What counts here</h3><div class="places">${Object.keys(TYPES).map(t=>{ const l=[].concat(p.city,p.site,p.nature).filter(x=>typeOf(code,x)===t); return l.length?`<b>${TYPES[t].i} ${t}:</b> ${esc(l.join(', '))}`:''; }).filter(Boolean).join('<br>')}${p.iconic?'<br><b>⭐ Iconic:</b> '+esc(p.iconic.join(', ')):''}</div>
-    <button class="btn" onclick="location.hash='#/add/${code}'">＋ Log a trip to ${esc(cname(code))}</button>`;
+  if(b.length){ html += `<h3 class="lbl">Head to head</h3>` + b.map((s,i)=>breakdownCard(s,i,b[0].score)).join(''); }
+  else html += `<h3 class="lbl">Head to head</h3><div class="card sub">Nobody has claimed this one yet. Be the first.</div>`;
+  html += `<h3 class="lbl">What counts here</h3><div class="places counts">${Object.keys(TYPES).map(t=>{ const l=[].concat(p.city,p.site,p.nature).filter(x=>typeOf(code,x)===t); return l.length?`<b><span class="tsym" style="color:${TYPES[t].c}">${symSvg(t,11)}</span> ${t}:</b> ${esc(l.join(', '))}`:''; }).filter(Boolean).join('<br>')}${p.iconic?'<br><b>Iconic:</b> '+esc(p.iconic.join(', ')):''}</div>
+    <button class="btn" onclick="location.hash='#/add/${code}'">${ico('plus',18,2.6)} Log a trip to ${esc(cname(code))}</button>`;
   openSheet(html, innerWidth<900?'half country':'full country');
   bindPlaceCards(body, code); bindExtra(body, code); loadCities(code).then(()=>{ if(location.hash==='#/country/'+code) redrawCityGroup(body, code); });
   drawCountryMap(code, b);
@@ -324,7 +347,7 @@ function cityChips(code, sel, names){
   const extra = [...sel].filter(n=>!top.includes(n)&&!other.has(n));
   return [...new Set([...top, ...extra])];
 }
-const citySearch = code => `<div class="csrch"><input type="search" class="cq" placeholder="🔎 Other cities & sites…" autocomplete="off"><div class="cres"></div></div>`;
+const citySearch = code => `<div class="csrch"><input type="search" class="cq" placeholder="Other cities & sites…" autocomplete="off"><div class="cres"></div></div>`;
 function bindCitySearch(root, code){
   const g=root.querySelector('.pgrp[data-g="City"]'); if(!g) return; const q=g.querySelector('.cq'), res=g.querySelector('.cres'); if(!q) return;
   const pick = n => { let el=[...g.querySelectorAll('.pcard')].find(x=>x.dataset.p===n);
@@ -345,7 +368,7 @@ function redrawCityGroup(root, code){
   ng.querySelectorAll('.pcard').forEach(el=>el.onclick=()=>togglePlace(root, code, el)); bindCitySearch(root, code);
 }
 function myPlaces(code){ const s=new Set(); S.trips.filter(t=>t.user===ME&&t.country===code).forEach(t=>(t.places||[]).forEach(x=>s.add(x))); return s; }
-const GROUPS = [['City','🏙️ Cities',['City']],['UNESCO','🏛️ UNESCO sites',['UNESCO']],['Nature','🌲 Parks & nature',['National park','Natural wonder']],['Other','📍 Other',['Other']]];
+const GROUPS = [['City','Cities',['City']],['UNESCO','UNESCO sites',['UNESCO']],['Nature','Parks & nature',['National park','Natural wonder']],['Other','Other',['Other']]];
 const grpHead = (lbl, n, tot, cls='') => `<summary><span class="gl">${lbl}</span><span class="gc ${cls}">${n}/${tot}</span></summary>`;
 function placeCards(code, sel){
   const p = placesOf(code), names = [...new Set([].concat(p.city,p.site,p.nature))];
@@ -419,10 +442,9 @@ function continentOf(code){ const f = BYCODE[code]; return f ? f.properties.CONT
 let pMode = 'year';
 function postcard(x){
   const [a,,c] = flagColors(x.c), tint = v => v.startsWith('#') ? mix(v,.86) : '#f3eee4';
-  return `<div class="fcard post" onclick="location.hash='#/country/${x.c}'" style="--pa:${tint(a)};--pc:${tint(c)}${x.lead?';border-color:'+mix(user(ME).color,.35):''}">
-    <span class="pstamp">${flagImg(x.c,34)}</span>${x.lead?'<span class="cr">👑</span>':''}
-    <small class="pgreet">Greetings from</small><b class="pname">${esc(cname(x.c))}</b>
-    <span class="pmeta">${x.year} · ${pMode==='year'?pct(x.s.score):x.s.trips+(x.s.trips===1?' trip':' trips')}</span></div>`;
+  return `<div class="stampc${x.lead?' lead':''}" onclick="location.hash='#/country/${x.c}'" style="--pa:${tint(a)};--pc:${tint(c)}">
+    <div class="sart">${banner(x.c,'simg')}${x.lead?`<span class="cr">${ico('crown',13,2.4)}</span>`:''}<span class="sval">${pMode==='year'?pct(x.s.score):x.s.trips+(x.s.trips===1?' trip':' trips')}</span></div>
+    <div class="sfoot">${flagImg(x.c,22)}<b class="pname">${esc(cname(x.c))}</b><span class="pmeta">${x.year}</span></div></div>`;
 }
 function showPassport(){
   const mine = allCountries().map(c=>({c, s:stats(ME,c)})).filter(x=>x.s).map(x=>{ const first = S.trips.filter(t=>t.user===ME&&t.country===x.c).map(t=>t.start).sort()[0]; return {...x, year:+first.slice(0,4), first, lead: board(x.c)[0].uid===ME}; });
@@ -431,11 +453,20 @@ function showPassport(){
   const key = x => pMode==='year' ? x.year : pMode==='continent' ? continentOf(x.c) : cname(x.c)[0].toUpperCase();
   mine.forEach(x=>(groups[key(x)] = groups[key(x)]||[]).push(x));
   let keys = Object.keys(groups); keys.sort((a,b)=> pMode==='year' ? b-a : a.localeCompare(b));
-  let html = `<h2>My passport</h2><div class="sub">Every flag you've earned. Tap one to open the country.</div><a class="badgelink" href="#/badges">🏅 Badge collection →</a>
-   <div class="pstats"><div><b>${mine.length}</b><small>Countries</small></div><div><b>${conts.size}</b><small>Continents</small></div><div><b>${mine.filter(x=>x.lead).length}</b><small>Leading</small></div></div>
+  const CC = {'Europe':'#f08a7e','Asia':'#f0b43c','North America':'#5a8fd8','South America':'#3fae7a','Africa':'#c9764a','Oceania':'#4fb8c6'};
+  const byC = {}; mine.forEach(x=>{ const k=continentOf(x.c); byC[k]=(byC[k]||0)+1; });
+  const cs = Object.entries(byC).sort((a,b)=>b[1]-a[1]);
+  let html = `<div class="kicker">My passport</div>
+   <div class="hstat"><b>${mine.length}</b><span>${mine.length===1?'country':'countries'}</span></div>
+   <div class="hsub">${conts.size} of 6 continents · leading in ${mine.filter(x=>x.lead).length}</div>
+   <div class="cbar">${cs.map(([k,n])=>`<i style="flex:${n};background:${CC[k]||'#b9b2a6'}"></i>`).join('')}</div>
+   <div class="ckey">${cs.map(([k,n])=>`<span><i style="background:${CC[k]||'#b9b2a6'}"></i>${esc(k)} <em>${n}</em></span>`).join('')}</div>
+   <div class="slabel"><span>Badges</span><a href="#/badges">See all</a></div>
+   <a class="badgerow" href="#/badges"><span class="bi">${ico('badge',22)}</span><div><b>Badge collection</b><small>UNESCO sites and US National Parks</small></div>${ico('chev',18)}</a>
+   <div class="slabel"><span>Stamps</span><span class="cnt">${mine.length}</span></div>
    <div class="seg">${[['year','By year'],['continent','Continent'],['az','A to Z']].map(([k,l])=>`<button data-m="${k}" class="${pMode===k?'on':''}">${l}</button>`).join('')}</div>`;
   if(pMode==='year'){ keys=['all']; groups={all:mine.sort((x,y)=>y.first.localeCompare(x.first))}; }
-  html += keys.map(k=>`<div class="pgroup">${k==='all'?'':`<h3>${esc(k)} <em>${groups[k].length} ${groups[k].length===1?'country':'countries'}</em></h3>`}<div class="fgrid">${groups[k].sort((a,b)=>pMode==='year'?b.first.localeCompare(a.first):cname(a.c).localeCompare(cname(b.c))).map(x=>postcard(x)).join('')}</div></div>`).join('');
+  html += keys.map(k=>`<div class="pgroup">${k==='all'?'':`<h3 class="lbl">${esc(k)} <em>${groups[k].length} ${groups[k].length===1?'country':'countries'}</em></h3>`}<div class="sgrid">${groups[k].sort((a,b)=>pMode==='year'?b.first.localeCompare(a.first):cname(a.c).localeCompare(cname(b.c))).map(x=>postcard(x)).join('')}</div></div>`).join('');
   openSheet(html,'full');
   body.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ pMode=b.dataset.m; showPassport(); });
 }
@@ -458,7 +489,7 @@ function showCelebrate(code){
 }
 function showLeaderboard(){
   const rows = S.users.map(u=>({u, n:SUM.leads[u.id].length, visited:allCountries().filter(c=>stats(u.id,c)).length})).sort((a,b)=>b.n-a.n||b.visited-a.visited);
-  let html = `<h2>Leaderboard</h2><div class="sub">Ranked by countries led. Highest score in a country leads it.</div><h3>⚔️ Head to head</h3><div class="sub">Pick anyone to go 1v1.</div>${vsPicker(null)}<h3>Friends league</h3><div class="lb">`;
+  let html = `<h2>Leaderboard</h2><div class="sub">Ranked by countries led. Highest score in a country leads it.</div><h3 class="lbl">Head to head</h3><div class="sub">Pick anyone to go 1v1.</div>${vsPicker(null)}<h3>Friends league</h3><div class="lb">`;
   html += rows.map((r,i)=>`<div class="card" style="cursor:pointer" onclick="location.hash='#/profile/${r.u.id}'"><div class="row"><div class="rank">${i+1}</div><div class="av" style="background:${r.u.color}">${esc(r.u.name[0])}</div><div><b>${esc(r.u.name)}${r.u.id===ME?' (you)':''}</b><div class="sub">${r.visited} visited · ${SUM.leads[r.u.id].slice(0,8).map(c=>flagImg(c,18)).join(' ')}</div></div><div class="score">${r.n}</div></div>${r.u.id!==ME?`<button class="chip vs" onclick="event.stopPropagation();location.hash='#/compare/${r.u.id}'">⚔️ Compare with ${esc(r.u.name)}</button>`:`<button class="chip vs" onclick="event.stopPropagation();location.hash='#/share'">📤 Share my map</button>`}</div>`).join('');
   html += `</div><h3>Closest races</h3><div class="clist">`;
   const races = allCountries().map(c=>({c,b:board(c)})).filter(x=>x.b.length>1).sort((a,b)=>(a.b[0].score-a.b[1].score)-(b.b[0].score-b.b[1].score)).slice(0,6);
