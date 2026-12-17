@@ -259,3 +259,8 @@ input,select{width:100%;background:#fff;border:2px solid var(--line);color:var(-
 .bmore{display:block;margin:14px auto 0}
 .badge b{display:block;font-size:12.5px;line-height:1.2}.badge small{display:block;color:var(--soft);font-size:11px}
 .bwho{display:flex;justify-content:center;gap:2px;margin-top:5px;min-height:18px}.bwho .av{width:18px;height:18px;border-radius:50%;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.csrch{padding:0 10px 10px}
+.csrch .cq{width:100%;box-sizing:border-box;border:1.5px solid #d9dce6;border-radius:999px;padding:7px 12px;font:600 13px Nunito,sans-serif;background:#fafbfd}
+.cres{display:flex;flex-direction:column;margin-top:4px}
+.cres .cr{display:flex;justify-content:space-between;align-items:center;border:0;background:none;text-align:left;padding:7px 10px;border-radius:8px;font:700 13px Nunito,sans-serif;color:var(--ink);cursor:pointer}
+.cres .cr:hover{background:#eef1fb}.cres .cr small{color:var(--soft);font-weight:600}.cres .cr.add{color:#4f6bd8}

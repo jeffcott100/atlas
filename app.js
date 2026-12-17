@@ -258,16 +258,46 @@ function showCountry(code){
   html += `<h3>What counts here</h3><div class="places">${Object.keys(TYPES).map(t=>{ const l=[].concat(p.city,p.site,p.nature).filter(x=>typeOf(code,x)===t); return l.length?`<b>${TYPES[t].i} ${t}:</b> ${esc(l.join(', '))}`:''; }).filter(Boolean).join('<br>')}${p.iconic?'<br><b>⭐ Iconic:</b> '+esc(p.iconic.join(', ')):''}</div>
     <button class="btn" onclick="location.hash='#/add/${code}'">＋ Log a trip to ${esc(cname(code))}</button>`;
   openSheet(html, innerWidth<900?'half country':'full country');
-  bindPlaceCards(body, code); bindExtra(body, code);
+  bindPlaceCards(body, code); bindExtra(body, code); loadCities(code).then(()=>{ if(location.hash==='#/country/'+code) redrawCityGroup(body, code); });
   drawCountryMap(code, b);
+}
+// Cities: top 10 by population (GeoNames cities15000, lazy-loaded per country) + search for any other city/town/landmark
+const CITYDATA = {};
+function loadCities(code){ const a=iso2(code); if(!a) return Promise.resolve(); if(CITYDATA[code]) return Promise.resolve(CITYDATA[code]);
+  return fetch(`assets/cities/${a.toUpperCase()}.json`).then(r=>r.ok?r.json():[]).catch(()=>[]).then(d=>{ CITYDATA[code]=d; window.PLACE_GEO=window.PLACE_GEO||{}; d.slice(0,10).forEach(c=>{ const k=code+'|'+c[0]; if(!PLACE_GEO[k]) PLACE_GEO[k]=[c[1],c[2]]; }); return d; }); }
+function cityChips(code, sel, names){
+  const d=CITYDATA[code], top = d ? d.slice(0,10).map(c=>c[0]) : placesOf(code).city;
+  const other = new Set(names.filter(n=>typeOf(code,n)!=='City'));
+  const extra = [...sel].filter(n=>!top.includes(n)&&!other.has(n));
+  return [...new Set([...top, ...extra])];
+}
+const citySearch = code => `<div class="csrch"><input type="search" class="cq" placeholder="🔎 Other cities & sites…" autocomplete="off"><div class="cres"></div></div>`;
+function bindCitySearch(root, code){
+  const g=root.querySelector('.pgrp[data-g="City"]'); if(!g) return; const q=g.querySelector('.cq'), res=g.querySelector('.cres'); if(!q) return;
+  const pick = n => { let el=[...g.querySelectorAll('.pcard')].find(x=>x.dataset.p===n);
+    if(!el){ const T=TYPES.City; g.querySelector('.pchips').insertAdjacentHTML('beforeend',`<button type="button" class="pcard" data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)}"><span class="pchk">✓</span>${esc(n)}</button>`); el=g.querySelector('.pchips').lastElementChild; el.onclick=()=>togglePlace(root, code, el); }
+    if(!el.classList.contains('on')) togglePlace(root, code, el); q.value=''; res.innerHTML=''; };
+  q.oninput = () => { const v=q.value.trim().toLowerCase(); if(!v){ res.innerHTML=''; return; }
+    const norm = x => x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(), nv=norm(v);
+    const hits=(CITYDATA[code]||[]).filter(c=>norm(c[0]).includes(nv)).sort((a,b)=>(norm(b[0]).startsWith(nv))-(norm(a[0]).startsWith(nv))).slice(0,8);
+    res.innerHTML = hits.map(c=>`<button type="button" class="cr" data-n="${esc(c[0])}">${esc(c[0])}<small>${c[3]>=1e6?(c[3]/1e6).toFixed(1)+'M':Math.round(c[3]/1e3)+'k'}</small></button>`).join('')
+      + (hits.some(c=>norm(c[0])===nv)?'':`<button type="button" class="cr add" data-n="${esc(q.value.trim())}">＋ Add “${esc(q.value.trim())}”</button>`);
+    res.querySelectorAll('.cr').forEach(b=>b.onclick=()=>pick(b.dataset.n)); };
+  q.onkeydown = e => { if(e.key==='Enter'){ e.preventDefault(); const b=res.querySelector('.cr'); b&&b.click(); } };
+}
+function redrawCityGroup(root, code){
+  const g=root.querySelector('.pgrp[data-g="City"]'); if(!g) return; const open=g.open;
+  const tmp=document.createElement('div'); tmp.innerHTML=placeCards(code, myPlaces(code));
+  const ng=tmp.querySelector('.pgrp[data-g="City"]'); ng.open=open; g.replaceWith(ng);
+  ng.querySelectorAll('.pcard').forEach(el=>el.onclick=()=>togglePlace(root, code, el)); bindCitySearch(root, code);
 }
 function myPlaces(code){ const s=new Set(); S.trips.filter(t=>t.user===ME&&t.country===code).forEach(t=>(t.places||[]).forEach(x=>s.add(x))); return s; }
 const GROUPS = [['City','🏙️ Cities',['City']],['UNESCO','🏛️ UNESCO sites',['UNESCO']],['Nature','🌲 Parks & nature',['National park','Natural wonder']],['Other','📍 Other',['Other']]];
 const grpHead = (lbl, n, tot, cls='') => `<summary><span class="gl">${lbl}</span><span class="gc ${cls}">${n}/${tot}</span></summary>`;
 function placeCards(code, sel){
   const p = placesOf(code), names = [...new Set([].concat(p.city,p.site,p.nature))];
-  return `<div class="pcards">${GROUPS.map(([k,lbl,ts],gi)=>{ const l=names.filter(n=>ts.includes(typeOf(code,n))); if(!l.length) return '';
-    return `<details class="pgrp" data-g="${k}"${gi===0?' open':''}>${grpHead(lbl, l.filter(n=>sel.has(n)).length, l.length)}<div class="pchips">${l.map(n=>{ const t=typeOf(code,n), T=TYPES[t]; return `<button type="button" class="pcard${sel.has(n)?' on':''}" data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)}"><span class="pchk">✓</span>${esc(n)}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div></details>`; }).join('')}</div>`;
+  return `<div class="pcards">${GROUPS.map(([k,lbl,ts],gi)=>{ const l=k==='City'?cityChips(code,sel,names):names.filter(n=>ts.includes(typeOf(code,n))); if(!l.length&&k!=='City') return '';
+    return `<details class="pgrp" data-g="${k}"${gi===0?' open':''}>${grpHead(lbl, l.filter(n=>sel.has(n)).length, l.length)}<div class="pchips">${l.map(n=>{ const t=typeOf(code,n), T=TYPES[t]; return `<button type="button" class="pcard${sel.has(n)?' on':''}" data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)}"><span class="pchk">✓</span>${esc(n)}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div>${k==='City'?citySearch(code):''}</details>`; }).join('')}</div>`;
 }
 // Jurisdictions (states/provinces) and US National Parks: tick-off lists, saved per user, not scored
 const extraOf = (code, k) => new Set(((S.extra||{})[code+'|'+k])||[]);
@@ -296,14 +326,17 @@ function whoViz(code, b){
    ${rest.length?`<details class="mrest"><summary>${rest.length} places nobody has yet</summary><div class="places">${esc(rest.join(' · '))}</div></details>`:''}</div>`;
 }
 function bindPlaceCards(root, code){
-  root.querySelectorAll('.pcards .pcard').forEach(el=>el.onclick=()=>{
+  root.querySelectorAll('.pcards .pcard').forEach(el=>el.onclick=()=>togglePlace(root, code, el));
+  bindCitySearch(root, code);
+}
+function togglePlace(root, code, el){ {
     const n=el.dataset.p, on=!el.classList.contains('on'); el.classList.toggle('on',on); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
     const ts=S.trips.filter(t=>t.user===ME&&t.country===code).sort((x,y)=>y.start.localeCompare(x.start));
     if(on){ if(ts.length){ ts[0].places=[...(ts[0].places||[]),n]; } else { S.trips.push({id:'p'+Date.now(),user:ME,country:code,start:new Date().toISOString().slice(0,10),weeks:1,places:[n]}); } }
     else ts.forEach(t=>t.places=(t.places||[]).filter(x=>x!==n));
     save(); refresh(); syncGroupCounts(root); const m=stats(ME,code), tl=root.querySelectorAll('.tiles .tile b'); if(tl.length>3){ tl[0].textContent=m?f1(m.score)+'%':'–'; tl[3].textContent=m?m.seen.length:0; }
     toast(on?`✓ ${n} added`:`${n} removed`);
-  });
+  }
 }
 const mapFilter = { off:new Set(), visited:false };
 function drawCountryMap(code, b){
