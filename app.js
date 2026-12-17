@@ -201,6 +201,7 @@ function fillPaint(){
   if(OPEN) return ['case',['==',['get','code'],OPEN],0,['case',hv,.35,st?.25:.55]];
   const key = PLAYER ? 's_'+PLAYER : 'lsc', has0 = PLAYER ? ['>',['get',key],0] : ['!=',['get','st'],''];
   const lf = LEADF ? ['case',['in',['get','code'],['literal',SUM.leads[ME]]],1,.3] : 1, has = has0;
+  if(SITES==='parks') return ['case',has,['*',ramp(key),.4],.3];
   if(SITES) return ['interpolate',['linear'],['zoom'],1.8,['case',has,['*',ramp(key),.45],1],3.2,['case',has,['*',ramp(key),.4],.3]];
   if(st) return ['case',has,['*',ramp(key),['case',hv,.8,.62],lf], ['case',hv,.25,0]];
   // White overview: solid fills, easing out as you zoom so the road map underneath fades in.
@@ -224,7 +225,7 @@ function fillColor(){
 // One road-map tile layer for everything: Streets shows it always; the white Map view fades it in on zoom or when a country opens.
 function applyBase(){
   const st = BASE==='street';
-  G.setPaintProperty('detail','raster-opacity', st||OPEN ? 1 : ['interpolate',['linear'],['zoom'],1.8,0,3.2,1]);
+  G.setPaintProperty('detail','raster-opacity', st||OPEN||SITES==='parks' ? 1 : ['interpolate',['linear'],['zoom'],1.8,0,3.2,1]);
   G.setPaintProperty('detail','raster-saturation', st ? -0.15 : -0.45);
   G.setPaintProperty('detail','raster-brightness-min', st ? 0 : 0.12);
   G.setPaintProperty('bg','background-color', '#ffffff');
