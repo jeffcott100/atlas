@@ -161,7 +161,8 @@ function stats(uid, code){
   const w = CFG.weights, cov = (cities*w.cities+sites*w.sites)/(100*(w.cities+w.sites));
   const gate = Math.min(1, Math.pow(cov/CFG.coverage.ref, CFG.coverage.pow)); // shallow coverage discounts cities+depth
   const weeks = ts.reduce((a,t)=>a+(t.lived?0:(+t.weeks||0)),0), livedMo = ts.reduce((a,t)=>a+(+t.lived||0),0);
-  const lived = livedMo ? Math.min(CFG.livedCap, CFG.livedPerYrPow*Math.pow(livedMo/12, CFG.livedExp)) : 0;
+  const ld = (CFG.livedDamp||{})[code], damp = ld ? Math.min(1, ld.base + (1-ld.base)*Math.min(1, seenCity.length/ld.cities)) : 1; // regional countries: one city is not the country
+  const lived = livedMo ? damp*Math.min(CFG.livedCap, CFG.livedPerYrPow*Math.pow(livedMo/12, CFG.livedExp)) : 0;
   const depth = 100*(1-Math.exp(-(weeks*7+livedMo*30)/CFG.depthK[size])), freq = 100*(1-Math.exp(-ts.length/CFG.freqM));
   const top = CFG.topCity[size]*((all.has(p.city[0])?1:0)+(all.has(p.city[1])?CFG.topCity2:0));
   const u = user(uid), born = u && u.born===code ? CFG.bornHere : 0;
@@ -971,11 +972,10 @@ function showAdd(pre){
 function manualForm(pre, prefill){
   const code = pre || (prefill&&prefill.country) || 'ITA';
   const box = $('#addBody');
-  box.innerHTML = `<label>Who</label><select id="fUser">${S.users.map(u=>`<option value="${u.id}">${esc(u.name)}${u.id===ME?' (me)':''}</option>`).join('')}</select>
-   <label>Country</label><select id="fCountry">${countryOptions(code)}</select>
-   <label>Length</label><div style="display:flex;gap:8px"><input type="number" id="fWeeks" min="0.1" step="0.5" value="${(prefill&&prefill.weeks)||1}" style="flex:1;min-width:0"><select id="fUnit" style="flex:1;min-width:0"></select></div>
-   <div class="seg" id="fKind"><button data-k="trip" class="on">✈️ Trip</button><button data-k="lived">🏠 Lived here</button></div>
-   <label>Places visited</label><div id="fPlaces"></div>
+  box.innerHTML = `<div class="fcard"><label for="fCountry">Country</label><select id="fCountry">${countryOptions(code)}</select></div>
+   <div class="fcard"><label for="fWeeks" id="fLenL">How long</label><div class="frow"><input type="number" id="fWeeks" min="0.1" step="0.5" value="${(prefill&&prefill.weeks)||1}" inputmode="decimal"><select id="fUnit"></select></div>
+    <label class="fcheck"><input type="checkbox" id="fLived"><span class="box">✓</span><span><b>Lived here</b><small>Count it as time living in the country, in months or years</small></span></label></div>
+   <div class="fcard"><label>Places visited</label><div id="fPlaces"></div></div>
    <button class="btn" id="fSave">Save trip</button><div id="fPreview" class="sub" style="margin-top:10px;text-align:center"></div>`;
   const draw = () => {
     const c = $('#fCountry').value, p = placesOf(c);
@@ -983,13 +983,14 @@ function manualForm(pre, prefill){
     $('#fPlaces').querySelectorAll('.pcard').forEach(ch=>ch.onclick=()=>{ ch.classList.toggle('on'); ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop'); });
     if(!PLACES[c]) $('#fPlaces').insertAdjacentHTML('beforeend','<div class="sub" style="width:100%">Placeholder list for this country (real lists coming).</div>');
   };
-  let kind='trip'; const units = () => { $('#fUnit').innerHTML = (kind==='trip'?[['d','days'],['w','weeks']]:[['m','months'],['y','years']]).map(([v,l],i)=>`<option value="${v}"${i===1?' selected':''}>${l}</option>`).join(''); $('#fWeeks').value = 1; };
-  $('#fKind').querySelectorAll('button').forEach(bt=>bt.onclick=()=>{ kind=bt.dataset.k; $('#fKind').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===bt)); units(); $('#fSave').textContent = kind==='trip'?'Save trip':'Save lived here'; }); units();
-  if(prefill && prefill.id){ $('#fUser').value=prefill.user; if(prefill.lived){ kind='lived'; $('#fKind').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.k==='lived')); units(); $('#fUnit').value='m'; $('#fWeeks').value=prefill.lived; } else { $('#fWeeks').value=prefill.weeks; } $('#fSave').textContent='Save changes'; }
+  const lv = () => $('#fLived').checked;
+  const units = () => { $('#fUnit').innerHTML = (lv()?[['m','months'],['y','years']]:[['d','days'],['w','weeks']]).map(([v,l],i)=>`<option value="${v}"${i===1?' selected':''}>${l}</option>`).join(''); $('#fWeeks').value = 1; $('#fLenL').textContent = lv()?'How long you lived there':'How long'; if(!(prefill&&prefill.id)) $('#fSave').textContent = lv()?'Save lived here':'Save trip'; };
+  $('#fLived').onchange = units; units();
+  if(prefill && prefill.id){ if(prefill.lived){ $('#fLived').checked=true; units(); const y=prefill.lived%12===0; $('#fUnit').value=y?'y':'m'; $('#fWeeks').value=y?prefill.lived/12:prefill.lived; } else { $('#fWeeks').value=prefill.weeks; } $('#fSave').textContent='Save changes'; }
   $('#fCountry').onchange = draw; draw();
   $('#fSave').onclick = () => {
-    const t = {id:'t'+Date.now(), user:$('#fUser').value, country:normCode($('#fCountry').value), start:(prefill&&prefill.start)||new Date().toISOString().slice(0,10), ...(()=>{ const v=Math.max(0.1,+$('#fWeeks').value||1), u=$('#fUnit').value;
-        return kind==='lived' ? {weeks:0, lived:Math.max(1,Math.round(u==='y'?v*12:v))} : {weeks:+(u==='d'?v/7:v).toFixed(2)}; })(),
+    const t = {id:'t'+Date.now(), user:ME, country:normCode($('#fCountry').value), start:(prefill&&prefill.start)||new Date().toISOString().slice(0,10), ...(()=>{ const v=Math.max(0.1,+$('#fWeeks').value||1), u=$('#fUnit').value;
+        return lv() ? {weeks:0, lived:Math.max(1,Math.round(u==='y'?v*12:v))} : {weeks:+(u==='d'?v/7:v).toFixed(2)}; })(),
       places:[...$('#fPlaces').querySelectorAll('.pcard.on')].map(c=>c.dataset.p)};
     const before = board(t.country)[0], firstTime = t.user===ME && !stats(ME, t.country);
     if(EDIT){ t.id=EDIT.id; const i=S.trips.findIndex(x=>x.id===EDIT.id); EDIT=null; if(i>=0) S.trips[i]=t; else S.trips.push(t); save(); refresh(); toast('Trip updated'); location.hash='#/country/'+t.country; return; }
@@ -1116,5 +1117,5 @@ fetch('assets/countries50m.json').then(r=>r.json()).then(d=>{
   setTimeout(()=>$('#loading').classList.add('hidden'), 600);
   addEventListener('hashchange', ()=>{ route(); dockLb(); }); route();
 }).catch(e=>{ $('#loading').innerHTML = '<div>Could not load map data. Check your connection.</div>'; });
-window.__passport = { stats, board, summary };
+window.__passport = { stats, board, summary, placesOf, get S(){ return S; } };
 })();

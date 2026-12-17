@@ -17,6 +17,8 @@ window.SCORE_CONFIG = {
   freqM: 4,              // Frequency = 100*(1-e^(-trips/m))
   // Lived here = min(livedCap, livedPerYrPow*years^livedExp) flat pts, ungated (1y ~ 7.4, 2y ~ 9.1, 5y ~ 11.2, 10y ~ 14.8)
   livedPerYrPow: 7.4, livedExp: 0.3, livedCap: 25,
+  // Lived-here damping for big regional countries: bonus x (base + (1-base)*min(1, citiesSeen/cities)). US 10y NYC only ~25
+  livedDamp: { USA:{ base:0.5, cities:3 } },
   bornHere: 10,          // flat boost if born in the country (pending Jeff)
 };
 
