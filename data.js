@@ -10,7 +10,7 @@ window.SCORE_CONFIG = {
   depthK:      { micro:5, small:10, medium:20, large:40, massive:80 },
   freqM: 3,              // Frequency = 100*(1-e^(-trips/m))
   // Lived here = min(livedCap, livedPerSqrtYr*sqrt(years)) flat pts on top
-  livedPerSqrtYr: 4, livedCap: 15,
+  livedPerSqrtYr: 10, livedCap: 25,
   bornHere: 10,          // flat boost if born in the country (pending Jeff)
 };
 

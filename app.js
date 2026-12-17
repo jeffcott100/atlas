@@ -137,7 +137,7 @@ ${hills(470, 90, tint(b,.4))}${marks[k]}${hills(560, 60, tint(a,.3))}${hills(650
 }
 
 // ---------- scoring ----------
-const rw = (list, seen) => { let n=0, d=0; list.forEach((x,i)=>{ d+=1/(i+1); if(seen.has(x)) n+=1/(i+1); }); return d?n/d*100:0; };
+const rw = (list, seen) => { let n=0, d=0; list.forEach((x,i)=>{ d+=1/Math.sqrt(i+1); if(seen.has(x)) n+=1/Math.sqrt(i+1); }); return d?n/d*100:0; };
 function stats(uid, code){
   const ts = S.trips.filter(t=>t.user===uid && t.country===code);
   if(!ts.length) return null;
@@ -151,11 +151,11 @@ function stats(uid, code){
   const iconicSeen = iconic.filter(x=>all.has(x));
   const cities = Math.min(100, rw(cityList, all) + iconicSeen.length*CFG.iconicBonus[size] + cityExtras*CFG.extraCredit);
   // sites + natural wonders, each ranked within its own list
-  let n=0,d=0; [p.site,p.nature].forEach(l=>l.forEach((x,i)=>{ d+=1/(i+1); if(all.has(x)) n+=1/(i+1); }));
+  let n=0,d=0; [p.site,p.nature].forEach(l=>l.forEach((x,i)=>{ d+=1/Math.sqrt(i+1); if(all.has(x)) n+=1/Math.sqrt(i+1); }));
   const sites = Math.min(100, (d?n/d*100:0) + offList.length*CFG.extraCredit);
   const weeks = ts.reduce((a,t)=>a+(t.lived?0:(+t.weeks||0)),0), livedMo = ts.reduce((a,t)=>a+(+t.lived||0),0);
   const lived = livedMo ? Math.min(CFG.livedCap, CFG.livedPerSqrtYr*Math.sqrt(livedMo/12)) : 0;
-  const depth = 100*(1-Math.exp(-weeks*7/CFG.depthK[size])), freq = 100*(1-Math.exp(-ts.length/CFG.freqM));
+  const depth = 100*(1-Math.exp(-(weeks*7+livedMo*30)/CFG.depthK[size])), freq = 100*(1-Math.exp(-ts.length/CFG.freqM));
   const u = user(uid), born = u && u.born===code ? CFG.bornHere : 0, w = CFG.weights;
   const parts = {cities:cities*w.cities, sites:sites*w.sites, depth:depth*w.depth, freq:freq*w.freq, born, lived};
   return { uid, code, trips: ts.length, weeks, livedMo, seenCity, seenSite, seenNat, offList, iconicSeen, cityCount:cityList.length+iconic.length,
