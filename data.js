@@ -1,16 +1,22 @@
 // ===== Atlas index: edit freely, all tuning lives here =====
 // composite = sites*w.sites + cities*w.cities + depth*w.depth + freq*w.freq (+ bornHere), capped at 100
 window.SCORE_CONFIG = {
-  weights: { cities: 0.50, sites: 0.30, depth: 0.10, freq: 0.10 },
-  // City list counted per country size (top N, 1/rank weighted); iconic cities always count + flat bonus pts
-  cityCap:     { micro:5, small:5, medium:5, large:10, massive:10 },
+  // score = sites*w.sites + freq*w.freq + gate*(cities*w.cities + depth*w.depth) + topCity + lived (+ bornHere), capped at 100
+  weights: { cities: 0.35, sites: 0.45, depth: 0.12, freq: 0.08 },
+  // Cities: every listed city counts (no cap), 1/rank weighted; iconic cities add flat bonus pts
   iconicBonus: { micro:15, small:12, medium:8, large:5, massive:3 },
-  extraCredit: 3,        // pts per off-list city/site (within its category score, capped at 100)
+  extraCredit: 3,        // pts per off-list place (within its category score, capped at 100)
+  // Sites: curated sites + nature + every UNESCO site in the country, 1/sqrt(rank) weighted
+  us: { landmarkShare:0.4, parkShare:0.6, parksK:8, parksTotal:63 }, // USA: national parks are 60% of sites
+  // Coverage gate: gate = min(1, (coverage/ref)^pow), coverage = weighted cities+sites share
+  coverage: { ref:0.5, pow:1 },
+  // Top city: flat, ungated pts for visiting the #1 city (+topCity2 x that for #2)
+  topCity: { micro:0, small:3, medium:8, large:11, massive:3 }, topCity2: 0.4,
   // Depth = 100*(1-e^(-days/k)); bigger countries need more days
-  depthK:      { micro:5, small:10, medium:20, large:40, massive:80 },
-  freqM: 3,              // Frequency = 100*(1-e^(-trips/m))
-  // Lived here = min(livedCap, livedPerSqrtYr*sqrt(years)) flat pts on top
-  livedPerSqrtYr: 10, livedCap: 25,
+  depthK:      { micro:3, small:7, medium:30, large:60, massive:120 },
+  freqM: 4,              // Frequency = 100*(1-e^(-trips/m))
+  // Lived here = min(livedCap, livedPerYrPow*years^livedExp) flat pts, ungated (1y ~ 7.4, 2y ~ 9.1, 5y ~ 11.2, 10y ~ 14.8)
+  livedPerYrPow: 7.4, livedExp: 0.3, livedCap: 25,
   bornHere: 10,          // flat boost if born in the country (pending Jeff)
 };
 
@@ -53,7 +59,7 @@ window.PLACES = {
   KOR:{"size":"medium","city":["Seoul","Busan","Incheon","Daegu","Daejeon","Gwangju","Suwon","Ulsan","Yongin","Goyang"],"site":["Gyeongju","Changdeokgung","Jeju Volcanic Island"],"nature":["Seoraksan","Bukhansan"]},
   MNE:{"size":"small","city":["Podgorica","Nikšić","Herceg Novi","Pljevlja","Bijelo Polje","Cetinje","Bar","Berane","Budva","Ulcinj"],"site":["Kotor Old Town","Ostrog Monastery","Sveti Stefan","Perast"],"nature":["Bay of Kotor","Durmitor","Lake Skadar"],"iconic":["Kotor"]},
 };
-window.genericPlaces = function(code){ return {size:'medium',city:['Capital','Big city 1','Big city 2','Big city 3'],site:['UNESCO site 1','UNESCO site 2','UNESCO site 3'],nature:['National park 1','National park 2']}; };
+window.genericPlaces = function(code){ return {size:'medium',city:[],site:[],nature:[]}; };
 
 window.SEED_USERS = [
   {id:'jeff', name:'Jeff', color:'#f08a7e'},
@@ -86,7 +92,7 @@ window.SEED_TRIPS = [
  ['jeff','BRA','2014-06-12',2,['Rio de Janeiro','São Paulo','Tijuca','Iguaçu']],
  ['jeff','BRA','2019-02-28',1,['Salvador']],
  ['jeff','MNE','2022-06-01',2,['Kotor','Budva','Podgorica','Kotor Old Town','Ostrog Monastery','Bay of Kotor']],
- ['jeff','CRI','2018-03-01',1,['Capital','National park 1','National park 2']],
+ ['jeff','CRI','2018-03-01',1,['San José','Liberia','Area de Conservación Guanacaste']],
  ['ingrid','FRA','1995-01-01',0,['Paris','Lyon','Bordeaux','Mont-Saint-Michel','Loire Valley','Versailles','Écrins'],{lived:180}],
  ['ingrid','ITA','2017-07-01',1,['Rome','Amalfi Coast','Naples','Pompeii']],
  ['ingrid','ESP','2019-04-01',1,['Madrid','Toledo']],
@@ -96,7 +102,7 @@ window.SEED_TRIPS = [
  ['ingrid','GRC','2021-08-01',2,['Athens','Acropolis','Delphi','Meteora']],
  ['ingrid','DEU','2016-12-01',1,['Berlin','Museum Island']],
  ['ingrid','USA','2015-09-01',2,['New York','Washington DC']],
- ['ingrid','BEL','2019-10-01',1,['Capital','Big city 1']],
+ ['ingrid','BEL','2019-10-01',1,['Brussels','Antwerp']],
  ['mateo','ESP','2010-01-01',0,['Madrid','Barcelona','Seville','Valencia','Alhambra','Teide','Sagrada Família','Bilbao'],{lived:36}],
  ['mateo','PRT','2014-06-01',2,['Lisbon','Porto','Douro Valley','Belém Tower']],
  ['mateo','PRT','2018-06-01',1,['Faro','Évora']],

@@ -53,7 +53,8 @@ const TERR = {FRA:'GUF GF REU RE MTQ MQ GLP GP MYT YT NCL NC PYF PF ATF TF SPM P
 const TERR_OF = {}; Object.entries(TERR).forEach(([k,v])=>v.split(' ').forEach(x=>TERR_OF[x]=k));
 // Special cases kept as their own entry, with a note.
 const SPECIAL = {DNK:'Includes Greenland, an autonomous territory of Denmark: trips there count toward Denmark.', SAH:'Western Sahara is a disputed territory, so it is tracked on its own rather than under any country.'};
-const A2TO3 = {}; const normCode = code => { code = String(code||'').toUpperCase(); if(TERR_OF[code]) return TERR_OF[code]; if(BYCODE[code]) return code; if(!Object.keys(A2TO3).length) FEATURES.forEach(f=>{ const a=A2FIX[codeOf(f)]||f.properties.ISO_A2; if(a&&a.length===2) A2TO3[a]=codeOf(f); }); return A2TO3[code] || code; };
+const A3ALIAS = {SSD:'SDS',XKX:'KOS',ESH:'SAH',PSE:'PSX'}; // ISO-3166 alpha-3 -> map code
+const A2TO3 = {}; const normCode = code => { code = String(code||'').toUpperCase(); if(A3ALIAS[code]) code = A3ALIAS[code]; if(TERR_OF[code]) return TERR_OF[code]; if(BYCODE[code]) return code; if(!Object.keys(A2TO3).length) FEATURES.forEach(f=>{ const a=A2FIX[codeOf(f)]||f.properties.ISO_A2; if(a&&a.length===2) A2TO3[a]=codeOf(f); }); return A2TO3[code] || code; };
 const cname = code => { const c = normCode(code); if(!BYCODE[c]) return code; const p=BYCODE[c].properties; return /\./.test(p.NAME) ? (p.NAME_LONG && !/\./.test(p.NAME_LONG) ? p.NAME_LONG : p.ADMIN||p.NAME) : p.NAME; };
 const iso2 = code => { code = normCode(code); const f = BYCODE[code]; const a2 = A2FIX[code] || (f && f.properties.ISO_A2); return a2 && a2.length===2 ? a2.toLowerCase() : null; };
 const flagSvg = code => { const c = flagColors(code); return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="1" height="2" fill="${c[0]}"/><rect x="1" width="1" height="2" fill="${c[1]||'#fff'}"/><rect x="2" width="1" height="2" fill="${c[2]||c[0]}"/></svg>`); };
@@ -144,22 +145,29 @@ function stats(uid, code){
   const p = placesOf(code), size = p.size||'medium', iconic = p.iconic||[], all = new Set();
   ts.forEach(t=>(t.places||[]).forEach(x=>all.add(x)));
   const al=aliasOf(code); [...all].forEach(x=>{ if(al[x]){ all.delete(x); all.add(al[x]); } });
-  const cityList = p.city.filter(c=>!iconic.includes(c)).slice(0, CFG.cityCap[size]);
-  const inList = x => p.city.includes(x)||p.site.includes(x)||p.nature.includes(x);
-  const seenCity = p.city.filter(x=>all.has(x)), seenSite = p.site.filter(x=>all.has(x)), seenNat = p.nature.filter(x=>all.has(x));
-  const cityExtras = seenCity.filter(x=>!cityList.includes(x)&&!iconic.includes(x)).length, offList = [...all].filter(x=>!inList(x));
-  const iconicSeen = iconic.filter(x=>all.has(x));
-  const cities = Math.min(100, rw(cityList, all) + iconicSeen.length*CFG.iconicBonus[size] + cityExtras*CFG.extraCredit);
-  // sites + natural wonders, each ranked within its own list
-  let n=0,d=0; [p.site,p.nature].forEach(l=>l.forEach((x,i)=>{ d+=1/Math.sqrt(i+1); if(all.has(x)) n+=1/Math.sqrt(i+1); }));
-  const sites = Math.min(100, (d?n/d*100:0) + offList.length*CFG.extraCredit);
+  const cityList = p.city.filter(c=>!iconic.includes(c)); // no cap: every listed city counts, 1/rank weighted
+  const tail = whcOf(code).filter(x=>!p.site.includes(x)&&!p.nature.includes(x)&&!al[x]); // UNESCO not already listed
+  const siteList = [...p.site, ...p.nature, ...tail];
+  const inList = x => p.city.includes(x)||siteList.includes(x);
+  const seenCity = p.city.filter(x=>all.has(x)), seenSite = p.site.concat(tail).filter(x=>all.has(x)), seenNat = p.nature.filter(x=>all.has(x));
+  const offList = [...all].filter(x=>!inList(x)), iconicSeen = iconic.filter(x=>all.has(x));
+  let n=0,d=0; cityList.forEach((x,i)=>{ d+=1/(i+1); if(all.has(x)) n+=1/(i+1); });
+  const cities = Math.min(100, (d?n/d*100:0) + iconicSeen.length*CFG.iconicBonus[size]);
+  let sites, parks = 0;
+  if(code==='USA'){ const np = new Set([...extraOf('USA','np')]); (window.US_NP_GEO||[]).forEach(r=>{ if(all.has(r[0])) np.add(r[0]); }); parks = np.size;
+    const u = CFG.us, pk = 100*(1-Math.exp(-parks/u.parksK))/(1-Math.exp(-u.parksTotal/u.parksK));
+    sites = Math.min(100, u.landmarkShare*rw([...p.site, ...tail], all) + u.parkShare*pk + offList.filter(x=>!np.has(x)).length*CFG.extraCredit); }
+  else sites = Math.min(100, rw(siteList, all) + offList.length*CFG.extraCredit);
+  const w = CFG.weights, cov = (cities*w.cities+sites*w.sites)/(100*(w.cities+w.sites));
+  const gate = Math.min(1, Math.pow(cov/CFG.coverage.ref, CFG.coverage.pow)); // shallow coverage discounts cities+depth
   const weeks = ts.reduce((a,t)=>a+(t.lived?0:(+t.weeks||0)),0), livedMo = ts.reduce((a,t)=>a+(+t.lived||0),0);
-  const lived = livedMo ? Math.min(CFG.livedCap, CFG.livedPerSqrtYr*Math.sqrt(livedMo/12)) : 0;
+  const lived = livedMo ? Math.min(CFG.livedCap, CFG.livedPerYrPow*Math.pow(livedMo/12, CFG.livedExp)) : 0;
   const depth = 100*(1-Math.exp(-(weeks*7+livedMo*30)/CFG.depthK[size])), freq = 100*(1-Math.exp(-ts.length/CFG.freqM));
-  const u = user(uid), born = u && u.born===code ? CFG.bornHere : 0, w = CFG.weights;
-  const parts = {cities:cities*w.cities, sites:sites*w.sites, depth:depth*w.depth, freq:freq*w.freq, born, lived};
-  return { uid, code, trips: ts.length, weeks, livedMo, seenCity, seenSite, seenNat, offList, iconicSeen, cityCount:cityList.length+iconic.length,
-    siteCount:p.site.length+p.nature.length, seen:[...all], parts,
+  const top = CFG.topCity[size]*((all.has(p.city[0])?1:0)+(all.has(p.city[1])?CFG.topCity2:0));
+  const u = user(uid), born = u && u.born===code ? CFG.bornHere : 0;
+  const parts = {cities:gate*cities*w.cities+top, sites:sites*w.sites, depth:gate*depth*w.depth, freq:freq*w.freq, born, lived};
+  return { uid, code, trips: ts.length, weeks, livedMo, parks, seenCity, seenSite, seenNat, offList, iconicSeen, cityCount:cityList.length+iconic.length,
+    siteCount:siteList.length, seen:[...all], parts,
     score: Math.min(100, parts.cities+parts.sites+parts.depth+parts.freq+born+lived) };
 }
 function board(code){ return S.users.map(u=>stats(u.id,code)).filter(Boolean).sort((a,b)=>b.score-a.score); }
@@ -511,10 +519,10 @@ function breakdownCard(s, rank, leaderScore){
       <div><b>${esc(u.name)}${s.uid===ME?' (me)':''}</b>${lead?` <span class="crown" style="background:${u.color}">${ico('crown',12,2.4)} Top explorer</span>`:`<div class="sub">${pct(leaderScore-s.score)} behind</div>`}</div>
       <div class="score">${pct(s.score)}</div></div>
     <div class="bar"><b style="width:${s.score}%;background:${u.color}"></b></div>
-    <details class="bdx"><summary>Score breakdown</summary><div class="bd"><span>Cities ${s.seenCity.length}/${s.cityCount} (50%)</span><span>${f1(s.parts.cities)}</span>
-      <span>Sites + nature ${s.seenSite.length+s.seenNat.length}/${s.siteCount} (30%)</span><span>${f1(s.parts.sites)}</span>
-      <span>Depth ${fmtWk(s.weeks)} ${wkLabel(s.weeks).toLowerCase()} (10%)</span><span>${f1(s.parts.depth)}</span>${s.livedMo?`<span>Lived here ${livedLabel(s.livedMo)} (bonus)</span><span>${f1(s.parts.lived)}</span>`:''}
-      <span>Frequency ${pl(s.trips,'trip')} (10%)</span><span>${f1(s.parts.freq)}</span>${s.parts.born?`<span>Born here</span><span>+${f1(s.parts.born)}</span>`:''}</div>
+    <details class="bdx"><summary>Score breakdown</summary><div class="bd"><span>Cities ${s.seenCity.length}/${s.cityCount} (${Math.round(CFG.weights.cities*100)}%)</span><span>${f1(s.parts.cities)}</span>
+      <span>Sites + nature ${s.seenSite.length+s.seenNat.length}/${s.siteCount}${s.code==='USA'?` · ${s.parks} parks`:''} (${Math.round(CFG.weights.sites*100)}%)</span><span>${f1(s.parts.sites)}</span>
+      <span>Depth ${fmtWk(s.weeks)} ${wkLabel(s.weeks).toLowerCase()} (${Math.round(CFG.weights.depth*100)}%)</span><span>${f1(s.parts.depth)}</span>${s.livedMo?`<span>Lived here ${livedLabel(s.livedMo)} (bonus)</span><span>${f1(s.parts.lived)}</span>`:''}
+      <span>Frequency ${pl(s.trips,'trip')} (${Math.round(CFG.weights.freq*100)}%)</span><span>${f1(s.parts.freq)}</span>${s.parts.born?`<span>Born here</span><span>+${f1(s.parts.born)}</span>`:''}</div>
     <div class="places">${s.seen.length?Object.keys(TYPES).map(t=>[t, s.seen.filter(x=>typeOf(s.code,x)===t)]).filter(x=>x[1].length).map(([l,v])=>`<b>${l}</b> ${esc(v.join(' · '))}`).join('<br>'):'No listed places yet'}</div></details></div>`;
 }
 const TNAMES = {FRA:'French Guiana, Réunion, Martinique, Guadeloupe, Mayotte, New Caledonia, French Polynesia and other overseas France', USA:'Puerto Rico, Guam, the US Virgin Islands and other US territories', GBR:'Gibraltar, the Falklands, Bermuda, the Cayman Islands and other British territories', NLD:'Aruba, Curaçao, Sint Maarten and the Caribbean Netherlands', DNK:'the Faroe Islands', NOR:'Svalbard', AUS:'Norfolk, Christmas and Cocos Islands', NZL:'the Cook Islands, Niue and Tokelau', CHN:'Hong Kong and Macau', FIN:'the Åland Islands'};
