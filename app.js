@@ -6,14 +6,15 @@ const A2FIX = {FRA:'FR',NOR:'NO',KOS:'XK',CYN:'CY',SOL:'SO'};
 
 // ---------- state ----------
 function seed(){
-  return { users: SEED_USERS, trips: SEED_TRIPS.map((t,i)=>({id:'s'+i,user:t[0],country:t[1],start:t[2],weeks:t[3],places:t[4]})) };
+  return { users: SEED_USERS, trips: SEED_TRIPS.map((t,i)=>({id:'s'+i,user:t[0],country:t[1],start:t[2],weeks:t[3],places:t[4],...(t[5]&&t[5].lived?{lived:t[5].lived}:{})})) };
 }
 let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){}
 if(!S || !S.users) S = seed();
 // profiles v3: fictional demo friends; reset saved data from older demo rosters
-if(S.pal!==3 || S.users.some(u=>!SEED_USERS.find(s=>s.id===u.id))){ const mine=(S.trips||[]).filter(t=>t.user==='jeff' && /^p/.test(t.id)); S = seed(); S.trips.push(...mine); S.pal=3; localStorage.setItem(KEY, JSON.stringify(S)); }
+if(S.pal!==3 || S.lv!==1 || S.users.some(u=>!SEED_USERS.find(s=>s.id===u.id))){ const mine=(S.trips||[]).filter(t=>t.user==='jeff' && /^p/.test(t.id)); S = seed(); S.trips.push(...mine); S.pal=3; S.lv=1; localStorage.setItem(KEY, JSON.stringify(S)); }
 const fmtWk = w => { w=+w||0; return w<10 ? String(+w.toFixed(1)) : String(Math.round(w)); };
 const wkLabel = w => fmtWk(w)==='1' ? 'Week' : 'Weeks';
+const livedLabel = m => m>=12 ? `${+(m/12).toFixed(m%12?1:0)} yr${m===12?'':'s'}` : `${m} mo`;
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 save();
 const user = id => S.users.find(u=>u.id===id);
@@ -131,13 +132,14 @@ function stats(uid, code){
   // sites + natural wonders, each ranked within its own list
   let n=0,d=0; [p.site,p.nature].forEach(l=>l.forEach((x,i)=>{ d+=1/(i+1); if(all.has(x)) n+=1/(i+1); }));
   const sites = Math.min(100, (d?n/d*100:0) + offList.length*CFG.extraCredit);
-  const weeks = ts.reduce((a,t)=>a+(+t.weeks||0),0);
+  const weeks = ts.reduce((a,t)=>a+(t.lived?0:(+t.weeks||0)),0), livedMo = ts.reduce((a,t)=>a+(+t.lived||0),0);
+  const lived = livedMo ? Math.min(CFG.livedCap, CFG.livedPerSqrtYr*Math.sqrt(livedMo/12)) : 0;
   const depth = 100*(1-Math.exp(-weeks*7/CFG.depthK[size])), freq = 100*(1-Math.exp(-ts.length/CFG.freqM));
   const u = user(uid), born = u && u.born===code ? CFG.bornHere : 0, w = CFG.weights;
-  const parts = {cities:cities*w.cities, sites:sites*w.sites, depth:depth*w.depth, freq:freq*w.freq, born};
-  return { uid, code, trips: ts.length, weeks, seenCity, seenSite, seenNat, offList, iconicSeen, cityCount:cityList.length+iconic.length,
+  const parts = {cities:cities*w.cities, sites:sites*w.sites, depth:depth*w.depth, freq:freq*w.freq, born, lived};
+  return { uid, code, trips: ts.length, weeks, livedMo, seenCity, seenSite, seenNat, offList, iconicSeen, cityCount:cityList.length+iconic.length,
     siteCount:p.site.length+p.nature.length, seen:[...all], parts,
-    score: Math.min(100, parts.cities+parts.sites+parts.depth+parts.freq+born) };
+    score: Math.min(100, parts.cities+parts.sites+parts.depth+parts.freq+born+lived) };
 }
 function board(code){ return S.users.map(u=>stats(u.id,code)).filter(Boolean).sort((a,b)=>b.score-a.score); }
 function allCountries(){ return [...new Set(S.trips.map(t=>t.country))]; }
@@ -376,7 +378,7 @@ function breakdownCard(s, rank, leaderScore){
     <div class="bar"><b style="width:${s.score}%;background:${u.color}"></b></div>
     <details class="bdx"><summary>Score breakdown</summary><div class="bd"><span>Cities ${s.seenCity.length}/${s.cityCount} (50%)</span><span>${f1(s.parts.cities)}</span>
       <span>Sites + nature ${s.seenSite.length+s.seenNat.length}/${s.siteCount} (30%)</span><span>${f1(s.parts.sites)}</span>
-      <span>Depth ${fmtWk(s.weeks)} ${wkLabel(s.weeks).toLowerCase()} (10%)</span><span>${f1(s.parts.depth)}</span>
+      <span>Depth ${fmtWk(s.weeks)} ${wkLabel(s.weeks).toLowerCase()} (10%)</span><span>${f1(s.parts.depth)}</span>${s.livedMo?`<span>Lived here ${livedLabel(s.livedMo)} (bonus)</span><span>${f1(s.parts.lived)}</span>`:''}
       <span>Frequency ${s.trips} trips (10%)</span><span>${f1(s.parts.freq)}</span>${s.parts.born?`<span>Born here</span><span>+${f1(s.parts.born)}</span>`:''}</div>
     <div class="places">${s.seen.length?Object.keys(TYPES).map(t=>[t, s.seen.filter(x=>typeOf(s.code,x)===t)]).filter(x=>x[1].length).map(([l,v])=>`<b>${l}</b> ${esc(v.join(' · '))}`).join('<br>'):'No listed places yet'}</div></details></div>`;
 }
@@ -391,6 +393,7 @@ function showCountry(code){
   let html = `<div class="chero">${banner(code)}
     <div class="info">${flagImg(code,48)}<h2>${esc(cname(code))}</h2><button class="wishbtn${WISH.includes(code)?' on':''}" id="wishBtn" aria-label="Wishlist">${ico('star',16,2.4)}<span>${WISH.includes(code)?'On wishlist':'Wishlist'}</span></button>
     ${L?`<span class="lead"><i style="background:${L.color}"></i>${b[0].uid===VU()?'Most explored by '+vn:'Most explored by '+(b[0].uid===ME?'you':esc(L.name))} · ${pct(b[0].score)}</span>${b[0].uid!==VU()?`<span class="lead"><i style="background:${V.color}"></i>${VU()===ME?'You':esc(V.name)}: ${vr?'#'+vr+' · '+pct(mine.score):'not yet explored'}</span>`:''}`:`<span class="lead"><i style="background:#ddd"></i>Not yet explored</span>`}
+    ${mine&&mine.livedMo?`<span class="lead lived">${ico('pin',13,2.2)} Lived here · ${livedLabel(mine.livedMo)}</span>`:''}
     ${b.length>1?`<span class="lead cont">${ico('globe',13,2.2)} Shared · ${b.length} travelers</span>`:''}</div></div>`;
   html += `<div class="tiles">${tile('star', mine?f1(mine.score)+'%':'–',VU()===ME?'Your score':esc(V.name)+"'s score")}${tile('cal', fmtWk(mine?mine.weeks:0), wkLabel(mine?mine.weeks:0))}${tile('plane', myTrips.length,'Trips')}${tile('pin', mine?mine.seen.length:0,'Places')}</div>`;
   if(SPECIAL[code]) html += `<div class="tnote">${ico('globe',15,2.2)}<span>${esc(SPECIAL[code])}</span></div>`;
@@ -579,7 +582,7 @@ function showProfile(uid){
   html += `<h3>Countries</h3><div class="clist">` + cs.map(({c,s,b})=>{ const lead=b[0].uid===u.id; return `<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${s.trips} trips · ${+s.weeks.toFixed(1)} wk · ${lead?'<span style="color:'+u.color+'">top explorer</span>':'#'+(b.findIndex(x=>x.uid===u.id)+1)+' of '+b.length}</div></div><div class="score" style="font-size:16px">${pct(s.score)}</div></div></div>`; }).join('') + `</div>`;
   if(u.id===ME){
     const mineTrips = S.trips.filter(t=>t.user===ME).sort((a,b)=>b.start.localeCompare(a.start));
-    html += `<h3>Your trips</h3>` + mineTrips.map(t=>`<div class="card"><div class="row">${flagImg(t.country,26)}<div><b>${esc(cname(t.country))}</b><div class="sub">${esc(t.start)} · ${t.weeks} wk · ${(t.places||[]).length} places</div></div><button class="chip" style="margin-left:auto" data-del="${t.id}">Delete</button></div></div>`).join('');
+    html += `<h3>Your trips</h3>` + mineTrips.map(t=>`<div class="card"><div class="row">${flagImg(t.country,26)}<div><b>${esc(cname(t.country))}</b><div class="sub">${esc(t.start)} · ${t.lived?'lived '+livedLabel(t.lived):t.weeks+' wk'} · ${(t.places||[]).length} places</div></div><button class="chip" style="margin-left:auto" data-del="${t.id}">Delete</button></div></div>`).join('');
     html += `<button class="btn ghost" id="resetBtn">Reset demo data</button>`;
   }
   openSheet(html,'full');
@@ -712,9 +715,9 @@ function recapYears(){ return [...new Set(S.trips.filter(t=>t.user===ME).map(t=>
 function recapData(year){
   const ts = S.trips.filter(t=>t.user===ME && +String(t.start).slice(0,4)===year);
   const cs = [...new Set(ts.map(t=>t.country))], fy = firstYears(), fresh = cs.filter(c=>fy[c]===year);
-  const per = {}; ts.forEach(t=>{ per[t.country]=(per[t.country]||0)+(t.weeks||0)*7+(t.places||[]).length; });
+  const per = {}; ts.forEach(t=>{ per[t.country]=(per[t.country]||0)+(t.lived?0:(t.weeks||0))*7+(t.places||[]).length; });
   const top = cs.slice().sort((a,b)=>per[b]-per[a])[0];
-  const places = ts.reduce((a,t)=>a+(t.places||[]).length,0), weeks = ts.reduce((a,t)=>a+(+t.weeks||0),0);
+  const places = ts.reduce((a,t)=>a+(t.places||[]).length,0), weeks = ts.reduce((a,t)=>a+(t.lived?0:(+t.weeks||0)),0);
   return {year, cs, fresh, top, places, weeks};
 }
 const loadImg = src => new Promise(r=>{ if(!src) return r(null); const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>r(i); i.onerror=()=>r(null); i.src=src; });
@@ -780,7 +783,8 @@ function manualForm(pre, prefill){
   box.innerHTML = `<label>Who</label><select id="fUser">${S.users.map(u=>`<option value="${u.id}">${esc(u.name)}${u.id===ME?' (you)':''}</option>`).join('')}</select>
    <label>Country</label><select id="fCountry">${countryOptions(code)}</select>
    <div class="two"><div><label>Start date</label><input type="date" id="fStart" value="${(prefill&&prefill.start)||new Date().toISOString().slice(0,10)}"></div>
-   <div><label>Length (weeks)</label><input type="number" id="fWeeks" min="0.1" step="0.5" value="${(prefill&&prefill.weeks)||1}"></div></div>
+   <div><label>Length</label><div style="display:flex;gap:6px"><input type="number" id="fWeeks" min="0.1" step="0.5" value="${(prefill&&prefill.weeks)||1}" style="flex:1;min-width:0"><select id="fUnit" style="width:auto"></select></div></div></div>
+   <div class="seg" id="fKind"><button data-k="trip" class="on">✈️ Trip</button><button data-k="lived">🏠 Lived here</button></div>
    <label>Places visited</label><div id="fPlaces"></div>
    <button class="btn" id="fSave">Save trip</button><div id="fPreview" class="sub" style="margin-top:10px;text-align:center"></div>`;
   const draw = () => {
@@ -789,9 +793,12 @@ function manualForm(pre, prefill){
     $('#fPlaces').querySelectorAll('.pcard').forEach(ch=>ch.onclick=()=>{ ch.classList.toggle('on'); ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop'); });
     if(!PLACES[c]) $('#fPlaces').insertAdjacentHTML('beforeend','<div class="sub" style="width:100%">Placeholder list for this country (real lists coming).</div>');
   };
+  let kind='trip'; const units = () => { $('#fUnit').innerHTML = (kind==='trip'?[['d','days'],['w','weeks']]:[['m','months'],['y','years']]).map(([v,l],i)=>`<option value="${v}"${i===1?' selected':''}>${l}</option>`).join(''); $('#fWeeks').value = 1; };
+  $('#fKind').querySelectorAll('button').forEach(bt=>bt.onclick=()=>{ kind=bt.dataset.k; $('#fKind').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===bt)); units(); $('#fSave').textContent = kind==='trip'?'Save trip':'Save lived here'; }); units();
   $('#fCountry').onchange = draw; draw();
   $('#fSave').onclick = () => {
-    const t = {id:'t'+Date.now(), user:$('#fUser').value, country:normCode($('#fCountry').value), start:$('#fStart').value, weeks: Math.max(0.1, +$('#fWeeks').value||1),
+    const t = {id:'t'+Date.now(), user:$('#fUser').value, country:normCode($('#fCountry').value), start:$('#fStart').value, ...(()=>{ const v=Math.max(0.1,+$('#fWeeks').value||1), u=$('#fUnit').value;
+        return kind==='lived' ? {weeks:0, lived:Math.max(1,Math.round(u==='y'?v*12:v))} : {weeks:+(u==='d'?v/7:v).toFixed(2)}; })(),
       places:[...$('#fPlaces').querySelectorAll('.pcard.on')].map(c=>c.dataset.p)};
     const before = board(t.country)[0], firstTime = t.user===ME && !stats(ME, t.country);
     S.trips.push(t); save(); refresh();

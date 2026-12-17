@@ -9,6 +9,8 @@ window.SCORE_CONFIG = {
   // Depth = 100*(1-e^(-days/k)); bigger countries need more days
   depthK:      { micro:5, small:10, medium:20, large:40, massive:80 },
   freqM: 3,              // Frequency = 100*(1-e^(-trips/m))
+  // Lived here = min(livedCap, livedPerSqrtYr*sqrt(years)) flat pts on top
+  livedPerSqrtYr: 4, livedCap: 15,
   bornHere: 10,          // flat boost if born in the country (pending Jeff)
 };
 
@@ -62,9 +64,9 @@ window.SEED_USERS = [
   {id:'amara', name:'Amara', color:'#e98fc0'},
   {id:'theo', name:'Theo', color:'#5fc3d6'},
 ];
-// [user, country, startDate, weeks, places[]]
+// [user, country, startDate, weeks, places[], {lived:months}?]  lived = Lived here (excluded from weeks)
 window.SEED_TRIPS = [
- ['jeff','USA','2008-01-01',520,['Washington DC','New York','San Francisco','Los Angeles','Chicago','Grand Canyon','Yosemite','Zion','Statue of Liberty','Yellowstone']],
+ ['jeff','USA','2008-01-01',0,['Washington DC','New York','San Francisco','Los Angeles','Chicago','Grand Canyon','Yosemite','Zion','Statue of Liberty','Yellowstone'],{lived:120}],
  ['jeff','USA','2019-06-10',2,['Miami','Acadia']],
  ['jeff','FRA','2016-05-02',2,['Paris','Versailles','Lyon']],
  ['jeff','FRA','2022-07-15',1.5,['Nice','Marseille','Calanques']],
@@ -85,7 +87,7 @@ window.SEED_TRIPS = [
  ['jeff','BRA','2019-02-28',1,['Salvador']],
  ['jeff','MNE','2022-06-01',2,['Kotor','Budva','Podgorica','Kotor Old Town','Ostrog Monastery','Bay of Kotor']],
  ['jeff','CRI','2018-03-01',1,['Capital','National park 1','National park 2']],
- ['ingrid','FRA','1995-01-01',780,['Paris','Lyon','Bordeaux','Mont-Saint-Michel','Loire Valley','Versailles','Écrins']],
+ ['ingrid','FRA','1995-01-01',0,['Paris','Lyon','Bordeaux','Mont-Saint-Michel','Loire Valley','Versailles','Écrins'],{lived:180}],
  ['ingrid','ITA','2017-07-01',1,['Rome','Amalfi Coast','Naples','Pompeii']],
  ['ingrid','ESP','2019-04-01',1,['Madrid','Toledo']],
  ['ingrid','CHE','2020-01-05',2,['Geneva','Zurich','Lavaux','Jungfrau-Aletsch']],
@@ -95,7 +97,7 @@ window.SEED_TRIPS = [
  ['ingrid','DEU','2016-12-01',1,['Berlin','Museum Island']],
  ['ingrid','USA','2015-09-01',2,['New York','Washington DC']],
  ['ingrid','BEL','2019-10-01',1,['Capital','Big city 1']],
- ['mateo','ESP','2010-01-01',156,['Madrid','Barcelona','Seville','Valencia','Alhambra','Teide','Sagrada Família','Bilbao']],
+ ['mateo','ESP','2010-01-01',0,['Madrid','Barcelona','Seville','Valencia','Alhambra','Teide','Sagrada Família','Bilbao'],{lived:36}],
  ['mateo','PRT','2014-06-01',2,['Lisbon','Porto','Douro Valley','Belém Tower']],
  ['mateo','PRT','2018-06-01',1,['Faro','Évora']],
  ['mateo','ITA','2019-05-01',3,['Rome','Milan','Venice','Cinque Terre','Dolomites','Florence']],
@@ -110,7 +112,7 @@ window.SEED_TRIPS = [
  ['mateo','JPN','2025-10-01',1,['Sapporo','Fukuoka','Nikko']],
  ['mateo','USA','2012-07-01',3,['New York','Chicago','Los Angeles']],
  ['mateo','PER','2016-03-15',1,['Lima','Cusco','Machu Picchu','Nazca Lines']],
- ['kiri','AUS','2005-01-01',260,['Sydney','Melbourne','Canberra','Sydney Opera House','Great Barrier Reef','Uluru','Blue Mountains','Brisbane','Daintree']],
+ ['kiri','AUS','2005-01-01',0,['Sydney','Melbourne','Canberra','Sydney Opera House','Great Barrier Reef','Uluru','Blue Mountains','Brisbane','Daintree'],{lived:60}],
  ['kiri','NZL','2011-12-01',3,['Auckland','Queenstown','Fiordland','Abel Tasman','Te Wahipounamu']],
  ['kiri','NZL','2019-01-01',2,['Wellington','Tongariro']],
  ['kiri','IDN','2014-07-01',2,['Denpasar','Mount Bromo','Borobudur','Yogyakarta']],
@@ -122,8 +124,8 @@ window.SEED_TRIPS = [
  ['kiri','JPN','2022-03-25',2,['Sapporo','Nikko','Kyoto Temples']],
  ['kiri','GBR','2009-01-01',30,['London','Edinburgh','Manchester']],
  ['kiri','ZAF','2023-10-01',2,['Cape Town','Kruger','Table Mountain','Robben Island']],
- ['bao','VNM','1990-01-01',520,['Hanoi','Ho Chi Minh City','Da Nang','Hội An','Huế','Phong Nha']],
- ['bao','USA','2001-01-01',600,['Los Angeles','San Francisco','Yosemite','Grand Canyon','Zion','Glacier','Washington DC']],
+ ['bao','VNM','1990-01-01',0,['Hanoi','Ho Chi Minh City','Da Nang','Hội An','Huế','Phong Nha'],{lived:120}],
+ ['bao','USA','2001-01-01',0,['Los Angeles','San Francisco','Yosemite','Grand Canyon','Zion','Glacier','Washington DC'],{lived:138}],
  ['bao','CAN','2012-06-01',3,['Toronto','Vancouver','Banff','Jasper','Ottawa','Pacific Rim']],
  ['bao','KOR','2016-04-01',2,['Seoul','Busan','Gyeongju']],
  ['bao','KOR','2019-04-01',1,['Jeju Volcanic Island','Seoraksan']],
@@ -133,7 +135,7 @@ window.SEED_TRIPS = [
  ['bao','FRA','2015-09-15',1,['Paris']],
  ['bao','IND','2020-01-10',3,['New Delhi','Jaipur','Taj Mahal','Red Fort','Mumbai']],
  ['bao','MEX','2011-11-01',1,['Cancún','Chichén Itzá']],
- ['amara','ZAF','1998-01-01',400,['Johannesburg','Cape Town','Durban','Kruger','Table Mountain','Robben Island']],
+ ['amara','ZAF','1998-01-01',0,['Johannesburg','Cape Town','Durban','Kruger','Table Mountain','Robben Island'],{lived:92}],
  ['amara','EGY','2017-03-01',2,['Cairo','Luxor','Giza Pyramids','Valley of the Kings']],
  ['amara','MAR','2019-10-01',2,['Marrakesh','Fes','Fes Medina','Aït Benhaddou','Toubkal']],
  ['amara','GBR','2012-09-01',50,['London','Manchester','Bath','Peak District']],
@@ -144,7 +146,7 @@ window.SEED_TRIPS = [
  ['theo','USA','2016-07-01',3,['San Francisco','Los Angeles','Yosemite','Zion','Glacier']],
  ['theo','ISL','2018-06-01',2,['Reykjavík','Akureyri','Þingvellir','Vatnajökull','Snæfellsjökull','Skaftafell']],
  ['theo','NOR','2019-07-01',2,['Oslo','Bergen','Tromsø','Geirangerfjord','Lofoten Region']],
- ['theo','DEU','2008-01-01',150,['Berlin','Munich','Hamburg','Black Forest','Neuschwanstein Region']],
+ ['theo','DEU','2008-01-01',0,['Berlin','Munich','Hamburg','Black Forest','Neuschwanstein Region'],{lived:36}],
  ['theo','AUT','2015-12-01',1,['Vienna','Salzburg','Hallstatt']],
  ['theo','CZE','2017-04-01',1,['Prague','Prague Center','Český Krumlov']],
  ['theo','JPN','2023-04-01',2,['Tokyo','Kyoto','Mount Fuji','Himeji Castle']],
