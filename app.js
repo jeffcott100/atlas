@@ -17,10 +17,11 @@ const wkLabel = w => fmtWk(w)==='1' ? 'Week' : 'Weeks';
 const pl = (n,w,ws) => `${n} ${n===1?w:(ws||w+'s')}`;
 const livedLabel = m => m>=12 ? `${+(m/12).toFixed(m%12?1:0)} yr${m===12?'':'s'}` : `${m} mo`;
 const AVATARS=['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12','compass','globe','plane','palm'];
+const avSrc=k=>'assets/avatars/'+k+(/^p\d+$/.test(k)?'.webp':'.svg');
 const avOf = u => u.id===ME ? (localStorage.getItem('atlas.avatar')||'') : ((SEED_USERS.find(s=>s.id===u.id)||{}).avatar||'');
-const avIn = u => { const a=avOf(u); return a?`<img class="avi" src="assets/avatars/${a}.svg" alt="">`:esc(u.name[0]); };
+const avIn = u => { const a=avOf(u); return a?`<img class="avi" src="${avSrc(a)}" alt="">`:esc(u.name[0]); };
 const avBg = u => avOf(u)?'transparent':u.color;
-let AVIMG=null; const preAv=()=>{ const k=localStorage.getItem('atlas.avatar'); AVIMG=null; if(k){ const i=new Image(); i.src='assets/avatars/'+k+'.svg'; AVIMG=i; } }; preAv();
+let AVIMG=null; const preAv=()=>{ const k=localStorage.getItem('atlas.avatar'); AVIMG=null; if(k){ const i=new Image(); i.src=avSrc(k); AVIMG=i; } }; preAv();
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 save();
 const user = id => S.users.find(u=>u.id===id);
@@ -257,7 +258,7 @@ function resultsHTML(c, tap){
   const b = board(c), rows = S.users.map(u=>({u, s:(b.find(x=>x.uid===u.id)||{score:0}).score})).sort((x,y)=>y.s-x.s);
   const top = b.length ? user(b[0].uid) : null;
   return `<div class="rcard"><div class="rhead">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><small>${top?`Most explored by ${top.id===ME?'you':esc(top.name)}`:'Not yet explored'}${b.length>1?' · shared':''}</small></div></div>
-  <div class="rbars">${rows.map((r,i)=>`<div class="rb${r.s?'':' zero'}${i===0&&r.s?' top':''}">${avOf(r.u)?`<img class="sw swa" src="assets/avatars/${avOf(r.u)}.svg" alt="">`:`<i class="sw" style="background:${r.u.color}"></i>`}<span class="nm">${esc(r.u.id===ME?'You':r.u.name)}</span><span class="tr"><span style="width:${Math.max(r.s,0)}%;background:${r.u.color}"></span></span><b>${r.s?pct(r.s):'–'}</b></div>`).join('')}</div>
+  <div class="rbars">${rows.map((r,i)=>`<div class="rb${r.s?'':' zero'}${i===0&&r.s?' top':''}">${avOf(r.u)?`<img class="sw swa" src="${avSrc(avOf(r.u))}" alt="">`:`<i class="sw" style="background:${r.u.color}"></i>`}<span class="nm">${esc(r.u.id===ME?'You':r.u.name)}</span><span class="tr"><span style="width:${Math.max(r.s,0)}%;background:${r.u.color}"></span></span><b>${r.s?pct(r.s):'–'}</b></div>`).join('')}</div>
   ${tap?`<a class="rview" href="#/country/${c}">View ${esc(cname(c))} ›</a>`:''}</div>`;
 }
 // Player view: flag + name labels on that player's explored countries; smaller countries hide on overlap.
@@ -326,7 +327,7 @@ function setPlayer(uid){ closePop(); PLAYER = uid && uid!==PLAYER ? uid : null; 
 function renderLegend(){
   const lg = $('#legend'); if(!lg) return;
   lg.classList.toggle('filtered', !!PLAYER);
-  lg.innerHTML = `<button class="pchip${PLAYER?'':' on'}" data-u="">All</button>` + S.users.map(u=>`<button class="pchip${PLAYER===u.id?' on':''}${PLAYER&&PLAYER!==u.id?' dim':''}" data-u="${u.id}">${avOf(u)?`<img class="pav" src="assets/avatars/${avOf(u)}.svg" alt="">`:`<i style="background:${u.color}"></i>`}${esc(u.name)}</button>`).join('') + (PLAYER?'':`<div><i style="background:#d3d7dd"></i>Unvisited</div>`);
+  lg.innerHTML = `<button class="pchip${PLAYER?'':' on'}" data-u="">All</button>` + S.users.map(u=>`<button class="pchip${PLAYER===u.id?' on':''}${PLAYER&&PLAYER!==u.id?' dim':''}" data-u="${u.id}">${avOf(u)?`<img class="pav" src="${avSrc(avOf(u))}" alt="">`:`<i style="background:${u.color}"></i>`}${esc(u.name)}</button>`).join('') + (PLAYER?'':`<div><i style="background:#d3d7dd"></i>Unvisited</div>`);
   lg.querySelectorAll('.pchip').forEach(b=>b.onclick=()=>setPlayer(b.dataset.u||null));
   let card = $('#pcard'); if(!card){ card=document.createElement('div'); card.id='pcard'; document.body.appendChild(card); }
   if(!PLAYER){ card.hidden=true; return; }
@@ -584,7 +585,7 @@ function showProfile(uid){
   let html = `<div class="row"><div class="av" style="background:${avBg(u)};width:52px;height:52px;font-size:22px">${avIn(u)}</div><div><h2 style="margin:0">${esc(u.name)}</h2><div class="sub">${u.id===ME?'Your passport':'Friend'}</div></div></div>${u.id!==ME?`<button class="btn" onclick="location.hash='#/compare/${u.id}'">⚔️ Compare 1v1</button>`:`<button class="btn ghost" onclick="location.hash='#/share'">📤 Share my map</button>`}
    <div class="stat"><div><b>${SUM.leads[u.id].length}</b><small>Top explorer</small></div><div><b>${cs.length}</b><small>Visited</small></div><div><b>${Math.round(weeks)}</b><small>${Math.round(weeks)===1?'Week':'Weeks'} away</small></div></div>`;
   if(u.id===ME) html += `<button class="btn" onclick="location.hash='#/recap'">${ico('cal',18,2.4)} My year recap</button>` + statsHTML() + milestonesHTML() + wishHTML();
-  if(u.id===ME) html += `<label>Profile picture</label><div class="avpick"><button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="assets/avatars/${k}.svg" alt="${k}"></button>`).join('')}</div>`;
+  if(u.id===ME) html += `<label>Profile picture</label><div class="avpick"><button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" alt="${k}"></button>`).join('')}</div>`;
   if(u.id===ME) html += `<label>Your color</label><input type="color" id="myColor" value="${u.color}" style="height:44px;padding:4px">`;
   html += `<h3>Countries</h3><div class="clist">` + cs.map(({c,s,b})=>{ const lead=b[0].uid===u.id; return `<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${pl(s.trips,'trip')} · ${+s.weeks.toFixed(1)} wk · ${lead?'<span style="color:'+u.color+'">top explorer</span>':'#'+(b.findIndex(x=>x.uid===u.id)+1)+' of '+b.length}</div></div><div class="score" style="font-size:16px">${pct(s.score)}</div></div></div>`; }).join('') + `</div>`;
   if(u.id===ME){
