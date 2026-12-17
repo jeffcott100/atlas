@@ -241,7 +241,7 @@ function initGlobe(){
     center:[12,28], zoom: mob ? 0.15 : 1.15, minZoom: mob ? 0 : 0.8,
     style:{version:8, projection:{type:'mercator'},
       sources:{
-        detail:{type:'raster', tileSize:256, maxzoom:19, tiles:['a','b','c','d'].map(x=>`https://${x}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png`), attribution:'© OpenStreetMap contributors © CARTO'},
+        detail:{type:'raster', tileSize:256, maxzoom:19, tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors'},
         countries:{type:'geojson', data:countryFC()}},
       layers:[
         {id:'bg', type:'background', paint:{'background-color':'#ffffff'}},
@@ -740,7 +740,7 @@ function showCompare(oid){
   }).join('') + `</div><button class="btn" onclick="location.hash='#/share'">📤 Share my map</button>`;
   openSheet(html,'full');
   if(!window.L) return;
-  MAP = L.map('vsmap', {zoomControl:false, attributionControl:false, scrollWheelZoom:false, worldCopyJump:false, minZoom:0}).setView([25,10], 0.6);
+  MAP = L.map('vsmap', {zoomControl:false, attributionControl:true, scrollWheelZoom:false, worldCopyJump:false, minZoom:0}).setView([25,10], 0.6);
   L.geoJSON({type:'FeatureCollection', features:FEATURES}, {style:f=>{ const k = d.cat[codeOf(f)]; return {color:'#fff', weight:.6, fillColor:k?col[k]:'#ece6da', fillOpacity:1}; },
     onEachFeature:(f,l)=>{ const k=d.cat[codeOf(f)]; if(k) l.bindPopup(`<b>${esc(cname(codeOf(f)))}</b><br>${lab[k]}`); }}).addTo(MAP);
   MAP.fitBounds([[-56,-170],[78,180]]);
@@ -990,8 +990,8 @@ function showBadges(){
    <div class="bmapwrap"><div id="bmap"></div><div class="bmleg"><span><i class="on"></i>Explored</span><span><i></i>Not yet</span></div></div>
    ${badgeTab==='np' ? sec('🏞️ US National Parks', np) : sec('🏛️ UNESCO World Heritage', un)}`, 'full');
   if(window.L){ const list = badgeTab==='np'?np:un, col = badgeTab==='np'?'#2f9a5f':'#e08a1e', rend = L.canvas({padding:.3});
-    MAP = L.map('bmap', {zoomControl:true, attributionControl:false, scrollWheelZoom:false, worldCopyJump:true, minZoom:1});
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {subdomains:'abcd', maxZoom:12}).addTo(MAP);
+    MAP = L.map('bmap', {zoomControl:true, attributionControl:true, scrollWheelZoom:false, worldCopyJump:true, minZoom:1});
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:12, attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors'}).addTo(MAP);
     [...list].sort((a,b)=>a.me-b.me).forEach(x=>{ if(x.lat==null) return;
       L.circleMarker([x.lat,x.lon], {renderer:rend, radius:x.me?7:4, color:x.me?'#fff':col, weight:x.me?2.5:1, fillColor:x.me?col:'#fff', fillOpacity:x.me?1:.85})
        .bindPopup(`<b>${esc(x.n)}</b><br>${esc(x.where)} · ${x.me?'✓ You explored':'Not yet'}`).addTo(MAP); });
