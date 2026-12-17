@@ -462,3 +462,10 @@ h3 .cnt{font:800 12px Nunito,sans-serif;font-style:normal;color:var(--soft);back
 .pmk:not(.v) svg{width:10px;height:10px}
 .pmk.v{width:28px;height:28px;box-shadow:0 0 0 3px var(--c),0 2px 6px rgba(0,0,0,.5);z-index:2}
 .chero .lead.lived{margin-left:6px;color:#2a6a5a;background:#e3f4ee;padding-left:10px;gap:5px}
+.av .avi{width:100%;height:100%;border-radius:inherit;display:block}
+.pchip .pav{width:16px;height:16px;border-radius:5px;vertical-align:-3px;margin-right:2px}
+.avpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px;margin:6px 0 10px}
+.avo{border:2px solid transparent;border-radius:16px;padding:2px;background:none;cursor:pointer;aspect-ratio:1}
+.avo img,.avo .av{width:100%;height:100%;border-radius:12px;display:flex}
+.avo.on{border-color:var(--jeff)}
+.swa{width:16px!important;height:16px!important;border-radius:5px!important;background:none!important}

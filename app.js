@@ -15,6 +15,11 @@ if(S.pal!==3 || S.lv!==1 || S.users.some(u=>!SEED_USERS.find(s=>s.id===u.id))){ 
 const fmtWk = w => { w=+w||0; return w<10 ? String(+w.toFixed(1)) : String(Math.round(w)); };
 const wkLabel = w => fmtWk(w)==='1' ? 'Week' : 'Weeks';
 const livedLabel = m => m>=12 ? `${+(m/12).toFixed(m%12?1:0)} yr${m===12?'':'s'}` : `${m} mo`;
+const AVATARS=['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12','compass','globe','plane','palm'];
+const avOf = u => u.id===ME ? (localStorage.getItem('atlas.avatar')||'') : ((SEED_USERS.find(s=>s.id===u.id)||{}).avatar||'');
+const avIn = u => { const a=avOf(u); return a?`<img class="avi" src="assets/avatars/${a}.svg" alt="">`:esc(u.name[0]); };
+const avBg = u => avOf(u)?'transparent':u.color;
+let AVIMG=null; const preAv=()=>{ const k=localStorage.getItem('atlas.avatar'); AVIMG=null; if(k){ const i=new Image(); i.src='assets/avatars/'+k+'.svg'; AVIMG=i; } }; preAv();
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 save();
 const user = id => S.users.find(u=>u.id===id);
@@ -251,7 +256,7 @@ function resultsHTML(c, tap){
   const b = board(c), rows = S.users.map(u=>({u, s:(b.find(x=>x.uid===u.id)||{score:0}).score})).sort((x,y)=>y.s-x.s);
   const top = b.length ? user(b[0].uid) : null;
   return `<div class="rcard"><div class="rhead">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><small>${top?`Most explored by ${top.id===ME?'you':esc(top.name)}`:'Not yet explored'}${b.length>1?' · shared':''}</small></div></div>
-  <div class="rbars">${rows.map((r,i)=>`<div class="rb${r.s?'':' zero'}${i===0&&r.s?' top':''}"><i class="sw" style="background:${r.u.color}"></i><span class="nm">${esc(r.u.id===ME?'You':r.u.name)}</span><span class="tr"><span style="width:${Math.max(r.s,0)}%;background:${r.u.color}"></span></span><b>${r.s?pct(r.s):'–'}</b></div>`).join('')}</div>
+  <div class="rbars">${rows.map((r,i)=>`<div class="rb${r.s?'':' zero'}${i===0&&r.s?' top':''}">${avOf(r.u)?`<img class="sw swa" src="assets/avatars/${avOf(r.u)}.svg" alt="">`:`<i class="sw" style="background:${r.u.color}"></i>`}<span class="nm">${esc(r.u.id===ME?'You':r.u.name)}</span><span class="tr"><span style="width:${Math.max(r.s,0)}%;background:${r.u.color}"></span></span><b>${r.s?pct(r.s):'–'}</b></div>`).join('')}</div>
   ${tap?`<a class="rview" href="#/country/${c}">View ${esc(cname(c))} ›</a>`:''}</div>`;
 }
 // Player view: flag + name labels on that player's explored countries; smaller countries hide on overlap.
@@ -320,13 +325,13 @@ function setPlayer(uid){ closePop(); PLAYER = uid && uid!==PLAYER ? uid : null; 
 function renderLegend(){
   const lg = $('#legend'); if(!lg) return;
   lg.classList.toggle('filtered', !!PLAYER);
-  lg.innerHTML = `<button class="pchip${PLAYER?'':' on'}" data-u="">All</button>` + S.users.map(u=>`<button class="pchip${PLAYER===u.id?' on':''}${PLAYER&&PLAYER!==u.id?' dim':''}" data-u="${u.id}"><i style="background:${u.color}"></i>${esc(u.name)}</button>`).join('') + (PLAYER?'':`<div><i style="background:#d3d7dd"></i>Unvisited</div>`);
+  lg.innerHTML = `<button class="pchip${PLAYER?'':' on'}" data-u="">All</button>` + S.users.map(u=>`<button class="pchip${PLAYER===u.id?' on':''}${PLAYER&&PLAYER!==u.id?' dim':''}" data-u="${u.id}">${avOf(u)?`<img class="pav" src="assets/avatars/${avOf(u)}.svg" alt="">`:`<i style="background:${u.color}"></i>`}${esc(u.name)}</button>`).join('') + (PLAYER?'':`<div><i style="background:#d3d7dd"></i>Unvisited</div>`);
   lg.querySelectorAll('.pchip').forEach(b=>b.onclick=()=>setPlayer(b.dataset.u||null));
   let card = $('#pcard'); if(!card){ card=document.createElement('div'); card.id='pcard'; document.body.appendChild(card); }
   if(!PLAYER){ card.hidden=true; return; }
   const u = user(PLAYER), cs = allCountries().filter(c=>stats(PLAYER,c)), tot = cs.reduce((a,c)=>a+stats(PLAYER,c).score,0);
   card.hidden=false; card.style.setProperty('--c',u.color);
-  card.innerHTML = `<div class="av" style="background:${u.color}">${esc(u.name[0])}</div><div class="pci"><b>${esc(u.name)} <em>${Math.round(tot)} pts</em></b><div class="sub">${cs.length} countries · #1 in ${SUM.leads[PLAYER].length}</div></div><button aria-label="Show all">✕</button>`;
+  card.innerHTML = `<div class="av" style="background:${avBg(u)}">${avIn(u)}</div><div class="pci"><b>${esc(u.name)} <em>${Math.round(tot)} pts</em></b><div class="sub">${cs.length} countries · #1 in ${SUM.leads[PLAYER].length}</div></div><button aria-label="Show all">✕</button>`;
   card.querySelector('button').onclick=()=>setPlayer(null);
   const lt = lg.getBoundingClientRect().top; if(lt>0) card.style.bottom = Math.round(innerHeight - lt + 10)+'px';
 }
@@ -372,7 +377,7 @@ function route(){
 function breakdownCard(s, rank, leaderScore){
   const u = user(s.uid), lead = rank===0;
   return `<div class="card" style="border-color:${lead?u.color:'transparent'};${s.uid===ME?'background:'+mix(u.color,.93):''}">
-    <div class="row"><div class="av" style="background:${u.color}">${esc(u.name[0])}</div>
+    <div class="row"><div class="av" style="background:${avBg(u)}">${avIn(u)}</div>
       <div><b>${esc(u.name)}${s.uid===ME?' (you)':''}</b>${lead?` <span class="crown" style="background:${u.color}">${ico('crown',12,2.4)} Top explorer</span>`:`<div class="sub">${pct(leaderScore-s.score)} behind</div>`}</div>
       <div class="score">${pct(s.score)}</div></div>
     <div class="bar"><b style="width:${s.score}%;background:${u.color}"></b></div>
@@ -466,11 +471,11 @@ function syncGroupCounts(root){ root.querySelectorAll('.pcards .pgrp:not(.xgrp)'
 // Side-by-side: who has been here, and who has which place
 function whoViz(code, b){
   const p = placesOf(code), names = [...new Set([].concat(p.city,p.site,p.nature))], top = b[0].score||1;
-  const cols = b.map((s,i)=>{ const u=user(s.uid); return `<div class="wcol${s.uid===ME?' me':''}"><div class="wbar"><b style="height:${Math.max(6,s.score/top*100)}%;background:${u.color}"></b></div><div class="av" style="background:${u.color}">${esc(u.name[0])}</div><small>${esc(u.name)}</small><em>${pct(s.score)}</em>${i===0?'<span class="wcr">👑</span>':''}</div>`; }).join('');
+  const cols = b.map((s,i)=>{ const u=user(s.uid); return `<div class="wcol${s.uid===ME?' me':''}"><div class="wbar"><b style="height:${Math.max(6,s.score/top*100)}%;background:${u.color}"></b></div><div class="av" style="background:${avBg(u)}">${avIn(u)}</div><small>${esc(u.name)}</small><em>${pct(s.score)}</em>${i===0?'<span class="wcr">👑</span>':''}</div>`; }).join('');
   const row = n => { const t=typeOf(code,n); return `<tr><th><span class="tsym" style="color:${TYPES[t].c}">${symSvg(t,11)}</span>${esc(n)}</th>${b.map(s=>{ const u=user(s.uid), has=s.seen.includes(n); return `<td>${has?`<i style="background:${u.color}"></i>`:'<i class="no"></i>'}</td>`; }).join('')}</tr>`; };
   const seenAny = names.filter(n=>b.some(s=>s.seen.includes(n))), rest = names.filter(n=>!seenAny.includes(n));
   return `<h3>Who's been</h3><div class="card wviz"><div class="wcols">${cols}</div></div>
-   <h3>Who has which place</h3><div class="card mtx"><div class="mscroll"><table><thead><tr><th></th>${b.map(s=>{ const u=user(s.uid); return `<td><div class="av sm" style="background:${u.color}" title="${esc(u.name)}">${esc(u.name[0])}</div></td>`; }).join('')}</tr></thead><tbody>${seenAny.map(row).join('')}</tbody></table></div>
+   <h3>Who has which place</h3><div class="card mtx"><div class="mscroll"><table><thead><tr><th></th>${b.map(s=>{ const u=user(s.uid); return `<td><div class="av sm" style="background:${avBg(u)}" title="${esc(u.name)}">${avIn(u)}</div></td>`; }).join('')}</tr></thead><tbody>${seenAny.map(row).join('')}</tbody></table></div>
    ${rest.length?`<details class="mrest"><summary>${rest.length} places nobody has yet</summary><div class="places">${esc(rest.join(' · '))}</div></details>`:''}</div>`;
 }
 function bindPlaceCards(root, code){
@@ -566,7 +571,7 @@ function showCelebrate(code){
 function showLeaderboard(){
   const rows = S.users.map(u=>({u, n:SUM.leads[u.id].length, visited:allCountries().filter(c=>stats(u.id,c)).length})).sort((a,b)=>b.n-a.n||b.visited-a.visited);
   let html = `<h2>Rankings</h2><div class="sub">Ranked by countries where you are top explorer. The highest score in a country makes you its top explorer.</div><h3 class="lbl">Head to head</h3><div class="sub">Pick anyone to go 1v1.</div>${vsPicker(null)}<h3>Friends league</h3><div class="lb">`;
-  html += rows.map((r,i)=>`<div class="card" style="cursor:pointer" onclick="location.hash='#/profile/${r.u.id}'"><div class="row"><div class="rank">${i+1}</div><div class="av" style="background:${r.u.color}">${esc(r.u.name[0])}</div><div><b>${esc(r.u.name)}${r.u.id===ME?' (you)':''}</b><div class="sub">${r.visited} visited · ${SUM.leads[r.u.id].slice(0,8).map(c=>flagImg(c,18)).join(' ')}</div></div><div class="score">${r.n}</div></div>${r.u.id!==ME?`<button class="chip vs" onclick="event.stopPropagation();location.hash='#/compare/${r.u.id}'">⚔️ Compare with ${esc(r.u.name)}</button>`:`<button class="chip vs" onclick="event.stopPropagation();location.hash='#/share'">📤 Share my map</button>`}</div>`).join('');
+  html += rows.map((r,i)=>`<div class="card" style="cursor:pointer" onclick="location.hash='#/profile/${r.u.id}'"><div class="row"><div class="rank">${i+1}</div><div class="av" style="background:${avBg(r.u)}">${avIn(r.u)}</div><div><b>${esc(r.u.name)}${r.u.id===ME?' (you)':''}</b><div class="sub">${r.visited} visited · ${SUM.leads[r.u.id].slice(0,8).map(c=>flagImg(c,18)).join(' ')}</div></div><div class="score">${r.n}</div></div>${r.u.id!==ME?`<button class="chip vs" onclick="event.stopPropagation();location.hash='#/compare/${r.u.id}'">⚔️ Compare with ${esc(r.u.name)}</button>`:`<button class="chip vs" onclick="event.stopPropagation();location.hash='#/share'">📤 Share my map</button>`}</div>`).join('');
   html += `</div><h3>Closest races</h3><div class="clist">`;
   const races = allCountries().map(c=>({c,b:board(c)})).filter(x=>x.b.length>1).sort((a,b)=>(a.b[0].score-a.b[1].score)-(b.b[0].score-b.b[1].score)).slice(0,6);
   html += races.map(({c,b})=>`<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(user(b[0].uid).name)} ${pct(b[0].score)} vs ${esc(user(b[1].uid).name)} ${pct(b[1].score)}</div></div><div class="score" style="font-size:14px;color:var(--gold)">+${f1(b[0].score-b[1].score)}</div></div></div>`).join('');
@@ -575,9 +580,10 @@ function showLeaderboard(){
 function showProfile(uid){
   const u = user(uid) || user(ME), cs = allCountries().filter(c=>stats(u.id,c)).map(c=>({c,s:stats(u.id,c),b:board(c)})).sort((a,b)=>b.s.score-a.s.score);
   const weeks = cs.reduce((a,x)=>a+x.s.weeks,0);
-  let html = `<div class="row"><div class="av" style="background:${u.color};width:52px;height:52px;font-size:22px">${esc(u.name[0])}</div><div><h2 style="margin:0">${esc(u.name)}</h2><div class="sub">${u.id===ME?'Your passport':'Friend'}</div></div></div>${u.id!==ME?`<button class="btn" onclick="location.hash='#/compare/${u.id}'">⚔️ Compare 1v1</button>`:`<button class="btn ghost" onclick="location.hash='#/share'">📤 Share my map</button>`}
+  let html = `<div class="row"><div class="av" style="background:${avBg(u)};width:52px;height:52px;font-size:22px">${avIn(u)}</div><div><h2 style="margin:0">${esc(u.name)}</h2><div class="sub">${u.id===ME?'Your passport':'Friend'}</div></div></div>${u.id!==ME?`<button class="btn" onclick="location.hash='#/compare/${u.id}'">⚔️ Compare 1v1</button>`:`<button class="btn ghost" onclick="location.hash='#/share'">📤 Share my map</button>`}
    <div class="stat"><div><b>${SUM.leads[u.id].length}</b><small>Top explorer</small></div><div><b>${cs.length}</b><small>Visited</small></div><div><b>${Math.round(weeks)}</b><small>Weeks away</small></div></div>`;
   if(u.id===ME) html += `<button class="btn" onclick="location.hash='#/recap'">${ico('cal',18,2.4)} My year recap</button>` + statsHTML() + milestonesHTML() + wishHTML();
+  if(u.id===ME) html += `<label>Profile picture</label><div class="avpick"><button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="assets/avatars/${k}.svg" alt="${k}"></button>`).join('')}</div>`;
   if(u.id===ME) html += `<label>Your color</label><input type="color" id="myColor" value="${u.color}" style="height:44px;padding:4px">`;
   html += `<h3>Countries</h3><div class="clist">` + cs.map(({c,s,b})=>{ const lead=b[0].uid===u.id; return `<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${s.trips} trips · ${+s.weeks.toFixed(1)} wk · ${lead?'<span style="color:'+u.color+'">top explorer</span>':'#'+(b.findIndex(x=>x.uid===u.id)+1)+' of '+b.length}</div></div><div class="score" style="font-size:16px">${pct(s.score)}</div></div></div>`; }).join('') + `</div>`;
   if(u.id===ME){
@@ -587,6 +593,7 @@ function showProfile(uid){
   }
   openSheet(html,'full');
   body.querySelectorAll('[data-unwish]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); WISH=WISH.filter(x=>x!==b.dataset.unwish); saveWish(); showProfile(ME); });
+  document.querySelectorAll('.avo').forEach(b=>b.onclick=()=>{ b.dataset.a?localStorage.setItem('atlas.avatar',b.dataset.a):localStorage.removeItem('atlas.avatar'); preAv(); refresh(); route(); });
   const mc = $('#myColor'); if(mc) mc.oninput = e => { user(ME).color = e.target.value; document.documentElement.style.setProperty('--jeff', e.target.value); save(); refresh(); };
   body.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ S.trips = S.trips.filter(t=>t.id!==b.dataset.del); save(); refresh(); showProfile(ME); toast('Trip deleted'); });
   const rb = $('#resetBtn'); if(rb) rb.onclick = () => { if(confirm('Reset all trips to the demo data?')){ S = seed(); save(); refresh(); showProfile(ME); toast('Demo data restored'); } };
@@ -604,7 +611,7 @@ function vsData(oid){
   const ml = SUM.leads[ME], tl = SUM.leads[oid], common = [...mv].filter(c=>tv.has(c));
   return {mv, tv, cat, ml, tl, common};
 }
-function vsPicker(cur){ return `<div class="vspick">${S.users.filter(u=>u.id!==ME).map(u=>`<a class="vsp${u.id===cur?' on':''}" href="#/compare/${u.id}" style="--c:${u.color}"><span class="av" style="background:${u.color}">${esc(u.name[0])}</span>${esc(u.name)}</a>`).join('')}</div>`; }
+function vsPicker(cur){ return `<div class="vspick">${S.users.filter(u=>u.id!==ME).map(u=>`<a class="vsp${u.id===cur?' on':''}" href="#/compare/${u.id}" style="--c:${u.color}"><span class="av" style="background:${avBg(u)}">${avIn(u)}</span>${esc(u.name)}</a>`).join('')}</div>`; }
 function showCompare(oid){
   if(!oid){ const f=S.users.find(u=>u.id!==ME); if(f) oid=f.id; }
   const o = user(oid); if(!o || oid===ME){ location.hash='#/leaderboard'; return; }
@@ -612,7 +619,7 @@ function showCompare(oid){
   const col = {you:me.color, them:o.color, onlyyou:mix(me.color,.55), onlythem:mix(o.color,.55), other:'#cfc6b8'};
   const lab = {you:'Most explored by you', them:'Most explored by '+esc(o.name), onlyyou:'Only you', onlythem:'Only '+esc(o.name), other:'Both, someone else explored most'};
   const tile = (v,l,c) => `<div><b style="${c?'color:'+c:''}">${v}</b><small>${l}</small></div>`;
-  let html = `<div class="vshead"><div class="av" style="background:${me.color}">${esc(me.name[0])}</div><span>vs</span><div class="av" style="background:${o.color}">${esc(o.name[0])}</div><h2 style="margin:0 0 0 6px">You vs ${esc(o.name)}</h2></div>
+  let html = `<div class="vshead"><div class="av" style="background:${avBg(me)}">${avIn(me)}</div><span>vs</span><div class="av" style="background:${avBg(o)}">${avIn(o)}</div><h2 style="margin:0 0 0 6px">You vs ${esc(o.name)}</h2></div>
    <div class="sub" style="margin-top:6px">Compare against:</div>${vsPicker(oid)}
    <div class="sub">Each country is colored by who has explored it most.</div>
    <div id="vsmap"></div>
@@ -730,7 +737,7 @@ async function drawRecap(year){
   x.font='700 54px Fredoka, sans-serif'; x.fillStyle=ink; x.fillText('At',110,165); const aw=x.measureText('At').width; x.fillStyle=coral; x.fillText('las',110+aw,165);
   x.textAlign='right'; x.fillStyle=soft; x.font='800 30px Nunito, sans-serif'; x.fillText('YEAR IN TRAVEL',W-110,160); x.textAlign='left';
   x.fillStyle=ink; x.font='700 200px Fredoka, sans-serif'; x.fillText(String(year),100,380);
-  x.fillStyle=soft; x.font='800 40px Nunito, sans-serif'; x.fillText(me.name+"'s recap",108,445);
+  x.fillStyle=soft; x.font='800 40px Nunito, sans-serif'; x.fillText(me.name+"'s recap",108,445); if(AVIMG&&AVIMG.complete&&AVIMG.naturalWidth){ const rw=x.measureText(me.name+"'s recap").width; x.save(); x.beginPath(); x.roundRect(128+rw,398,60,60,16); x.clip(); x.drawImage(AVIMG,128+rw,398,60,60); x.restore(); }
   const by=500, bw=(W-220-40)/3;
   [[d.cs.length, d.cs.length===1?'country':'countries'],[d.fresh.length,'new ones'],[d.places,'places']].forEach(([v,l],i)=>{ const bx=110+i*(bw+20);
     x.fillStyle=i?'#fbf7f0':coral; x.beginPath(); x.roundRect(bx,by,bw,190,32); x.fill(); x.textAlign='center';
@@ -851,7 +858,7 @@ function showBadges(){
   const npSel = extraOf('USA','np');
   [...un,...np].forEach(x=>{ x.who=badgeOwners(x.codes,x.n); x.me=x.who.some(u=>u.id===ME) || (x.codes[0]==='USA' && !x.cat && npSel.has(x.n)); });
   const catL = {C:'Cultural',N:'Natural',M:'Mixed'};
-  const tok = x => `<div class="badge${x.me?' on':''}"><img class="bico" src="assets/badges/${x.ico}.svg" alt="" loading="lazy" width="56" height="56"><b>${esc(x.n)}</b><small>${esc(x.where)}${x.cat?' · '+catL[x.cat]:''}</small><div class="bwho">${x.who.filter(u=>u.id!==ME).map(u=>`<span class="av" title="${esc(u.name)}" style="background:${u.color}">${esc(u.name[0])}</span>`).join('')}</div></div>`;
+  const tok = x => `<div class="badge${x.me?' on':''}"><img class="bico" src="assets/badges/${x.ico}.svg" alt="" loading="lazy" width="56" height="56"><b>${esc(x.n)}</b><small>${esc(x.where)}${x.cat?' · '+catL[x.cat]:''}</small><div class="bwho">${x.who.filter(u=>u.id!==ME).map(u=>`<span class="av" title="${esc(u.name)}" style="background:${avBg(u)}">${avIn(u)}</span>`).join('')}</div></div>`;
   const LIM = 120;
   const sec = (title, list) => { const got = list.filter(x=>x.me), sorted = [...got, ...list.filter(x=>!x.me)], show = sorted.slice(0, LIM*(badgeMore+1));
     return `<div class="pgroup"><h3>${title} <em>${got.length}/${list.length}</em></h3><div class="bbar"><i style="width:${list.length?got.length/list.length*100:0}%"></i></div><div class="bgrid">${show.map(tok).join('')}</div>${show.length<sorted.length?`<button class="btn bmore" id="bMore">Show more (${sorted.length-show.length} left)</button>`:''}</div>`; };

@@ -57,12 +57,12 @@ window.genericPlaces = function(code){ return {size:'medium',city:['Capital','Bi
 
 window.SEED_USERS = [
   {id:'jeff', name:'Jeff', color:'#f08a7e'},
-  {id:'ingrid', name:'Ingrid', color:'#b79be0'},
-  {id:'mateo', name:'Mateo', color:'#8796ec'},
-  {id:'kiri', name:'Kiri', color:'#6cc79a'},
-  {id:'bao', name:'Bao', color:'#f2b766'},
-  {id:'amara', name:'Amara', color:'#e98fc0'},
-  {id:'theo', name:'Theo', color:'#5fc3d6'},
+  {id:'ingrid', avatar:'p3', name:'Ingrid', color:'#b79be0'},
+  {id:'mateo', avatar:'plane', name:'Mateo', color:'#8796ec'},
+  {id:'kiri', avatar:'p5', name:'Kiri', color:'#6cc79a'},
+  {id:'bao', avatar:'p4', name:'Bao', color:'#f2b766'},
+  {id:'amara', avatar:'p11', name:'Amara', color:'#e98fc0'},
+  {id:'theo', avatar:'compass', name:'Theo', color:'#5fc3d6'},
 ];
 // [user, country, startDate, weeks, places[], {lived:months}?]  lived = Lived here (excluded from weeks)
 window.SEED_TRIPS = [
