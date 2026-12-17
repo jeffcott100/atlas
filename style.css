@@ -620,3 +620,4 @@ body.canback #mapBack{visibility:visible}
 #siteKey .sk{display:inline-flex;background:#f1eee8;border-radius:999px;padding:2px}
 #siteKey .sk button{border:0;background:none;font:800 11px Nunito,sans-serif;padding:3px 9px;border-radius:999px;color:var(--ink);cursor:pointer}
 #siteKey .sk button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.spop{display:flex;gap:9px;align-items:flex-start}.spop .sbadge{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18)}

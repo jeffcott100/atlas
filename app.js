@@ -359,22 +359,28 @@ function renderHdr(){
 function setLeadF(on){ LEADF = on; renderHdr(); if(G && G.getLayer && G.getLayer('cfill')) applyBase(); placeLabels(); }
 $('#wonPill').onclick = () => setLeadF(!LEADF);
 // UNESCO / National Parks plotted on the home map (bundled data, no API key).
-let SITES = null, SITEALL = false;
+let SITES = null, SITEALL = false, PREVVIEW = null;
+const NP_ST = 'ME|American Samoa|UT|SD|TX|FL|CO|UT|UT|UT|NM|CA|SC|OR|OH|CA|AK|FL|FL|AK|MO|MT|AK|AZ|WY|NV|CO|TN · NC|TX|HI|HI|AR|IN|MI|CA|AK|AK|CA|AK|AK|CA|KY|CO|WA|WV|WA|WA|AZ|CA|CA|CO|AZ|CA|VA|ND|US Virgin Islands|MN|NM|SD|AK|WY · MT · ID|CA|UT'.split('|');
 function siteFC(kind){
-  const rows = kind==='parks' ? (window.US_NP_GEO||[]).map(r=>({n:r[0], codes:['USA'], lat:r[2], lon:r[3], where:'United States'})) : (window.WHC||[]).map(r=>({n:r[0], codes:r[1], lat:r[2], lon:r[3], where:r[6], cat:r[4]}));
+  const rows = kind==='parks' ? (window.US_NP_GEO||[]).map((r,i)=>({n:r[0], codes:['USA'], lat:r[2], lon:r[3], where:(NP_ST[i]||'')+(/Samoa|Virgin/.test(NP_ST[i]||'')?'':', United States')})) : (window.WHC||[]).map(r=>({n:r[0], codes:r[1], lat:r[2], lon:r[3], where:r[6], cat:r[4]}));
   const npSel = kind==='parks' ? extraOf('USA','np') : new Set();
   return {type:'FeatureCollection', features:rows.filter(x=>x.lat!=null).map(x=>{ const who=badgeOwners(x.codes,x.n), me = who.some(u=>u.id===ME) || npSel.has(x.n);
     return {type:'Feature', geometry:{type:'Point', coordinates:[x.lon,x.lat]}, properties:{n:x.n, where:x.where||'', me:me?1:0, who:who.filter(u=>u.id!==ME).map(u=>u.name).join(', ')}}; }).sort((a,b)=>a.properties.me-b.properties.me)};
 }
 function setSites(kind){
   if(!G || !G.isStyleLoaded || !G.getLayer('cfill')){ if(G) G.once('load',()=>setSites(kind)); SITES=kind; return; }
-  SITES = kind||null; const col = SITES==='parks' ? '#2f9a5f' : '#e08a1e';
+  const was = SITES; SITES = kind||null;
+  if(SITES==='parks' && was!=='parks'){ PREVVIEW = {center:G.getCenter(), zoom:G.getZoom()}; G.fitBounds([[-124.8,24.4],[-66.9,49.4]], {padding:innerWidth<700?{top:70,bottom:90,left:12,right:12}:{top:80,bottom:80,left:40,right:40}, duration:900}); }
+  else if(was==='parks' && SITES!=='parks' && PREVVIEW){ G.flyTo({center:PREVVIEW.center, zoom:PREVVIEW.zoom, duration:900}); PREVVIEW=null; }
+  const col = SITES==='parks' ? '#2f9a5f' : '#e08a1e';
   if(!G.getSource('sites')){
     G.addSource('sites',{type:'geojson', data:{type:'FeatureCollection',features:[]}});
     G.addLayer({id:'sitept', type:'circle', source:'sites', paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,['case',['==',['get','me'],1],4.5,2.4],5,['case',['==',['get','me'],1],8,5]], 'circle-color':['case',['==',['get','me'],1],col,'#ffffff'], 'circle-stroke-color':['case',['==',['get','me'],1],'#ffffff',col], 'circle-stroke-width':['case',['==',['get','me'],1],1.6,1.2]}});
     const sp = new maplibregl.Popup({closeButton:false, offset:8, maxWidth:'240px', className:'rpop'});
-    G.on('click','sitept', e=>{ const f=e.features[0].properties; sp.setLngLat(e.features[0].geometry.coordinates).setHTML(`<div class="rcard spop"><b>${esc(f.n)}</b><small>${esc(f.where)} · ${f.me?'✓ You explored':'Not yet'}${f.who?'<br>Also: '+esc(f.who):''}</small></div>`).addTo(G); e.originalEvent.__site=1; });
-    G.on('mouseenter','sitept',()=>G.getCanvas().style.cursor='pointer'); G.on('mouseleave','sitept',()=>G.getCanvas().style.cursor='');
+    const card = f => `<div class="rcard spop"><span class="sbadge" style="background:${SITES==='parks'?'#2f9a5f':'#e08a1e'}">${symSvg(SITES==='parks'?'National park':'UNESCO',16)}</span><div><b>${esc(f.n)}</b><small>${esc(f.where)} · ${f.me?'✓ You explored':'Not yet'}${f.who?'<br>Also: '+esc(f.who):''}</small></div></div>`;
+    G.on('click','sitept', e=>{ const f=e.features[0].properties; sp.setLngLat(e.features[0].geometry.coordinates).setHTML(card(f)).addTo(G); e.originalEvent.__site=1; });
+    G.on('mousemove','sitept', e=>{ G.getCanvas().style.cursor='pointer'; const f=e.features[0].properties; sp.setLngLat(e.features[0].geometry.coordinates).setHTML(card(f)).addTo(G); });
+    G.on('mouseleave','sitept',()=>{ G.getCanvas().style.cursor=''; sp.remove(); });
   }
   const FC = SITES ? siteFC(SITES) : null; G.getSource('sites').setData(SITES ? {type:'FeatureCollection', features:FC.features.filter(f=>SITEALL||f.properties.me)} : {type:'FeatureCollection',features:[]});
   if(SITES){ const n=FC.features, me=n.filter(f=>f.properties.me).length; $('#siteKey').innerHTML=`<span><i class="on" style="background:${col}"></i>Explored ${me}</span><span><i style="border-color:${col}"></i>Not yet ${n.length-me}</span><span class="seg sk"><button data-v="0"${SITEALL?'':' class="on"'}>Visited</button><button data-v="1"${SITEALL?' class="on"':''}>All</button></span><a href="#/badges">Badges ›</a>`;
