@@ -105,7 +105,7 @@ function fillPaint(){
   const visited = sat ? ['case',hv,.72,.5] : ['case',hv,.82,1];
   const unv = sat ? ['case',hv,.25,0] : ['case',hv,1,1];
   const worldOp = ['case',['==',['get','st'],''],unv,visited];
-  if(OPEN) return sat ? ['case',['==',['get','code'],OPEN],0,['case',hv,.2,0]] : 1;
+  if(OPEN) return sat ? ['case',['==',['get','code'],OPEN],0,['case',hv,.2,0]] : ['case',['==',['get','code'],OPEN],0,.55];
   return sat ? worldOp : ['case',['==',['get','st'],''],1,['case',hv,.82,1]];
 }
 let OPEN = null; // country code currently opened: friend fills hidden while set
@@ -116,7 +116,7 @@ function fillColor(){
 }
 function applyBase(){
   const sat = BASE==='sat';
-  G.setLayoutProperty('lightbase','visibility','none'); G.setLayoutProperty('sat','visibility',sat?'visible':'none');
+  G.setLayoutProperty('lightbase','visibility','none'); G.setLayoutProperty('detail','visibility', OPEN&&!sat?'visible':'none'); G.setLayoutProperty('sat','visibility',sat?'visible':'none');
   G.setPaintProperty('bg','background-color', sat?'#0d1a26':'#ffffff');
   G.setPaintProperty('cfill','fill-opacity', fillPaint());
   G.setPaintProperty('cfill','fill-color', fillColor());
@@ -131,11 +131,13 @@ function initGlobe(){
       sources:{
         sat:{type:'raster', tileSize:256, maxzoom:19, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution:'Imagery © Esri, Maxar, Earthstar Geographics'},
         light:{type:'raster', tileSize:256, maxzoom:16, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'], attribution:'Tiles © Esri, HERE, Garmin, OpenStreetMap contributors'},
+        detail:{type:'raster', tileSize:256, maxzoom:19, tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'], attribution:'Tiles © Esri, HERE, Garmin, USGS, OpenStreetMap contributors'},
         countries:{type:'geojson', data:countryFC()}},
       layers:[
         {id:'bg', type:'background', paint:{'background-color':'#ffffff'}},
         {id:'lightbase', type:'raster', source:'light', paint:{'raster-opacity':['interpolate',['linear'],['zoom'],2.3,0,3.6,1]}},
         {id:'sat', type:'raster', source:'sat', layout:{visibility:'none'}},
+        {id:'detail', type:'raster', source:'detail', layout:{visibility:'none'}},
         {id:'cfill', type:'fill', source:'countries', filter:['!=',['get','code'],'AQ'], paint:{'fill-color':'#d3d7dd','fill-opacity':1}},
         {id:'cline', type:'line', source:'countries', paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],1,.6,5,1.4]}}
       ]}});
@@ -213,6 +215,7 @@ function route(){
   if(h[0]==='country' && h[1]) return showCountry(h[1]);
   hideCelebrate();
   if(h[0]==='new' && h[1]) { closeSheet(); return showCelebrate(h[1]); }
+  if(h[0]==='badges') return showBadges();
   if(h[0]==='passport') return showPassport();
   if(h[0]==='leaderboard') return showLeaderboard();
   if(h[0]==='add') return showAdd(h[1]);
@@ -341,7 +344,7 @@ function showPassport(){
   const key = x => pMode==='year' ? x.year : pMode==='continent' ? continentOf(x.c) : cname(x.c)[0].toUpperCase();
   mine.forEach(x=>(groups[key(x)] = groups[key(x)]||[]).push(x));
   let keys = Object.keys(groups); keys.sort((a,b)=> pMode==='year' ? b-a : a.localeCompare(b));
-  let html = `<h2>My passport</h2><div class="sub">Every flag you've earned. Tap one to open the country.</div>
+  let html = `<h2>My passport</h2><div class="sub">Every flag you've earned. Tap one to open the country.</div><a class="badgelink" href="#/badges">🏅 Badge collection →</a>
    <div class="pstats"><div><b>${mine.length}</b><small>Countries</small></div><div><b>${conts.size}</b><small>Continents</small></div><div><b>${mine.filter(x=>x.lead).length}</b><small>Leading</small></div></div>
    <div class="seg">${[['year','By year'],['continent','Continent'],['az','A to Z']].map(([k,l])=>`<button data-m="${k}" class="${pMode===k?'on':''}">${l}</button>`).join('')}</div>`;
   if(pMode==='year'){ keys=['all']; groups={all:mine.sort((x,y)=>y.first.localeCompare(x.first))}; }
@@ -537,6 +540,19 @@ function scanForm(){
 
 // ---------- menu ----------
 let menuTab='games';
+function seenBy(code, name){ return S.users.filter(u=>S.trips.some(t=>t.user===u.id&&t.country===code&&(t.places||[]).includes(name))); }
+function showBadges(){
+  const un = []; Object.keys(PLACES).forEach(c=>(PLACES[c].site||[]).forEach(n=>un.push({c,n})));
+  const np = (window.US_NP||[]).map(n=>({c:'USA',n}));
+  const tok = (x, ico) => { const who = seenBy(x.c,x.n), me = who.some(u=>u.id===ME);
+    return `<div class="badge${me?' on':''}"><div class="bico">${ico}</div><b>${esc(x.n)}</b><small>${x.c==='USA'&&ico==='🏞️'?'USA':esc(cname(x.c))}</small><div class="bwho">${who.filter(u=>u.id!==ME).map(u=>`<span class="av" title="${esc(u.name)}" style="background:${u.color}">${esc(u.name[0])}</span>`).join('')}</div></div>`; };
+  const sec = (title, list, ico) => { const got = list.filter(x=>seenBy(x.c,x.n).some(u=>u.id===ME)); const sorted = [...got, ...list.filter(x=>!got.includes(x))];
+    return `<div class="pgroup"><h3>${title} <em>${got.length}/${list.length}</em></h3><div class="bbar"><i style="width:${list.length?got.length/list.length*100:0}%"></i></div><div class="bgrid">${sorted.map(x=>tok(x,ico)).join('')}</div></div>`; };
+  const tot = un.filter(x=>seenBy(x.c,x.n).some(u=>u.id===ME)).length + np.filter(x=>seenBy(x.c,x.n).some(u=>u.id===ME)).length;
+  openSheet(`<h2>Badge collection</h2><div class="sub">Collect a token for every UNESCO site and US National Park you visit. Friend dots show who else has it.</div>
+   <div class="pstats"><div><b>${tot}</b><small>Earned</small></div><div><b>${un.length+np.length-tot}</b><small>To go</small></div></div>
+   ${sec('🏛️ UNESCO World Heritage', un, '🏛️')}${sec('🏞️ US National Parks', np, '🏞️')}`, 'full');
+}
 function openMenu(){ $('#menu').classList.remove('hidden'); $('#menuBg').classList.remove('hidden'); drawMenu(); }
 function closeMenu(){ $('#menu').classList.add('hidden'); $('#menuBg').classList.add('hidden'); }
 function drawMenu(){
@@ -545,7 +561,7 @@ function drawMenu(){
   if(menuTab==='games'){
     mb.innerHTML = `<div class="card" style="border-color:var(--jeff);background:#fdecea"><div class="row"><span>👥</span><div><b>Friends league</b><div class="sub">vs ${S.users.filter(u=>u.id!==ME).map(u=>esc(u.name)).join(', ')} · Currently viewing</div></div></div></div>
      <div class="card" style="opacity:.6"><div class="row"><span>🌍</span><div><b>New game</b><div class="sub">Coming soon</div></div></div></div>
-     <h3>Go to</h3><a class="card row" style="text-decoration:none;color:inherit" href="#/leaderboard">🏆 Leaderboard</a><a class="card row" style="text-decoration:none;color:inherit" href="#/add">＋ Add trip</a><a class="card row" style="text-decoration:none;color:inherit" href="#/profile">👤 Profile</a>`;
+     <h3>Go to</h3><a class="card row" style="text-decoration:none;color:inherit" href="#/leaderboard">🏆 Leaderboard</a><a class="card row" style="text-decoration:none;color:inherit" href="#/badges">🏅 Badges</a><a class="card row" style="text-decoration:none;color:inherit" href="#/add">＋ Add trip</a><a class="card row" style="text-decoration:none;color:inherit" href="#/profile">👤 Profile</a>`;
   } else {
     const cs = allCountries().map(c=>({c,b:board(c)})).sort((a,b)=>cname(a.c).localeCompare(cname(b.c)));
     mb.innerHTML = `<div class="sub" style="margin-bottom:10px">${cs.length} countries in play</div><div class="clist">` + cs.map(({c,b})=>`<a class="card row" style="text-decoration:none;color:inherit" href="#/country/${c}">${flagImg(c,28)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(user(b[0].uid).name)} · ${pct(b[0].score)}</div></div><span class="dot" style="margin-left:auto;background:${SUM.status[c]==='contested'?'var(--gold)':user(b[0].uid).color}"></span></a>`).join('')+'</div>';
