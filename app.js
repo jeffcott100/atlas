@@ -695,7 +695,7 @@ function showPassport(){
   const cs = Object.entries(byC).sort((a,b)=>b[1]-a[1]);
   let html = `<div class="kicker">My atlas</div>
    <div class="hstat"><b>${mine.length}</b><span>${mine.length===1?'country':'countries'}</span></div>
-   <div class="hsub">${conts.size} of 6 continents · top explorer in ${mine.filter(x=>x.lead).length}</div>
+   <div class="hsub">${conts.size} of 7 continents · top explorer in ${mine.filter(x=>x.lead).length}</div>
    <div class="cbar">${cs.map(([k,n])=>`<i style="flex:${n};background:${CC[k]||'#b9b2a6'}"></i>`).join('')}</div>
    <div class="ckey">${cs.map(([k,n])=>`<span><i style="background:${CC[k]||'#b9b2a6'}"></i>${esc(k)} <em>${n}</em></span>`).join('')}</div>
    <div class="slabel"><span>Badges</span><a href="#/badges">See all</a></div>
@@ -789,7 +789,7 @@ function setH2H(oid){
   let bar=$('#h2hbar'); if(!bar){ bar=document.createElement('div'); bar.id='h2hbar'; document.body.appendChild(bar); }
   if(!H2H){ bar.hidden=true; } else { const me=user(ME), o=user(oid), v=Object.values(H2H.col), n=k=>v.filter(x=>x[1]===k).length;
     bar.hidden=false;
-    bar.innerHTML=`<div class="hh"><b>You vs ${esc(o.name)}</b><button id="h2hX" aria-label="Exit head to head">✕ Exit</button></div>
+    bar.innerHTML=`<div class="hh"><b>Me vs ${esc(o.name)}</b><button id="h2hX" aria-label="Exit head to head">✕ Exit</button></div>
      <div class="hpick">${S.users.filter(u=>u.id!==ME).map(u=>`<a class="${u.id===oid?'on':''}" href="#/compare/${u.id}">${esc(dn(u))}</a>`).join('')}</div>
      <div class="hleg"><span><i style="background:${me.color};opacity:.45"></i>Only you <em>${n('om')}</em></span><span><i style="background:${o.color};opacity:.45"></i>Only ${esc(o.name)} <em>${n('ot')}</em></span><span><i style="background:${me.color}"></i>Both, you lead <em>${n('bm')}</em></span><span><i style="background:${o.color}"></i>Both, ${esc(o.name)} leads <em>${n('bt')}</em></span></div>`;
     $('#h2hX').onclick=()=>{ location.hash='#/'; }; }
@@ -802,7 +802,7 @@ function showCompare(oid){
   const col = {you:me.color, them:o.color, onlyyou:mix(me.color,.55), onlythem:mix(o.color,.55), other:'#cfc6b8'};
   const lab = {you:'Most explored by me', them:'Most explored by '+esc(o.name), onlyyou:'Only me', onlythem:'Only '+esc(o.name), other:'Both, someone else explored most'};
   const tile = (v,l,c) => `<div><b style="${c?'color:'+c:''}">${v}</b><small>${l}</small></div>`;
-  let html = `<div class="vshead"><div class="av" style="background:${avBg(me)}">${avIn(me)}</div><span>vs</span><div class="av" style="background:${avBg(o)}">${avIn(o)}</div><h2 style="margin:0 0 0 6px">You vs ${esc(o.name)}</h2></div>
+  let html = `<div class="vshead"><div class="av" style="background:${avBg(me)}">${avIn(me)}</div><span>vs</span><div class="av" style="background:${avBg(o)}">${avIn(o)}</div><h2 style="margin:0 0 0 6px">Me vs ${esc(o.name)}</h2></div>
    <div class="sub" style="margin-top:6px">Compare against:</div>${vsPicker(oid)}
    <div class="sub">Each country is colored by who has explored it most.</div>
    <div id="vsmap"></div>
