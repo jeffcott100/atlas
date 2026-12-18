@@ -72,7 +72,7 @@
 <script src="places_gen.js?v=1"></script>
 <script src="assets/parks/registry.js?v=2"></script>
 <script>/* mockup loader: run the real app.js with the onboarding mockup spliced into its closure */
-Promise.all(['app.js?v=51','mockup/onboarding.js?v=5'].map(u=>fetch(u).then(r=>r.text()))).then(([a,m])=>{ const i=a.lastIndexOf('})();'); const s=document.createElement('script'); s.text=a.slice(0,i)+'\n'+m+'\n'+a.slice(i); document.body.appendChild(s); });
+Promise.all(['app.js?v=52','mockup/onboarding.js?v=5'].map(u=>fetch(u).then(r=>r.text()))).then(([a,m])=>{ const i=a.lastIndexOf('})();'); const s=document.createElement('script'); s.text=a.slice(0,i)+'\n'+m+'\n'+a.slice(i); document.body.appendChild(s); });
 </script>
 </body>
 </html>

@@ -614,6 +614,9 @@ function siteGroupItems(code, sel){
   const nat = rest('Parks & nature'), NP = (window.NAT_PARKS||{})[code], same = (a,b) => { const x=pnorm(a), y=pnorm(b); return x===y || (x.length>=5 && y.length>=5 && (x.includes(y)||y.includes(x))); };
   const list = code==='USA' && window.US_NP ? [US_NP,'np'] : NP ? [NP.list,'np'] : code!=='SDS' ? [natSitesOf(code),'nat'] : [[], 'nat'];
   out.Nature = list[0].filter(x=>!nat.some(n=>same(n,x))).map(n=>[n,list[1]]).concat(P(nat));
+  // Anything already ticked that no group lists (a city past the top 10, a searched town) shows under Cities, so it is never hidden or lost.
+  const shown = new Set([...out.City, ...out.UNESCO, ...out.Nature].filter(x=>!x[1]).map(x=>x[0])), ali = aliasOf(code);
+  [...(sel||[])].filter(x=>!shown.has(x) && !Object.keys(ali).some(k=>ali[k]===x && shown.has(k))).forEach(x=>out.City.push([x,'']));
   return out;
 }
 function placeCards(code, sel){
@@ -1096,7 +1099,7 @@ function countryEdit(code){
   $('#ceSave').onclick = () => {
     const q = s => body.querySelector(s), P = {lvOn:q('[data-k=lv] .sw').checked, lv:+q('.lvn').value||1, lu:q('.lvu').value, trOn:q('[data-k=tr] .sw').checked, tn:Math.max(1,Math.round(+q('.trn').value||1)), tv:+q('.trv').value||1, tu:q('.tru').value};
     if(!P.lvOn && !P.trOn){ $('#oWarn').hidden=false; return; }
-    const places = [...body.querySelectorAll('.cedit .pcard:not(.xch).on')].map(b=>b.dataset.p);
+    const ali = aliasOf(code), places = [...body.querySelectorAll('.cedit .pcard:not(.xch).on')].map(b=>b.dataset.p).map(n=>ali[n] && sel.has(ali[n]) ? ali[n] : n); // keep the name it was saved under
     const firstTime = !stats(ME, code), before = board(code)[0];
     const same = mine.length && ['lvOn','trOn'].every(k=>P[k]===P0[k]) && (!P.lvOn || (P.lv===P0.lv && P.lu===P0.lu)) && (!P.trOn || (P.tn===P0.tn && P.tv===P0.tv && P.tu===P0.tu));
     let recs;
