@@ -100,7 +100,7 @@ const ALIAS_FIX = {'Kyoto Temples':/ancient kyoto/,'Mount Fuji':/^fujisan/,'Hime
 function aliasOf(code){ if(ALIAS[code]) return ALIAS[code]; const a={}, p=placesOf(code), off=whcOf(code);
   p.site.concat(p.nature).forEach(c=>{ if(off.includes(c)) return; const q=anorm(c); const hit=(ALIAS_FIX[c]&&off.find(o=>ALIAS_FIX[c].test(anorm(o)))) || off.find(o=>{ const n=anorm(o); return n===q || (q.length>=5 && (n.includes(q)||q.includes(n))); }) || off.find(o=>{ const nt=anorm(o).split(' '), qt=q.split(' ').filter(w=>w.length>=4 && !/^(square|coast|city|town|old|park|national|cathedral)$/.test(w)); return qt.length && qt.every(w=>nt.some(x=>x.slice(0,5)===w.slice(0,5))); }); if(hit && !a[hit]) a[hit]=c; });
   return ALIAS[code]=a; }
-const unescoList = code => { const off=whcOf(code), al=Object.values(aliasOf(code)); return [...off, ...placesOf(code).site.filter(x=>!off.includes(x)&&!al.includes(x))]; };
+const unescoList = code => { const off=whcOf(code), al=Object.values(aliasOf(code)); return [...off]; }; // official WHC only; curated non-UNESCO sites go under Other
 const hasPlace = (code, sel, n) => sel.has(n) || (aliasOf(code)[n] && sel.has(aliasOf(code)[n]));
 function typeOf(code, name){ const p = placesOf(code); if(p.city.includes(name)) return 'City'; if(whcOf(code).includes(name)) return 'UNESCO'; if(PLACE_TYPE[name]==='National park') return isNatPark(code,name)?'National park':'Natural wonder'; if(PLACE_TYPE[name]) return PLACE_TYPE[name]; if(isNatPark(code,name)) return 'National park'; if(p.nature.includes(name)) return 'Natural wonder'; return 'Other'; }
 // Parks rule: a country with an official national park list shows ONLY those parks; otherwise its UNESCO Natural/Mixed sites stand in.
