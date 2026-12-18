@@ -225,7 +225,7 @@ function fillPaint(){
   if(OPEN) return ['case',['==',['get','code'],OPEN],0,['case',hv,.35,st?.1:.55]];
   const key = PLAYER ? 's_'+PLAYER : 'lsc', has0 = PLAYER ? ['>',['get',key],0] : ['!=',['get','st'],''];
   const lf = LEADF ? ['case',['in',['get','code'],['literal',SUM.leads[ME]]],1,.3] : 1, has = has0;
-  if(SITES==='parks') return ['case',has,['*',ramp(key),.4],.3];
+  if(SITES==='parks') return ['case',has,['*',ramp(key),.45],1]; // same flat look as the UNESCO / Countries overview, just zoomed on the US
   if(SITES) return ['interpolate',['linear'],['zoom'],1.8,['case',has,['*',ramp(key),.45],1],3.2,['case',has,['*',ramp(key),.4],.3]];
   if(st) return ['case',has,['*',ramp(key),['case',hv,.5,.35],lf], ['case',hv,.12,0]];
   // White overview: solid fills, easing out as you zoom so the road map underneath fades in.
@@ -255,7 +255,7 @@ function fillColor(){
 // One road-map tile layer for everything: Streets shows it always; the white Map view fades it in on zoom or when a country opens.
 function applyBase(){
   const st = BASE==='street';
-  G.setPaintProperty('detail','raster-opacity', st||OPEN||SITES==='parks' ? 1 : ['interpolate',['linear'],['zoom'],1.8,0,3.2,1]);
+  G.setPaintProperty('detail','raster-opacity', st||OPEN ? 1 : SITES==='parks' ? 0 : ['interpolate',['linear'],['zoom'],1.8,0,3.2,1]);
   G.setPaintProperty('detail','raster-saturation', st ? -0.3 : -0.45);
   G.setPaintProperty('detail','raster-brightness-min', st ? 0.16 : 0.2);
   G.setPaintProperty('bg','background-color', '#ffffff');
@@ -445,7 +445,7 @@ function setSites(kind){
     G.addSource('sites',{type:'geojson', data:{type:'FeatureCollection',features:[]}});
     G.addLayer({id:'sitept', type:'circle', source:'sites', paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,['case',['==',['get','me'],1],4.5,2.4],5,['case',['==',['get','me'],1],8,5]], 'circle-color':['case',['==',['get','me'],1],col,'#ffffff'], 'circle-stroke-color':['case',['==',['get','me'],1],'#ffffff',col], 'circle-stroke-width':['case',['==',['get','me'],1],1.6,1.2]}});
     const sp = new maplibregl.Popup({closeButton:false, closeOnClick:false, offset:8, maxWidth:'240px', className:'rpop'});
-    const card = f => `<div class="rcard spop">${f.ico?`<img class="bico" src="assets/badges/${esc(f.ico)}.svg" alt="" width="44" height="44" style="flex:none;width:44px;height:44px">`:`<span class="sbadge" style="background:${col}">${symSvg(SITES==='parks'?'National park':'UNESCO',16)}</span>`}<div><b>${esc(f.n)}</b><small>${esc(f.where)} · ${f.me?'✓ '+(PLAYER?esc(dn(user(PLAYER))):'You')+' explored':'Not yet'}</small></div></div>`;
+    const card = f => `<div class="rcard spop">${f.ico?`<img class="bico" src="assets/badges/${esc(f.ico)}.svg" alt="" width="44" height="44" style="flex:none;width:44px;height:44px">`:`<span class="sbadge" style="background:${col}">${symSvg(SITES==='parks'?'National park':'UNESCO',16)}</span>`}<div><b>${esc(SITES==="parks"?ptxt(f.n):f.n)}</b><small>${esc(f.where)} · ${f.me?'✓ '+(PLAYER?esc(dn(user(PLAYER))):'You')+' explored':'Not yet'}</small></div></div>`;
     G.on('click','sitept', e=>{ const f=e.features[0].properties; sp.setLngLat(e.features[0].geometry.coordinates).setHTML(card(f)).addTo(G); e.originalEvent.__site=1; if(POP){ POP.remove(); POP._code=null; } });
     G.on('mousemove','sitept', e=>{ SITEHOV=1; if(POP){ POP.remove(); POP._code=null; } G.getCanvas().style.cursor='pointer'; const f=e.features[0].properties; sp.setLngLat(e.features[0].geometry.coordinates).setHTML(card(f)).addTo(G); });
     G.on('click', e=>{ if(!G.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],{layers:['sitept']}).length) sp.remove(); });
@@ -584,7 +584,7 @@ const citySearch = code => `<div class="csrch"><input type="search" class="cq" p
 function bindCitySearch(root, code){
   const g=root.querySelector('.pgrp[data-g="City"]'); if(!g) return; const q=g.querySelector('.cq'), res=g.querySelector('.cres'); if(!q) return;
   const pick = n => { let el=[...g.querySelectorAll('.pcard')].find(x=>x.dataset.p===n);
-    if(!el){ const T=TYPES.City; g.querySelector('.pchips').insertAdjacentHTML('beforeend',`<button type="button" class="pcard" data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)}"><span class="pchk">✓</span>${esc(n)}</button>`); el=g.querySelector('.pchips').lastElementChild; el.onclick=()=>togglePlace(root, code, el); }
+    if(!el){ const T=TYPES.City; g.querySelector('.pchips').insertAdjacentHTML('beforeend',`<button type="button" class="pcard" data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)}"><span class="pchk">✓</span>${esc(ptxt(n))}</button>`); el=g.querySelector('.pchips').lastElementChild; el.onclick=()=>togglePlace(root, code, el); }
     if(!el.classList.contains('on')) togglePlace(root, code, el); q.value=''; res.innerHTML=''; };
   q.oninput = () => { const v=q.value.trim().toLowerCase(); if(!v){ res.innerHTML=''; return; }
     const norm = x => x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(), nv=norm(v);
@@ -602,6 +602,12 @@ function redrawCityGroup(root, code){
 }
 function myPlaces(code){ const s=new Set(); S.trips.filter(t=>t.user===VU()&&t.country===code).forEach(t=>(t.places||[]).forEach(x=>s.add(x))); return s; }
 const GROUPS = [['City','🏙️ Cities'],['UNESCO','🏛️ UNESCO sites'],['Nature','🌲 Parks & nature']];
+// Display names without any parenthetical, e.g. "Anamalai (Indira Gandhi)" -> "Anamalai". Saved keys stay as-is.
+const ptxt = n => String(n).replace(/\s*[(（][^)）]*[)）]/g,'').trim() || String(n);
+// Search box that filters the chips inside one group (Cities / UNESCO) in the edit view and onboarding.
+const grpSearchHTML = (k, code) => `<div class="pksearch onbcq gqw">${ico('globe',16,2.2)}<input type="search" class="gq" placeholder="Search ${k==='City'||k==='city'?'cities':'UNESCO sites'} in ${esc(cname(code))}…" autocomplete="off"></div>`;
+function bindGrpFilter(g, after){ const inp=g.querySelector('.gq, .cq'); if(!inp) return; inp.addEventListener('input', ()=>{ const v=anorm(inp.value);
+  g.querySelectorAll('.pchips .pcard').forEach(b=>{ b.hidden = !!v && !anorm(ptxt(b.dataset.p||b.dataset.x||'')).includes(v); }); after&&after(); }); }
 const grpHead = (lbl, n, tot, cls='') => `<summary><span class="gl">${lbl}</span><span class="gc ${cls}">${n}/${tot}</span></summary>`;
 // Items per group: [name, k]. k '' = trip place (scored), 'np'/'nat' = S.extra tick list (official parks / UNESCO natural sites).
 // Parks & nature is ONE group: official park list (or UNESCO natural sites when a country has none) + curated nature places, de-duplicated.
@@ -624,8 +630,8 @@ function placeCards(code, sel){
   return `<div class="pcards">${GROUPS.map(([k,lbl],gi)=>{ const l = G[k]; if(!l.length && k!=='City') return '';
     const on = ([n,x]) => x ? extraOf(code,x).has(n) : hasPlace(code,sel,n);
     return `<details class="pgrp" data-g="${k}"${gi===0?' open':''}>${grpHead(lbl, l.filter(on).length, l.length)}<div class="pchips">${l.map(it=>{ const [n,x]=it, T=TYPES[k==='City'?'City':k==='UNESCO'?'UNESCO':'Parks & nature']; return x
-      ? `<button type="button" class="pcard xch${on(it)?' on':''}" data-x="${esc(n)}" data-k="${x}" style="--c:${T.c};--l:${mix(T.c,.85)}"><span class="pchk">✓</span>${esc(n)}</button>`
-      : `<button type="button" class="pcard${on(it)?' on':''}" data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)}"><span class="pchk">✓</span>${esc(n)}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div>${k==='City'?citySearch(code):''}</details>`; }).join('')}</div>`;
+      ? `<button type="button" class="pcard xch${on(it)?' on':''}" data-x="${esc(n)}" data-k="${x}" style="--c:${T.c};--l:${mix(T.c,.85)}"><span class="pchk">✓</span>${esc(ptxt(n))}</button>`
+      : `<button type="button" class="pcard${on(it)?' on':''}" data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)}"><span class="pchk">✓</span>${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div>${k==='City'?citySearch(code):''}</details>`; }).join('')}</div>`;
 }
 // Jurisdictions (states/provinces) and US National Parks: tick-off lists, saved per user, not scored
 const extraOf = (code, k) => new Set(((S.extra||{})[code+'|'+k])||[]);
@@ -897,6 +903,7 @@ function statsHTML(){
   return `<h3>${ico('globe',16,2.4)} Stats</h3><div class="stx">
    <div class="card sring"><svg viewBox="0 0 42 42" width="74" height="74"><circle cx="21" cy="21" r="16" fill="none" stroke="#f1eadf" stroke-width="6"/><circle cx="21" cy="21" r="16" fill="none" stroke="var(--jeff)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(pctW/100*100.5).toFixed(1)} 100.5" transform="rotate(-90 21 21)"/></svg><div><b>${f1(pctW)}%</b><small>of the world</small><div class="sub">${cs.length} of 195 countries</div></div></div>
    <div class="card"><div class="shd"><b>${conts.size}<span>/7</span></b><small>continents</small></div><div class="c7">${CONT7.map(c=>`<span class="${conts.has(c)?'on':''}">${c.replace('North ','N. ').replace('South ','S. ')}</span>`).join('')}</div></div>
+   <div class="card ychart"><div class="shd"><small>New countries by year</small></div>${ys.length?`<div class="yaxis"><span class="yl">Countries</span><span class="yt">${mx}</span><span class="yt0">0</span></div><div class="ybars">${bars.map(y=>{ const n=years[y]||0, l=byYr[y]||[]; return `<button class="yb${n?'':' z'}" data-y="${y}" data-n="${n}" data-c="${esc(l.map(cname).join(', '))}" aria-label="${y}: ${n} new"><b>${n||''}</b><i style="height:${n/mx*100}%"></i><span>${bars.length>12&&(y-y0)%Math.ceil(bars.length/8)&&y!==y1?'':"'"+String(y).slice(2)}</span></button>`; }).join('')}</div><div class="xl">Year of first visit</div><div class="ytip" hidden></div>`:'<div class="sub">No trips yet</div>'}</div>
    <div class="card"><div class="shd"><b>#${rank}<span> of ${rows.length}</span></b><small>you vs friends</small></div>${rows.map((r,i)=>`<div class="vrow${r.u.id===ME?' me':''}"><span class="rk">${i+1}</span><i style="background:${r.u.color}"></i><span class="nm">${esc(r.u.id===ME?'Me':r.u.name)}</span><span class="tr"><span style="width:${r.n/Math.max(1,rows[0].n)*100}%;background:${r.u.color}"></span></span><b>${r.n}</b></div>`).join('')}</div></div>`;
 }
 function bindYChart(root){ const ch=root.querySelector('.ychart'); if(!ch) return; const tip=ch.querySelector('.ytip');
@@ -1040,16 +1047,18 @@ function showStart(step){
   const sk=$('#pkSkip'); if(sk) sk.onclick=()=>{ localStorage.setItem('atlas.onb','1'); endPick(); location.hash='#/'; };
   drawPicked();
 }
+const yrOpts = sel => `<option value="">Year you first went</option>${Array.from({length:new Date().getFullYear()-1939},(_,i)=>new Date().getFullYear()-i).map(y=>`<option value="${y}"${y===+sel?' selected':''}>${y}</option>`).join('')}`;
+const yrStart = (yr, d) => !yr ? d : String(d).slice(0,4)===String(yr) ? d : yr+'-01-01';
 function startDetails(){
   const l=[...PICK], U=lv=>lv?[['m','months'],['y','years']]:[['w','weeks'],['m','months']];
   const opts=lv=>U(lv).map(([v,t])=>`<option value="${v}"${v===(lv?'y':'w')?' selected':''}>${t}</option>`).join('');
   openSheet(`<div class="pkstep">Step 2 of 2 · optional</div><h2>Any details?</h2><div class="sub">How long you stayed, or mark where you lived. Defaults are fine, edit later anytime.</div>
-   <div class="pkdet">${l.map(c=>`<div class="card pkd" data-c="${c}"><div class="row">${flagImg(c,26)}<b>${esc(cname(c))}</b></div><div class="pkf"><input type="number" class="pkn" min="1" step="1" value="1" inputmode="numeric" aria-label="How long"><select class="pku" aria-label="Unit">${opts(false)}</select><label class="pkl"><input type="checkbox" class="pklv"> Lived here</label></div></div>`).join('')}</div>
+   <div class="pkdet">${l.map(c=>`<div class="card pkd" data-c="${c}"><div class="row">${flagImg(c,26)}<b>${esc(cname(c))}</b></div><div class="pkf"><input type="number" class="pkn" min="1" step="1" value="1" inputmode="numeric" aria-label="How long"><select class="pku" aria-label="Unit">${opts(false)}</select><label class="pkl"><input type="checkbox" class="pklv"> Lived here</label><select class="pky" aria-label="Year you first went">${yrOpts()}</select></div></div>`).join('')}</div>
    <button class="btn" id="pkSave">Save ${l.length} ${l.length===1?'country':'countries'}</button><button class="btn ghost" id="pkBack">‹ Back to picking</button>`, 'full pick');
   body.querySelectorAll('.pklv').forEach(cb=>cb.onchange=()=>{ const d=cb.closest('.pkd'); d.querySelector('.pku').innerHTML=opts(cb.checked); d.querySelector('.pkn').value=1; });
   $('#pkBack').onclick=()=>location.hash='#/start';
-  $('#pkSave').onclick=()=>{ const today=new Date().toISOString().slice(0,10); const ts=[...body.querySelectorAll('.pkd')].map((d,i)=>{ const lv=d.querySelector('.pklv').checked, v=Math.max(1,+d.querySelector('.pkn').value||1), u=d.querySelector('.pku').value;
-      return {id:'p'+Date.now().toString(36)+i, user:ME, country:d.dataset.c, start:today, places:[], ...(lv?{weeks:0, lived:Math.round(u==='y'?v*12:v)}:{weeks:+(u==='m'?v*4.35:v).toFixed(2)})}; });
+  $('#pkSave').onclick=()=>{ const today=new Date().toISOString().slice(0,10); const ts=[...body.querySelectorAll('.pkd')].map((d,i)=>{ const lv=d.querySelector('.pklv').checked, v=Math.max(1,+d.querySelector('.pkn').value||1), u=d.querySelector('.pku').value, yr=d.querySelector('.pky').value;
+      return {id:'p'+Date.now().toString(36)+i, user:ME, country:d.dataset.c, start:yrStart(yr,today), ...(yr?{year:+yr}:{}), places:[], ...(lv?{weeks:0, lived:Math.round(u==='y'?v*12:v)}:{weeks:+(u==='m'?v*4.35:v).toFixed(2)})}; });
     S.trips.push(...ts); save(); localStorage.setItem('atlas.onb','1'); endPick(); refresh(); location.hash='#/'; toast(`${ts.length} ${ts.length===1?'country':'countries'} added · open one to add places`); };
 }
 
@@ -1063,18 +1072,19 @@ function countryEdit(code){
   const inMo = wk>=8 && Math.abs(wk/4.35-Math.round(wk/4.35))<0.05;
   const P0 = {lvOn:livedMo>0, lv:livedMo? (livedMo%12===0?livedMo/12:livedMo) : 1, lu:livedMo&&livedMo%12!==0?'m':'y',
     trOn:trs.length>0 || !livedMo, tn:Math.max(1,trs.length), tv:trs.length? (inMo?Math.round(wk/4.35):+(+wk.toFixed(1))||1) : 1, tu:inMo?'m':'w'};
-  const sel = myPlaces(code), G = siteGroupItems(code, sel), p = placesOf(code);
+  const sel = myPlaces(code), G = siteGroupItems(code, sel), p = placesOf(code), Y0 = mine.length ? +String(mine[0].start).slice(0,4) : null;
   const s2 = (cls, list, v) => `<select class="pku ${cls}">${list.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('')}</select>`;
   const on = ([n,x]) => x ? extraOf(code,x).has(n) : hasPlace(code,sel,n);
-  const chip = (it,T) => { const [n,x]=it; return `<button type="button" class="pcard${x?' xch':''}${on(it)?' on':''}" ${x?`data-x="${esc(n)}" data-k="${x}"`:`data-p="${esc(n)}"`} style="--c:${T.c};--l:${mix(T.c,.85)}"><span class="pchk">✓</span><span class="pnm">${esc(n)}${(p.iconic||[]).includes(n)?' ⭐':''}</span></button>`; };
+  const chip = (it,T) => { const [n,x]=it; return `<button type="button" class="pcard${x?' xch':''}${on(it)?' on':''}" ${x?`data-x="${esc(n)}" data-k="${x}"`:`data-p="${esc(n)}"`} style="--c:${T.c};--l:${mix(T.c,.85)}"><span class="pchk">✓</span><span class="pnm">${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' ⭐':''}</span></button>`; };
   const grp = ([k,lbl]) => { const l=G[k], T=TYPES[k==='Nature'?'Parks & nature':k]; if(!l.length && k!=='City') return '';
-    return `<div class="onbg" data-k="${k}"><div class="onbgh"><h3 class="lbl">${lbl} <em class="cnt">${l.length}</em></h3>${l.length?'<button type="button" class="chip oall">Select all</button>':''}</div>${k==='City'?`<div class="pksearch onbcq">${ico('globe',16,2.2)}<input type="search" class="cq" placeholder="Search any city in ${esc(cname(code))}…" autocomplete="off"></div><div class="cres"></div>`:''}<div class="pchips">${l.map(it=>chip(it,T)).join('')}</div></div>`; };
+    return `<div class="onbg" data-k="${k}"><div class="onbgh"><h3 class="lbl">${lbl} <em class="cnt">${l.length}</em></h3>${l.length?'<button type="button" class="chip oall">Select all</button>':''}</div>${k==='City'?`<div class="pksearch onbcq">${ico('globe',16,2.2)}<input type="search" class="cq" placeholder="Search any city in ${esc(cname(code))}…" autocomplete="off"></div><div class="cres"></div>`:k==='UNESCO'&&l.length>6?grpSearchHTML(k,code):''}<div class="pchips">${l.map(it=>chip(it,T)).join('')}</div></div>`; };
   openSheet(`<h2>${mine.length?'Edit trips':'Log a trip'}</h2><div class="sub">Rough is fine. A country can have both.</div>
    <div class="pkdet"><div class="card pkd onbt" data-c="${code}"><div class="row">${flagImg(code,26)}<b>${esc(cname(code))}</b></div>
      <div class="onbpart${P0.lvOn?' on':''}" data-k="lv"><label class="onbsw"><input type="checkbox" class="sw"${P0.lvOn?' checked':''}><span>🏠 <b>Lived here</b></span></label>
        <div class="onbf"><span>for</span><input type="number" class="pkn lvn" min="1" value="${P0.lv}" inputmode="numeric" aria-label="How long lived">${s2('lvu',[['m','months'],['y','years']],P0.lu)}</div></div>
      <div class="onbpart${P0.trOn?' on':''}" data-k="tr"><label class="onbsw"><input type="checkbox" class="sw"${P0.trOn?' checked':''}><span>✈️ <b>Trips</b></span></label>
        <div class="onbf"><input type="number" class="pkn trn" min="1" value="${P0.tn}" inputmode="numeric" aria-label="Number of trips"><span>trips, total</span><input type="number" class="pkn trv" min="0.1" step="any" value="${P0.tv}" inputmode="decimal" aria-label="Total time">${s2('tru',[['w','weeks'],['m','months']],P0.tu)}</div></div></div></div>
+   <div class="onbyr"><label>📅 <b>Year you first went</b></label><select class="pky ceyr" aria-label="Year you first went">${yrOpts(Y0)}</select></div>
    <div class="sub onbwarn" id="oWarn" hidden>Turn on Lived here or Trips.</div>
    <h3 class="lbl">Sites you've seen</h3>
    <div class="onbsites cedit"><div class="card onbin">${GROUPS.map(grp).join('')}</div></div>
@@ -1094,6 +1104,7 @@ function countryEdit(code){
         + (hits.some(x=>anorm(x[0])===v)?'':`<button type="button" class="cr add" data-n="${esc(q.value.trim())}">＋ Add “${esc(q.value.trim())}”</button>`);
       res.querySelectorAll('.cr').forEach(b=>b.onclick=()=>pick(b.dataset.n)); };
     q.onkeydown = e => { if(e.key==='Enter'){ e.preventDefault(); const b=res.querySelector('.cr'); b&&b.click(); } }; }
+  body.querySelectorAll('.cedit .onbg').forEach(g=>bindGrpFilter(g));
   syncAll();
   $('#ceBack').onclick = () => location.hash = '#/country/'+code;
   $('#ceSave').onclick = () => {
@@ -1103,11 +1114,13 @@ function countryEdit(code){
     const firstTime = !stats(ME, code), before = board(code)[0];
     const same = mine.length && ['lvOn','trOn'].every(k=>P[k]===P0[k]) && (!P.lvOn || (P.lv===P0.lv && P.lu===P0.lu)) && (!P.trOn || (P.tn===P0.tn && P.tv===P0.tv && P.tu===P0.tu));
     let recs;
+    const yv = +q('.ceyr').value || null;
     if(same) recs = mine.map(t=>({...t}));
     else { const start = mine.length ? mine[0].start : new Date().toISOString().slice(0,10), id = 'c'+Date.now().toString(36); recs = [];
       if(P.lvOn) recs.push({id:id+'l', user:ME, country:code, start, weeks:0, lived:Math.max(1,Math.round(P.lu==='y'?P.lv*12:P.lv)), places:[]});
       if(P.trOn){ const w = P.tu==='m' ? P.tv*4.35 : P.tv; for(let i=0;i<P.tn;i++) recs.push({id:id+'t'+i, user:ME, country:code, start, weeks:+(w/P.tn).toFixed(2), places:[]}); } }
     recs.forEach((t,i)=>t.places = i===0 ? places : []);
+    if(yv && yv!==Y0){ const m = recs.reduce((a,t)=>String(t.start)<String(a)?t.start:a, recs[0].start); recs.forEach(t=>{ if(String(t.start).slice(0,4)<String(yv) || t.start===m){ t.start=yrStart(yv,t.start); t.year=yv; } }); }
     S.trips = S.trips.filter(t=>!(t.user===ME && t.country===code)).concat(recs);
     S.extra = S.extra||{}; ['np','nat'].forEach(k=>{ const b=[...body.querySelectorAll(`.cedit .xch[data-k="${k}"]`)]; if(!b.length) return; S.extra[code+'|'+k] = b.filter(x=>x.classList.contains('on')).map(x=>x.dataset.x); });
     save(); refresh(); const after = board(code)[0];
@@ -1137,6 +1150,7 @@ function manualForm(pre, prefill){
   box.innerHTML = `<div class="fcard"><label for="fCountry">Country</label><select id="fCountry">${countryOptions(code)}</select></div>
    <div class="fcard"><label for="fWeeks" id="fLenL">How long</label><div class="frow"><input type="number" id="fWeeks" min="0.1" step="0.5" value="${(prefill&&prefill.weeks)||1}" inputmode="decimal"><select id="fUnit"></select></div>
     <label class="fcheck"><input type="checkbox" id="fLived"><span class="box">✓</span><span><b>Lived here</b><small>Count it as time living in the country, in months or years</small></span></label></div>
+   <div class="fcard"><label for="fYear">Year you first went <small style="font-weight:600;color:var(--soft)">optional</small></label><select id="fYear">${yrOpts(prefill&&(prefill.year||(prefill.start&&String(prefill.start).slice(0,4)))||null).replace('>Year you first went<','>Not set<')}</select></div>
    <div class="fcard"><label>Places visited</label><div id="fPlaces"></div></div>
    <button class="btn" id="fSave">Save trip</button><div id="fPreview" class="sub" style="margin-top:10px;text-align:center"></div>`;
   const draw = () => {
@@ -1151,7 +1165,7 @@ function manualForm(pre, prefill){
   if(prefill && prefill.id){ if(prefill.lived){ $('#fLived').checked=true; units(); const y=prefill.lived%12===0; $('#fUnit').value=y?'y':'m'; $('#fWeeks').value=y?prefill.lived/12:prefill.lived; } else { const w=+prefill.weeks||1, m=w>=8&&Math.abs(w/4.35-Math.round(w/4.35))<0.05; $('#fUnit').value=m?'m':'w'; $('#fWeeks').value=m?Math.round(w/4.35):+w.toFixed(1); } $('#fSave').textContent='Save changes'; }
   $('#fCountry').onchange = draw; draw();
   $('#fSave').onclick = () => {
-    const t = {id:'t'+Date.now(), user:ME, country:normCode($('#fCountry').value), start:(prefill&&prefill.start)||new Date().toISOString().slice(0,10), ...(prefill&&prefill.year?{year:prefill.year}:{}), ...(()=>{ const v=Math.max(0.1,+$('#fWeeks').value||1), u=$('#fUnit').value;
+    const t = {id:'t'+Date.now(), user:ME, country:normCode($('#fCountry').value), start:yrStart($('#fYear').value,(prefill&&prefill.start)||new Date().toISOString().slice(0,10)), ...($('#fYear').value?{year:+$('#fYear').value}:{}), ...(()=>{ const v=Math.max(0.1,+$('#fWeeks').value||1), u=$('#fUnit').value;
         return lv() ? {weeks:0, lived:Math.max(1,Math.round(u==='y'?v*12:v))} : {weeks:+(u==='m'?v*4.35:v).toFixed(2)}; })(),
       places:[...$('#fPlaces').querySelectorAll('.pcard.on:not(.xch)')].map(c=>c.dataset.p)};
     S.extra=S.extra||{}; ['np','nat'].forEach(k=>{ const b=[...$('#fPlaces').querySelectorAll(`.xch[data-k="${k}"]`)]; if(b.length) S.extra[t.country+'|'+k]=b.filter(x=>x.classList.contains('on')).map(x=>x.dataset.x); });

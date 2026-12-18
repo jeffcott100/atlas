@@ -45,10 +45,10 @@ function sScan(){ endPick();
 }
 // Step 3: Lived and Trips are separate parts; both can be on. Shape maps to app.js scoring:
 // lived -> one record {weeks:0, lived:months}; trips -> N records {weeks: totalWeeks/N} (stats() counts N trips, sums weeks).
-const DEF = () => ({lvOn:false, lv:1, lu:'y', trOn:true, tn:1, tv:1, tu:'w'});
+const DEF = () => ({yr:'', lvOn:false, lv:1, lu:'y', trOn:true, tn:1, tv:1, tu:'w'});
 const sel2 = (cls, list, v) => `<select class="${cls}">${list.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('')}</select>`;
-function toRecords(c, p){ const r=[]; if(p.lvOn) r.push({country:c, weeks:0, lived:Math.max(1,Math.round(p.lu==='y'?p.lv*12:p.lv))});
-  if(p.trOn){ const n=Math.max(1,Math.round(p.tn)), w=p.tu==='m'?p.tv*4.35:p.tv; for(let i=0;i<n;i++) r.push({country:c, weeks:+(w/n).toFixed(2)}); } return r; }
+function toRecords(c, p){ const r=[], start=yrStart(p.yr, new Date().toISOString().slice(0,10)), Y=p.yr?{start, year:+p.yr}:{start}; if(p.lvOn) r.push({country:c, ...Y, weeks:0, lived:Math.max(1,Math.round(p.lu==='y'?p.lv*12:p.lv))});
+  if(p.trOn){ const n=Math.max(1,Math.round(p.tn)), w=p.tu==='m'?p.tv*4.35:p.tv; for(let i=0;i<n;i++) r.push({country:c, ...Y, weeks:+(w/n).toFixed(2)}); } return r; }
 function s3(){ if(!PICK||!PICK.size) return go('2'); document.body.classList.remove('picking'); pickLayer();
   const l=[...PICK], scanned = Object.keys(PRE).length && PATH==='scan';
   openSheet(`${step(3)}<h2>Time in each country</h2><div class="sub">${scanned?'Trips filled in from your photos. Add where you lived.':'Rough is fine. A country can have both.'}</div>
@@ -56,12 +56,13 @@ function s3(){ if(!PICK||!PICK.size) return go('2'); document.body.classList.rem
      <div class="onbpart${p.lvOn?' on':''}" data-k="lv"><label class="onbsw"><input type="checkbox" class="sw"${p.lvOn?' checked':''}><span>🏠 <b>Lived here</b></span></label>
        <div class="onbf"><span>for</span><input type="number" class="pkn lvn" min="1" value="${p.lv}" inputmode="numeric" aria-label="How long lived">${sel2('pku lvu',[['m','months'],['y','years']],p.lu)}</div></div>
      <div class="onbpart${p.trOn?' on':''}" data-k="tr"><label class="onbsw"><input type="checkbox" class="sw"${p.trOn?' checked':''}><span>✈️ <b>Trips</b></span></label>
-       <div class="onbf"><input type="number" class="pkn trn" min="1" value="${p.tn}" inputmode="numeric" aria-label="Number of trips"><span>trips, total</span><input type="number" class="pkn trv" min="1" value="${p.tv}" inputmode="numeric" aria-label="Total time">${sel2('pku tru',[['w','weeks'],['m','months']],p.tu)}</div></div></div>`; }).join('')}</div>
+       <div class="onbf"><input type="number" class="pkn trn" min="1" value="${p.tn}" inputmode="numeric" aria-label="Number of trips"><span>trips, total</span><input type="number" class="pkn trv" min="1" value="${p.tv}" inputmode="numeric" aria-label="Total time">${sel2('pku tru',[['w','weeks'],['m','months']],p.tu)}</div></div>
+     <div class="onbyr"><label>📅 <b>Year you first went</b></label><select class="pky" aria-label="Year you first went">${yrOpts(p.yr)}</select></div></div>`; }).join('')}</div>
    <div class="sub onbwarn" id="oWarn" hidden>Turn on Lived here or Trips for every country.</div>
    <button class="btn" id="oNext">Next: sites you've seen</button><button class="btn ghost" id="oBack">‹ Back</button>`, 'full pick');
   body.querySelectorAll('.onbpart .sw').forEach(cb=>cb.onchange=()=>cb.closest('.onbpart').classList.toggle('on',cb.checked));
   const keep=()=>{ let ok=true; body.querySelectorAll('.pkd').forEach(d=>{ const q=s=>d.querySelector(s), c=d.dataset.c;
-    PRE[c]={scan:PRE[c]&&PRE[c].scan, lvOn:q('[data-k=lv] .sw').checked, lv:+q('.lvn').value||1, lu:q('.lvu').value, trOn:q('[data-k=tr] .sw').checked, tn:+q('.trn').value||1, tv:+q('.trv').value||1, tu:q('.tru').value};
+    PRE[c]={scan:PRE[c]&&PRE[c].scan, yr:q('.pky').value, lvOn:q('[data-k=lv] .sw').checked, lv:+q('.lvn').value||1, lu:q('.lvu').value, trOn:q('[data-k=tr] .sw').checked, tn:+q('.trn').value||1, tv:+q('.trv').value||1, tu:q('.tru').value};
     if(!PRE[c].lvOn&&!PRE[c].trOn) ok=false; }); return ok; };
   $('#oNext').onclick=()=>{ if(keep()) go('4'); else $('#oWarn').hidden=false; }; $('#oBack').onclick=()=>{ keep(); go(PATH==='scan'?'scan':'2'); };
 }
@@ -72,11 +73,11 @@ function siteGroups(c){ const G=siteGroupItems(c), K=l=>l.map(([n,x])=>[n,x||'pl
   return [['City','🏙️ Cities',K(G.City),'city'],['UNESCO','🏛️ UNESCO sites',K(G.UNESCO),'unesco'],['Parks & nature','🌲 Parks & nature',K(G.Nature),'nature']].filter(x=>x[2].length||x[3]==='city'); }
 function s4(){ if(!PICK||!PICK.size) return go('2'); const l=[...PICK];
   const key=(k,n)=>k+'|'+n, has=(c,k,n)=>(TICK[c]||new Set()).has(key(k,n));
-  const chips=(c,list,col)=>list.map(([n,k])=>`<button type="button" class="pcard${has(c,k,n)?' on':''}" data-k="${k}" data-p="${esc(n)}" style="--c:${col};--l:${mix(col,.85)}"><span class="pchk">✓</span><span class="pnm">${esc(n)}</span></button>`).join('');
+  const chips=(c,list,col)=>list.map(([n,k])=>`<button type="button" class="pcard${has(c,k,n)?' on':''}" data-k="${k}" data-p="${esc(n)}" style="--c:${col};--l:${mix(col,.85)}"><span class="pchk">✓</span><span class="pnm">${esc(ptxt(n))}</span></button>`).join('');
   openSheet(`${step(4,1)}<h2>Sites you've seen</h2><div class="sub">Everything that counts toward a country's score. Search, or select a whole group.</div>
    <div class="onbsites">${l.map((c,i)=>{ const g=siteGroups(c), tot=g.reduce((a,x)=>a+x[2].length,0); return `<details class="pgrp onbc" data-c="${c}"${i===0?' open':''}><summary><span class="gl">${flagImg(c,22)} ${esc(cname(c))}</span><span class="gc">0/${tot}</span></summary>
      <div class="onbin"><div class="pksearch onbq">${ico('globe',16,2.2)}<input type="search" class="oq" placeholder="Filter ${tot} listed sites in ${esc(cname(c))}…" autocomplete="off"></div>
-     ${g.map(([t,lbl,list,k])=>`<div class="onbg" data-k="${k}"><div class="onbgh"><h3 class="lbl">${lbl} <em class="cnt">${list.length}</em></h3>${list.length?'<button type="button" class="chip oall">Select all</button>':''}</div>${k==='city'?`<div class="pksearch onbcq">${ico('globe',16,2.2)}<input type="search" class="cq" placeholder="Search any city in ${esc(cname(c))}…" autocomplete="off"></div><div class="cres"></div>`:''}<div class="pchips">${chips(c,list,TYPES[t].c)}</div></div>`).join('')}
+     ${g.map(([t,lbl,list,k])=>`<div class="onbg" data-k="${k}"><div class="onbgh"><h3 class="lbl">${lbl} <em class="cnt">${list.length}</em></h3>${list.length?'<button type="button" class="chip oall">Select all</button>':''}</div>${k==='city'?`<div class="pksearch onbcq">${ico('globe',16,2.2)}<input type="search" class="cq" placeholder="Search any city in ${esc(cname(c))}…" autocomplete="off"></div><div class="cres"></div>`:k==='unesco'&&list.length>6?grpSearchHTML('UNESCO',c):''}<div class="pchips">${chips(c,list,TYPES[t].c)}</div></div>`).join('')}
      <div class="sub onbnone" hidden>No sites match.</div></div></details>`; }).join('')}</div>
    <button class="btn" id="oDone">Finish</button><button class="btn ghost" id="oSkip4">Skip for now</button><button class="btn ghost" id="oBack">‹ Back</button>`, 'full pick');
   const sync=d=>{ const c=d.dataset.c, all=d.querySelectorAll('.pcard'), on=[...all].filter(x=>x.classList.contains('on')).length; d.querySelector('summary .gc').textContent=on+'/'+all.length;
@@ -85,8 +86,8 @@ function s4(){ if(!PICK||!PICK.size) return go('2'); const l=[...PICK];
   body.querySelectorAll('.onbc').forEach(d=>{
     d.querySelectorAll('.pcard').forEach(b=>b.onclick=()=>{ set(d,b,!b.classList.contains('on')); sync(d); });
     d.querySelectorAll('.oall').forEach(a=>a.onclick=()=>{ const v=[...a.closest('.onbg').querySelectorAll('.pcard')].filter(x=>!x.hidden), on=!v.every(x=>x.classList.contains('on')); v.forEach(b=>set(d,b,on)); sync(d); });
-    d.querySelector('.oq').oninput=e=>{ const q=anorm(e.target.value); let any=0; d.querySelectorAll('.onbg').forEach(g=>{ let n=0; g.querySelectorAll('.pcard').forEach(b=>{ b.hidden=!!q&&!anorm(b.dataset.p).includes(q); if(!b.hidden) n++; }); g.hidden=!n&&!(g.dataset.k==='city'&&!q); any+=n; }); d.querySelector('.onbnone').hidden=!!any; sync(d); };
-    bindCity(d, ()=>sync(d)); sync(d); });
+    d.querySelector('.oq').oninput=e=>{ const q=anorm(e.target.value); let any=0; d.querySelectorAll('.onbg').forEach(g=>{ let n=0; g.querySelectorAll('.pcard').forEach(b=>{ b.hidden=!!q&&!anorm(ptxt(b.dataset.p)).includes(q); if(!b.hidden) n++; }); g.hidden=!n&&!(g.dataset.k==='city'&&!q); any+=n; }); d.querySelector('.onbnone').hidden=!!any; sync(d); };
+    bindCity(d, ()=>sync(d)); d.querySelectorAll('.onbg').forEach(g=>bindGrpFilter(g, ()=>sync(d))); sync(d); });
   const fin=()=>{ // what the real save would write: trips[] (places on the first record) + S.extra np/nat lists
     const recs=[], extra={}; l.forEach(c=>{ const r=toRecords(c,{...DEF(),...(PRE[c]||{})}), s=[...(TICK[c]||[])]; r[0].places=s.filter(x=>x.startsWith('place|')).map(x=>x.slice(6));
       ['np','nat'].forEach(k=>{ const v=s.filter(x=>x.startsWith(k+'|')).map(x=>x.slice(k.length+1)); if(v.length) extra[c+'|'+k]=v; }); recs.push(...r); });
