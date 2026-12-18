@@ -65,20 +65,11 @@ function s3(){ if(!PICK||!PICK.size) return go('2'); document.body.classList.rem
     if(!PRE[c].lvOn&&!PRE[c].trOn) ok=false; }); return ok; };
   $('#oNext').onclick=()=>{ if(keep()) go('4'); else $('#oWarn').hidden=false; }; $('#oBack').onclick=()=>{ keep(); go(PATH==='scan'?'scan':'2'); };
 }
-// Step 4: every scored site group. One fixed set of category names for every country, matching the live country page:
-// Cities · UNESCO sites · National parks (official list) or Commonwealth national parks (official list) · Parks & nature · Other.
+// Step 4: every scored site group. Same three categories and pill colours as the live country page and edit view
+// (siteGroupItems in app.js): Cities · UNESCO sites · Parks & nature (official park list + nature places, merged). No 'Other'.
 // Each item is [name, key]: key 'place' = trip places, 'np'/'nat' = S.extra tick lists. Empty groups are dropped (Cities stays for its search box).
-function siteGroups(c){ const p=placesOf(c), names=[...new Set([].concat(p.city,p.site,p.nature))], al=Object.values(aliasOf(c)), whc=whcOf(c), NP=(window.NAT_PARKS||{})[c], g=[];
-  const rest=ts=>names.filter(n=>!al.includes(n)&&!whc.includes(n)&&ts.includes(typeOf(c,n)));
-  const K=(l,k)=>l.map(n=>[n,k]);
-  g.push(['City','🏙️ Cities',K(p.city.slice(),'place'),'city']);
-  g.push(['UNESCO','🏛️ UNESCO sites',K(unescoList(c),'place'),'unesco']);
-  if(c==='USA'&&window.US_NP) g.push(['National park','🏞️ National parks (official list)',K(US_NP,'np'),'np']);
-  else if(NP) g.push(['National park','🏞️ '+npLabel(NP.label)+' (official list)',K(NP.list,'np'),'np']);
-  else { const seen=new Set(), l=[]; K(natSitesOf(c),'nat').concat(K(rest(['National park','Natural wonder']),'place')).forEach(x=>{ if(!seen.has(x[0])){ seen.add(x[0]); l.push(x); } });
-    g.push(['Natural wonder','🌲 Parks & nature',l,'nature']); }
-  g.push(['Other','📍 Other',K(rest(['Other']),'place'),'other']);
-  return g.filter(x=>x[2].length||x[3]==='city'); }
+function siteGroups(c){ const G=siteGroupItems(c), K=l=>l.map(([n,x])=>[n,x||'place']);
+  return [['City','🏙️ Cities',K(G.City),'city'],['UNESCO','🏛️ UNESCO sites',K(G.UNESCO),'unesco'],['Parks & nature','🌲 Parks & nature',K(G.Nature),'nature']].filter(x=>x[2].length||x[3]==='city'); }
 function s4(){ if(!PICK||!PICK.size) return go('2'); const l=[...PICK];
   const key=(k,n)=>k+'|'+n, has=(c,k,n)=>(TICK[c]||new Set()).has(key(k,n));
   const chips=(c,list,col)=>list.map(([n,k])=>`<button type="button" class="pcard${has(c,k,n)?' on':''}" data-k="${k}" data-p="${esc(n)}" style="--c:${col};--l:${mix(col,.85)}"><span class="pchk">✓</span><span class="pnm">${esc(n)}</span></button>`).join('');
