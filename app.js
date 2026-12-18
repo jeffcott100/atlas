@@ -1115,11 +1115,12 @@ const NP_WHC = {'Carlsbad Caverns':'Carlsbad Caverns National Park','Everglades'
 // a park that is also a UNESCO site counts for both badges
 function badgeEarned(uid){ const npSel = uid===ME ? extraOf('USA','np') : new Set(), np = new Set(), un = new Set();
   (window.US_NP_GEO||[]).forEach(r=>{ if(npSel.has(r[0]) || badgeOwners(['USA'],r[0]).some(u=>u.id===uid)) np.add(r[0]); });
-  (window.WHC||[]).forEach(r=>{ if(badgeOwners(r[1],r[0]).some(u=>u.id===uid)) un.add(r[0]); });
+  const ncSel = uid===ME ? extraOf('WHC','nc') : new Set();
+  (window.WHC||[]).forEach(r=>{ if(r[1].length ? badgeOwners(r[1],r[0]).some(u=>u.id===uid) : ncSel.has(r[0])) un.add(r[0]); });
   Object.entries(NP_WHC).forEach(([p,w])=>{ if(np.has(p)) un.add(w); });
   Object.entries(NP_WHC).forEach(([p,w])=>{ if(un.has(w) && !/Kluane|Waterton/.test(w)) np.add(p); });
   return {np, un}; }
-let badgeCty = '', badgeSort = 'earned', badgeQ = '';
+let badgeCty = '', badgeSort = 'earned', badgeQ = '', badgeOpen = new Set();
 function badgeFocus(){ if(!G || !G.fitBounds) return; const pad = innerWidth>=900 ? {top:90,bottom:90,left:40,right:500} : {top:70,bottom:90,left:12,right:12};
   if(badgeTab==='np') return G.fitBounds([[-124.8,24.4],[-66.9,49.4]], {padding:pad, duration:900});
   const f = badgeCty && BYCODE[badgeCty];
@@ -1127,6 +1128,7 @@ function badgeFocus(){ if(!G || !G.fitBounds) return; const pad = innerWidth>=90
     big[0].forEach(([x,y])=>{ a=[Math.min(a[0],x),Math.min(a[1],y),Math.max(a[2],x),Math.max(a[3],y)]; }); return G.fitBounds([[a[0],a[1]],[a[2],a[3]]], {padding:pad, duration:900, maxZoom:6}); }
   G.fitBounds([[-170,-50],[180,72]], {padding:pad, duration:900}); }
 function toggleBadge(x){ if(RO()) return; const on = !x.me;
+  if(x.cat && !x.codes.length){ S.extra=S.extra||{}; const set=extraOf('WHC','nc'); on?set.add(x.n):set.delete(x.n); S.extra['WHC|nc']=[...set]; save(); refresh(); toast(on?`✓ ${x.n} added`:`${x.n} removed`); const st=$('#sheet')?$('#sheet').scrollTop:0; showBadges(true); if($('#sheet')) $('#sheet').scrollTop=st; return; }
   if(!x.cat){ S.extra=S.extra||{}; const set=extraOf('USA','np'); on?set.add(x.n):set.delete(x.n); S.extra['USA|np']=[...set]; }
   if(x.cat || !on){ const code = x.codes[0], nn=bnorm(x.n), names=[x.n, ...(x.cat?[]:[NP_WHC[x.n]||''])].filter(Boolean).map(bnorm);
     if(on){ const ts=S.trips.filter(t=>t.user===ME&&t.country===code).sort((a,b)=>b.start.localeCompare(a.start)); if(ts.length) ts[0].places=[...(ts[0].places||[]),x.n]; else S.trips.push({id:'p'+Date.now(),user:ME,country:code,start:new Date().toISOString().slice(0,10),weeks:1,places:[x.n]}); }
@@ -1144,23 +1146,25 @@ function showBadges(keep){
   let list = badgeTab==='np' ? np : un;
   if(badgeTab==='un' && badgeCty) list = list.filter(x=>x.codes.map(normCode).includes(badgeCty));
   const qn = bnorm(badgeQ||''); if(badgeTab==='un' && qn) list = list.filter(x=>bnorm(x.n).includes(qn) || x.codes.some(c=>bnorm(cname(normCode(c))).includes(qn)));
-  const grp = badgeTab==='un', ckey = x => cname(normCode(x.codes[0]));
-  const srt = grp ? [...list].sort((a,b)=>ckey(a).localeCompare(ckey(b)) || (badgeSort==='az'?0:(b.me-a.me)) || a.n.localeCompare(b.n)) : badgeSort==='az' ? [...list].sort((a,b)=>a.n.localeCompare(b.n)) : badgeSort==='country' ? [...list].sort((a,b)=>(a.where||'').localeCompare(b.where||'')||a.n.localeCompare(b.n)) : [...list.filter(x=>x.me), ...list.filter(x=>!x.me)];
-  const show = srt.slice(0, LIM*(badgeMore+1)), got = list.filter(x=>x.me).length;
+  const grp = badgeTab==='un', ckey = x => x.codes.length ? cname(normCode(x.codes[0])) : (x.where||x.n).replace(/\s*\(.*$/,'');
+  const visK = new Set(un.filter(x=>x.me).map(ckey));
+  const srt = grp ? [...list].sort((a,b)=>(visK.has(ckey(b))-visK.has(ckey(a))) || ckey(a).localeCompare(ckey(b)) || (badgeSort==='az'?0:(b.me-a.me)) || a.n.localeCompare(b.n)) : badgeSort==='az' ? [...list].sort((a,b)=>a.n.localeCompare(b.n)) : badgeSort==='country' ? [...list].sort((a,b)=>(a.where||'').localeCompare(b.where||'')||a.n.localeCompare(b.n)) : [...list.filter(x=>x.me), ...list.filter(x=>!x.me)];
+  const show = grp ? srt : srt.slice(0, LIM*(badgeMore+1)), got = list.filter(x=>x.me).length;
   const ctys = [...new Set(un.flatMap(x=>x.codes.map(normCode)))].map(c=>[c, cname(c)]).sort((a,b)=>a[1].localeCompare(b[1]));
   const npGot = np.filter(x=>x.me).length, unGot = un.filter(x=>x.me).length;
   openSheet(`<h2>Badge collection</h2><div class="sub">Collect a token for every UNESCO World Heritage site and US National Park you visit.${ro?'':' Tap a badge to mark it visited.'} Parks that are also UNESCO sites count for both.</div>
    <div class="btabs"><button data-b="np" class="${badgeTab==='np'?'on':''}">🏞️ National Parks <em>${npGot} / ${np.length}</em></button><button data-b="un" class="${badgeTab==='un'?'on':''}">🏛️ UNESCO <em>${unGot} / ${un.length}</em></button></div>
    <div class="pstats bst"><div><b>${npGot+unGot}</b><small>Earned</small></div></div>
    ${badgeTab==='un'?`<div class="bsearch"><span class="bsi">🔎</span><input id="bQ" type="search" placeholder="Search sites or countries" value="${esc(badgeQ)}" autocomplete="off" aria-label="Search UNESCO sites or countries">${badgeCty?`<button class="bcty" id="bCtyX">${flagImg(badgeCty,16)} ${esc(cname(badgeCty))} ✕</button>`:''}</div>`:''}
-   <div class="pgroup"><h3>${badgeTab==='np'?'🏞️ US National Parks':'🏛️ UNESCO World Heritage'}${badgeCty&&badgeTab==='un'?' · '+esc(cname(badgeCty)):''} <em>${got} / ${list.length}</em></h3><div class="bbar"><i style="width:${list.length?got/list.length*100:0}%"></i></div>${grp ? (()=>{ let h='', cur=null; show.forEach((x,i)=>{ const k=ckey(x); if(k!==cur){ if(cur!==null) h+='</div>'; cur=k; const c=normCode(x.codes[0]), all=list.filter(y=>ckey(y)===k); h+=`<button type="button" class="bchead" data-c="${c}">${flagImg(c,20)}<b>${esc(k)}</b><em>${all.filter(y=>y.me).length} / ${all.length}</em></button><div class="bgrid">`; } h+=tok(x,i); }); return h+(cur!==null?'</div>':'<div class="sub" style="padding:16px 0">No sites match.</div>'); })() : `<div class="bgrid">${show.map((x,i)=>tok(x,i)).join('')}</div>`}${show.length<srt.length?`<button class="btn bmore" id="bMore">Show more (${srt.length-show.length} left)</button>`:''}</div>`, 'full');
+   <div class="pgroup"><h3>${badgeTab==='np'?'🏞️ US National Parks':'🏛️ UNESCO World Heritage'}${badgeCty&&badgeTab==='un'?' · '+esc(cname(badgeCty)):''} <em>${got} / ${list.length}</em></h3><div class="bbar"><i style="width:${list.length?got/list.length*100:0}%"></i></div>${grp ? (()=>{ const auto = !!qn || !!badgeCty; let h='', cur=null, open=false; const seenL=new Set(); show.forEach((x,i)=>{ const k=ckey(x); if(k!==cur){ if(cur!==null) h+='</div>'; cur=k; open = auto || badgeOpen.has(k); const c=x.codes.length?normCode(x.codes[0]):'', all=list.filter(y=>ckey(y)===k), L=(k[0]||'').toUpperCase(), pin=visK.has(k)&&!auto; const aid = !pin && !seenL.has(L) ? (seenL.add(L), ` id="bL-${L}"`) : ''; h+=`<button type="button" class="bchead${open?' open':''}${pin?' pin':''}"${aid} data-k="${esc(k)}">${c?flagImg(c,20):`<span class="bnoflag">${symSvg('UNESCO',14)}</span>`}<b>${esc(k)}</b><em>${all.filter(y=>y.me).length} / ${all.length}</em><span class="bchev">›</span></button><div class="bgrid"${open?'':' hidden'}>`; } if(open) h+=tok(x,i); }); const letters=[...seenL]; return (letters.length>3?`<div class="baz">${letters.map(l=>`<a data-l="${l}">${l}</a>`).join('')}</div>`:'')+h+(cur!==null?'</div>':'<div class="sub" style="padding:16px 0">No sites match.</div>'); })() : `<div class="bgrid">${show.map((x,i)=>tok(x,i)).join('')}</div>`}${show.length<srt.length?`<button class="btn bmore" id="bMore">Show more (${srt.length-show.length} left)</button>`:''}</div>`, 'full');
   if(SITES!==(badgeTab==='np'?'parks':'unesco')){ SITEALL=true; setSites(badgeTab==='np'?'parks':'unesco'); } else setSites(SITES);
   if(!keep) badgeFocus();
   document.querySelectorAll('.bgrid .badge').forEach(b=>b.onclick=()=>toggleBadge(show[+b.dataset.i]));
   document.querySelectorAll('.btabs button').forEach(b=>b.onclick=()=>{ badgeTab=b.dataset.b; badgeMore=0; showBadges(); });
   const bq=$('#bQ'); let bqt; if(bq){ if(showBadges.qf){ bq.focus(); bq.setSelectionRange(bq.value.length,bq.value.length); showBadges.qf=false; } bq.oninput=()=>{ clearTimeout(bqt); bqt=setTimeout(()=>{ badgeQ=bq.value; badgeMore=0; showBadges.qf=true; showBadges(true); }, 220); }; }
   const bx=$('#bCtyX'); if(bx) bx.onclick=()=>{ badgeCty=''; badgeMore=0; showBadges(); };
-  document.querySelectorAll('.bchead').forEach(b=>b.onclick=()=>{ badgeCty = badgeCty===b.dataset.c ? '' : b.dataset.c; badgeQ=''; badgeMore=0; showBadges(); });
+  document.querySelectorAll('.bchead').forEach(b=>b.onclick=()=>{ const k=b.dataset.k; if(qn||badgeCty) return; badgeOpen.has(k)?badgeOpen.delete(k):badgeOpen.add(k); const st=$('#sheet')?$('#sheet').scrollTop:0; showBadges(true); if($('#sheet')) $('#sheet').scrollTop=st; });
+  document.querySelectorAll('.baz a').forEach(a=>a.onclick=()=>{ const t=document.getElementById('bL-'+a.dataset.l), sh=$('#sheet'); if(t&&sh){ const z=$('.baz'); sh.scrollTop += t.getBoundingClientRect().top - sh.getBoundingClientRect().top - (z?z.offsetHeight:0) - 8; } });
   const bs=$('#bSort'); if(bs) bs.onchange=()=>{ badgeSort=bs.value; badgeMore=0; showBadges(true); };
   const m=$('#bMore'); if(m) m.onclick=()=>{ const st=$('#sheet')?$('#sheet').scrollTop:0; badgeMore++; showBadges(true); if($('#sheet')) $('#sheet').scrollTop=st; };
 }
