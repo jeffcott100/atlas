@@ -777,3 +777,6 @@ body.incountry #cmapKey{display:block}
 .pkf .pky{flex-basis:100%}
 .gqw{margin:4px 0 8px}
 .pchips .pcard[hidden]{display:none}
+
+.tlhow{margin:10px 2px 4px;font-size:13px;color:var(--soft)}.tlhow summary{font-weight:800;cursor:pointer;color:var(--ink)}.tlhow ol{margin:6px 0 0;padding-left:18px;line-height:1.45}
+.tlr .tlp{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 0 30px}.tlr .tlp .pcard:not(.on){background:#fff;opacity:.7}

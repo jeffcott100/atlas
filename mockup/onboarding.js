@@ -14,8 +14,9 @@ function s1(){ endPick();
    <h3 class="lbl">How do you want to start?</h3>
    <button class="qstart" id="oPick">${ico('globe',18,2.4)}<span><b>Pick countries</b><small>Search by name, about a minute</small></span><em>›</em></button>
    <button class="qstart" id="oScan"><span style="flex:none;font-size:20px">📷</span><span><b>Scan photo locations</b><small>We read GPS + dates on your phone, nothing uploaded</small></span><em>›</em></button>
+   <button class="qstart" id="oTl1"><span style="flex:none;font-size:20px">🗺️</span><span><b>Import Google Timeline</b><small>Your exported Timeline.json, read on this device</small></span><em>›</em></button>
    <button class="btn ghost" id="oSkip">Just look around</button>`, innerWidth<900?'half pick':'full pick');
-  $('#oPick').onclick=()=>{ PATH='pick'; go('2'); }; $('#oScan').onclick=()=>{ PATH='scan'; go('scan'); }; $('#oSkip').onclick=()=>{ endPick(); offOnb(); location.hash='#/'; };
+  $('#oPick').onclick=()=>{ PATH='pick'; go('2'); }; $('#oScan').onclick=()=>{ PATH='scan'; go('scan'); }; $('#oTl1').onclick=()=>{ PATH='scan'; go('tl'); }; $('#oSkip').onclick=()=>{ endPick(); offOnb(); location.hash='#/'; };
 }
 function s2(){ if(!PICK) PICK=new Set(); document.body.classList.add('picking'); pickLayer();
   openSheet(`${step(2)}<h2>Where have you been?</h2><div class="sub">Search for each country you've visited or lived in.</div>
@@ -31,8 +32,9 @@ function sScan(){ endPick();
   openSheet(`${step(2)}<h2>Scan photo locations</h2><div class="sub">Pick photos from your trips. We find the countries and how long you stayed.</div>
    <label class="scanbox" for="oFiles"><div style="font-size:30px">📷</div><b>Choose photos</b><div class="sub" style="margin-top:4px">🔒 Photos stay on your phone. Only GPS + date are read, right here; nothing is uploaded.</div></label>
    <input type="file" id="oFiles" accept="image/*,.heic,.heif,image/heic,image/heif" multiple class="hidden"><div id="scanOut"></div>
+   <button class="qstart" id="oTl" style="margin-top:12px"><span style="flex:none;font-size:20px">🗺️</span><span><b>Import Google Timeline</b><small>Use your exported Timeline.json, read on this device</small></span><em>›</em></button>
    <button class="btn ghost" id="oDemo">Try with sample photos (mockup)</button><button class="btn ghost" id="oBack">‹ Back</button>`, 'full pick');
-  $('#oBack').onclick=()=>go('1');
+  $('#oBack').onclick=()=>go('1'); $('#oTl').onclick=()=>{ PATH='scan'; go('tl'); };
   const land = trips => { PICK=new Set(); trips.forEach(t=>{ const c=normCode(t.c); PICK.add(c); const wk=Math.max(1,Math.round(((t.end-t.start)/864e5+1)/7)); const p=PRE[c]; PRE[c]={...DEF(),scan:true,tn:(p?p.tn+1:1),tv:(p?p.tv:0)+wk,tu:'w'}; }); go('3'); };
   $('#oDemo').onclick=()=>{ const d=(s,e)=>({start:new Date(s),end:new Date(e)}); land([{c:'ITA',...d('2024-06-01','2024-06-15')},{c:'PRT',...d('2024-09-03','2024-09-10')},{c:'JPN',...d('2025-03-20','2025-04-12')}]); };
   $('#oFiles').onchange = async e => { // same reading + grouping as scanForm() in app.js
@@ -43,6 +45,20 @@ function sScan(){ endPick();
     if(!trips.length){ out.innerHTML=`<div class="card" style="margin-top:12px">No location data found. Try originals from your camera roll, or pick countries instead.</div>`; return; }
     land(trips); };
 }
+// Google Timeline: same parser + review list as the live app (tlRead / tlReviewHTML in app.js). Ticked trips prefill steps 3 and 4.
+function sTl(){ endPick();
+  openSheet(`${step(2)}<h2>Import Google Timeline</h2><div class="sub">Pick the Timeline.json you exported. We find the countries, when you first went, and places nearby.</div>
+   ${tlBoxHTML('oTlF')}<button class="btn ghost" id="oBack">‹ Back</button>`, 'full pick');
+  $('#oBack').onclick=()=>go('scan');
+  $('#oTlF').onchange = async e => { const f=e.target.files[0], out=$('#tlOut'); e.target.value=''; if(!f) return; out.innerHTML=`<div class="sub" style="margin-top:12px">Reading your Timeline…</div>`;
+    const r=await tlRead(f); if(r.err||!r.trips.length){ out.innerHTML=`<div class="card" style="margin-top:12px">${esc(r.err||'No trips found inside any country.')}</div>`; return; }
+    out.innerHTML = tlReviewHTML(r) + `<button class="btn" id="oTlGo">Continue with selected</button>`; tlBind(out);
+    $('#oTlGo').onclick=()=>{ const sel=tlPicked(out,r); if(!sel.length) return; PATH='scan'; PICK=new Set();
+      sel.forEach(t=>{ const c=t.c; PICK.add(c); const p=PRE[c], wk=Math.max(1,Math.round(t.weeks)), yr=String(r.first[c].getFullYear());
+        PRE[c]={...DEF(),scan:true,yr,tn:(p?p.tn+1:1),tv:(p?p.tv:0)+wk,tu:'w'}; const s=TICK[c]=TICK[c]||new Set(); t.places.forEach(x=>s.add((x.k||'place')+'|'+x.n)); });
+      go('3'); };
+  };
+}
 // Step 3: Lived and Trips are separate parts; both can be on. Shape maps to app.js scoring:
 // lived -> one record {weeks:0, lived:months}; trips -> N records {weeks: totalWeeks/N} (stats() counts N trips, sums weeks).
 const DEF = () => ({yr:'', lvOn:false, lv:1, lu:'y', trOn:true, tn:1, tv:1, tu:'w'});
@@ -51,8 +67,8 @@ function toRecords(c, p){ const r=[], start=yrStart(p.yr, new Date().toISOString
   if(p.trOn){ const n=Math.max(1,Math.round(p.tn)), w=p.tu==='m'?p.tv*4.35:p.tv; for(let i=0;i<n;i++) r.push({country:c, ...Y, weeks:+(w/n).toFixed(2)}); } return r; }
 function s3(){ if(!PICK||!PICK.size) return go('2'); document.body.classList.remove('picking'); pickLayer();
   const l=[...PICK], scanned = Object.keys(PRE).length && PATH==='scan';
-  openSheet(`${step(3)}<h2>Time in each country</h2><div class="sub">${scanned?'Trips filled in from your photos. Add where you lived.':'Rough is fine. A country can have both.'}</div>
-   <div class="pkdet">${l.map(c=>{ const p={...DEF(),...(PRE[c]||{})}; return `<div class="card pkd onbt" data-c="${c}"><div class="row">${flagImg(c,26)}<b>${esc(cname(c))}</b>${PRE[c]&&PRE[c].scan?'<em class="onbtag">📷 from photos</em>':''}</div>
+  openSheet(`${step(3)}<h2>Time in each country</h2><div class="sub">${scanned?'Trips filled in from your photos or Timeline. Add where you lived.':'Rough is fine. A country can have both.'}</div>
+   <div class="pkdet">${l.map(c=>{ const p={...DEF(),...(PRE[c]||{})}; return `<div class="card pkd onbt" data-c="${c}"><div class="row">${flagImg(c,26)}<b>${esc(cname(c))}</b>${PRE[c]&&PRE[c].scan?'<em class="onbtag">📷 imported</em>':''}</div>
      <div class="onbpart${p.lvOn?' on':''}" data-k="lv"><label class="onbsw"><input type="checkbox" class="sw"${p.lvOn?' checked':''}><span>🏠 <b>Lived here</b></span></label>
        <div class="onbf"><span>for</span><input type="number" class="pkn lvn" min="1" value="${p.lv}" inputmode="numeric" aria-label="How long lived">${sel2('pku lvu',[['m','months'],['y','years']],p.lu)}</div></div>
      <div class="onbpart${p.trOn?' on':''}" data-k="tr"><label class="onbsw"><input type="checkbox" class="sw"${p.trOn?' checked':''}><span>✈️ <b>Trips</b></span></label>
@@ -124,7 +140,7 @@ function sDone(){ const sv=window.__onbSave; if(!sv) return go('1'); const l=[..
   $('#oMap').onclick=()=>{ offOnb(); location.hash='#/'; toast(`Mockup: ${l.length} countries, ${sv.trips.length-lv} trips${lv?`, ${lv} lived`:''}. Nothing was written.`); };
   $('#oBack').onclick=()=>go('4'); }
 const offOnb=()=>document.body.classList.remove('onb');
-const R = {'done':sDone,'1':s1,'2':s2,'scan':sScan,'3':s3,'4':s4};
+const R = {'done':sDone,'1':s1,'2':s2,'scan':sScan,'tl':sTl,'3':s3,'4':s4};
 const orig = route;
 route = function(){ const h=location.hash.replace(/^#\/?/,'').split('/'); if(h[0]==='onb'){ document.body.classList.add('onb'); (R[h[1]]||s1)(); return; } offOnb(); if(h[0]==='start') { location.replace('#/onb/1'); return; } return orig.apply(this,arguments); };
 window.__onb = { pickToggle, get PICK(){ return PICK; } }; // init in app.js calls route() once the map data is in

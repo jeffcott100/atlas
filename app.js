@@ -1136,13 +1136,13 @@ function countryOptions(sel){
 }
 let EDIT = null;
 function showAdd(pre){
-  const html = `<h2>Add a trip</h2><div class="sub">Log it by hand, or let your photos fill it in.</div>
-   <div class="seg"><button data-m="manual" class="${addMode==='manual'?'on':''}">Manual</button><button data-m="scan" class="${addMode==='scan'?'on':''}">Scan photos</button></div>
+  const html = `<h2>Add a trip</h2><div class="sub">Log it by hand, or let your photos or Google Timeline fill it in.</div>
+   <div class="seg"><button data-m="manual" class="${addMode==='manual'?'on':''}">Manual</button><button data-m="scan" class="${addMode==='scan'?'on':''}">Scan photos</button><button data-m="tl" class="${addMode==='tl'?'on':''}">Google Timeline</button></div>
    <button class="qstart" onclick="location.hash='#/start'">${ico('globe',18,2.4)}<span><b>Quick add countries</b><small>Pick every country you've been to in a minute</small></span><em>›</em></button>
    <div id="addBody"></div>`;
   openSheet(html,'full');
   body.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ addMode=b.dataset.m; showAdd(pre); });
-  addMode==='manual' ? manualForm(pre, EDIT) : scanForm();
+  addMode==='manual' ? manualForm(pre, EDIT) : addMode==='tl' ? timelineForm() : scanForm();
 }
 function manualForm(pre, prefill){
   const code = pre || (prefill&&prefill.country) || 'ITA';
@@ -1201,6 +1201,75 @@ function scanForm(){
         S.trips.push({id:'p'+Date.now()+cb.dataset.i,user:ME,country:normCode(t.c),start:t.start.toISOString().slice(0,10),weeks:+Math.max(0.1,((t.end-t.start)/864e5+1)/7).toFixed(1),places:[]}); n++; });
       save(); refresh(); toast(`${n} trip${n!==1?'s':''} added`); location.hash = '#/profile';
     };
+  };
+}
+
+// ---------- Google Timeline import (100% in the browser: the file is read into memory, parsed, then dropped) ----------
+// Formats: on-device export (semanticSegments, Android; or a top-level array with "geo:" strings, iOS),
+// old Takeout Semantic History (timelineObjects/placeVisit) and Takeout Records.json (locations[]).
+function tlLL(v){ if(!v) return null; if(typeof v==='object'){ if(v.latitudeE7!=null) return [v.latitudeE7/1e7, v.longitudeE7/1e7]; if(v.latLng) return tlLL(v.latLng); return null; }
+  const m = String(v).replace(/^geo:/,'').match(/(-?\d+(?:\.\d+)?)°?\s*,\s*(-?\d+(?:\.\d+)?)/); return m ? [+m[1], +m[2]] : null; }
+function tlPoints(j){
+  const out = [], add = (ll, t, visit) => { const d = new Date(t); if(ll && isFinite(ll[0]) && isFinite(ll[1]) && Math.abs(ll[0])<=90 && Math.abs(ll[1])<=180 && !isNaN(d)) out.push({lat:ll[0], lng:ll[1], t:d, visit:!!visit}); };
+  if(j && j.semanticSegments || Array.isArray(j)) (Array.isArray(j)?j:j.semanticSegments).forEach(s=>{
+    if(s.visit && s.visit.topCandidate) add(tlLL(s.visit.topCandidate.placeLocation), s.startTime, 1);
+    if(s.activity){ add(tlLL(s.activity.start), s.startTime); add(tlLL(s.activity.end), s.endTime||s.startTime); }
+    (s.timelinePath||[]).forEach(p=>add(tlLL(p.point), p.time || (s.startTime && new Date(+new Date(s.startTime)+(+p.durationMinutesOffsetFromStartTime||0)*6e4))));
+  });
+  if(j && j.timelineObjects) j.timelineObjects.forEach(o=>{ const v=o.placeVisit, a=o.activitySegment, ts=d=>d&&(d.startTimestamp||(d.startTimestampMs&&+d.startTimestampMs)), te=d=>d&&(d.endTimestamp||(d.endTimestampMs&&+d.endTimestampMs));
+    if(v) add(tlLL(v.location), ts(v.duration), 1);
+    if(a){ add(tlLL(a.startLocation), ts(a.duration)); add(tlLL(a.endLocation), te(a.duration)||ts(a.duration)); } });
+  if(j && j.locations) j.locations.forEach(l=>add(tlLL(l), l.timestamp || (l.timestampMs && +l.timestampMs)));
+  return out;
+}
+const tlKm = (a,b,c,d) => { const r=Math.PI/180, x=(d-b)*r*Math.cos((a+c)/2*r), y=(c-a)*r; return Math.sqrt(x*x+y*y)*6371; };
+async function tlTrips(raw){
+  // 1 point per ~1 km cell per day is plenty; country lookup cached per cell
+  const seen = new Set(), cc = new Map(), pts = []; let outside = 0;
+  raw.forEach(p=>{ const cell = Math.round(p.lat*100)+','+Math.round(p.lng*100), k = cell+'|'+p.t.toISOString().slice(0,10); if(seen.has(k)) return; seen.add(k);
+    if(!cc.has(cell)) cc.set(cell, countryAt(p.lat,p.lng)); const c = cc.get(cell); if(c) pts.push({...p, c:normCode(c)}); else outside++; });
+  pts.sort((a,b)=>a.t-b.t); const trips = [];
+  pts.forEach(p=>{ const l=trips[trips.length-1]; if(l && l.c===p.c && (p.t-l.end)<=3*864e5){ l.end=p.t; l.pts.push(p); } else trips.push({c:p.c, start:p.t, end:p.t, pts:[p]}); });
+  await Promise.all([...new Set(trips.map(t=>t.c))].map(c=>loadCities(c)));
+  whcOf('FRA'); const geo = window.PLACE_GEO||{};
+  trips.forEach(t=>{ const found = new Map(), near = (lat,lng,km) => t.pts.some(p=>tlKm(p.lat,p.lng,lat,lng)<=km), put = (n,k) => { if(!found.has(n)) found.set(n,k); };
+    // one city per point: the most populous city within 6 km (10 km for 1M+ cities), so suburbs and districts don't flood the list
+    t.pts.forEach(p=>{ let best=null; (CITYDATA[t.c]||[]).forEach(r=>{ if(tlKm(p.lat,p.lng,r[1],r[2]) <= (r[3]>1e6?10:6) && (!best || r[3]>best[3])) best=r; }); if(best) put(best[0],''); });
+    whcOf(t.c).forEach(n=>{ const r=WHCN[n]; if(r && near(r[2],r[3],5)) put(n, natSitesOf(t.c).includes(n) && !(window.NAT_PARKS||{})[t.c] && t.c!=='USA' ? 'nat' : ''); });
+    Object.keys(geo).forEach(k=>{ const [c,n]=k.split('|'); if(c===t.c && !found.has(n) && near(geo[k][0],geo[k][1],3)) put(n,''); });
+    if(t.c==='USA') (window.US_NP_GEO||[]).forEach(r=>{ if(near(r[2],r[3],25)) found.set(r[0],'np'); });
+    t.places = [...found].map(([n,k])=>({n,k})); t.n = t.pts.length; delete t.pts;
+    t.weeks = Math.max(0.1, ((t.end-t.start)/864e5+1)/7);
+    t.dup = S.trips.some(x=>x.user===ME && x.country===t.c && Math.abs(new Date(x.start)-t.start) <= Math.max(3, (x.weeks||0)*7)*864e5);
+    t.long = t.weeks > 26; });
+  const first = {}; trips.forEach(t=>{ if(!first[t.c]||t.start<first[t.c]) first[t.c]=t.start; });
+  return {trips, first, outside, total: raw.length};
+}
+const TL_PRIV = '🔒 Your Timeline file is read on this device only. Nothing is uploaded or kept, just the trips you tick.';
+const TL_HOW = `<details class="tlhow"><summary>How to export your Timeline</summary><ol><li><b>Android:</b> Settings › Location › Location services › Timeline › Export Timeline data</li><li><b>iPhone:</b> Google Maps › your picture › Your Timeline › ⋯ › Location &amp; privacy settings › Export Timeline data</li><li>Older Google Takeout exports (Semantic Location History or Records.json) work too.</li></ol></details>`;
+const tlBoxHTML = id => `<label class="scanbox" for="${id}"><div style="font-size:30px">🗺️</div><b>Choose Timeline.json</b><div class="sub" style="margin-top:4px">${TL_PRIV}</div></label>
+   <input type="file" id="${id}" accept=".json,application/json" class="hidden">${TL_HOW}<div id="tlOut"></div>`;
+async function tlRead(file){ let j; try{ j = JSON.parse(await file.text()); }catch(e){ return {err:'That file is not valid JSON. Pick the Timeline.json you exported.'}; }
+  const raw = tlPoints(j); j = null; if(!raw.length) return {err:'No locations found in that file. Make sure it is a Google Timeline export.'};
+  return tlTrips(raw); }
+function tlReviewHTML(r){
+  const fy = c => r.first[c].getFullYear(), cs = new Set(r.trips.map(t=>t.c));
+  return `<h3>Found ${pl(r.trips.length,'trip')} in ${pl(cs.size,'country','countries')}</h3><div class="sub" style="margin-bottom:8px">Tick what to add. Nothing is added until you confirm.</div>` + r.trips.map((t,i)=>`<div class="card tlr"><div class="row"><input type="checkbox" class="tlt" ${t.dup||t.long?'':'checked'} data-i="${i}" style="width:20px;height:20px">${flagImg(t.c,30)}<div><b>${esc(cname(t.c))}</b><div class="sub">${fmtRange(t.start,t.end)}${t.start.getTime()===r.first[t.c].getTime()?` · first visit ${fy(t.c)}`:''}${t.dup?' · already in your atlas':t.long?' · long stay, likely home':''}</div></div></div>
+    ${t.places.length?`<div class="pchips tlp">${t.places.map((p,j)=>{ const T=TYPES[p.k==='np'||p.k==='nat'||typeOf(t.c,p.n)==='Parks & nature'?'Parks & nature':typeOf(t.c,p.n)==='UNESCO'||WHCN[p.n]?'UNESCO':'City']; return `<button type="button" class="pcard on" data-j="${j}" style="--c:${T.c};--l:${mix(T.c,.85)}"><span class="pchk">✓</span>${esc(ptxt(p.n))}</button>`; }).join('')}</div>`:''}</div>`).join('')
+    + (r.outside?`<div class="sub">Skipped ${pl(r.outside,'point')} outside any country.</div>`:'');
+}
+function tlBind(out){ out.querySelectorAll('.tlp .pcard').forEach(b=>b.onclick=()=>b.classList.toggle('on')); }
+function tlPicked(out, r){ return [...out.querySelectorAll('.tlr')].map((card,i)=>({card,t:r.trips[i]})).filter(x=>x.card.querySelector('.tlt').checked)
+  .map(({card,t})=>({...t, places:[...card.querySelectorAll('.tlp .pcard.on')].map(b=>t.places[+b.dataset.j])})); }
+function timelineForm(){
+  const box = $('#addBody'); box.innerHTML = tlBoxHTML('fTl');
+  $('#fTl').onchange = async e => { const f = e.target.files[0], out = $('#tlOut'); e.target.value=''; if(!f) return; out.innerHTML = `<div class="sub" style="margin-top:12px">Reading your Timeline…</div>`;
+    const r = await tlRead(f); if(r.err||!r.trips.length){ out.innerHTML = `<div class="card" style="margin-top:12px">${esc(r.err||'No trips found inside any country.')}</div>`; return; }
+    out.innerHTML = tlReviewHTML(r) + `<button class="btn" id="tlSave">Add selected trips</button>`; tlBind(out);
+    $('#tlSave').onclick = () => { const sel = tlPicked(out, r); let n=0;
+      sel.forEach((t,i)=>{ S.trips.push({id:'p'+Date.now()+'g'+i,user:ME,country:t.c,start:t.start.toISOString().slice(0,10),weeks:+t.weeks.toFixed(1),places:t.places.filter(p=>!p.k).map(p=>p.n)});
+        t.places.filter(p=>p.k).forEach(p=>{ S.extra=S.extra||{}; const k=t.c+'|'+p.k, s=new Set(S.extra[k]||[]); s.add(p.n); S.extra[k]=[...s]; }); n++; });
+      save(); refresh(); toast(`${n} trip${n!==1?'s':''} added`); location.hash = '#/profile'; };
   };
 }
 
