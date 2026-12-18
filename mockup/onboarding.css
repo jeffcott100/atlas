@@ -9,5 +9,22 @@
 .onbsites{display:flex;flex-direction:column;gap:8px;margin:12px 0}
 .onbsites summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:800}
 .onbsites .gl{display:flex;align-items:center;gap:8px}
-.onbsites .pchips{display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow:auto}
+.onbsites .pchips{display:flex;flex-wrap:wrap;gap:6px;overflow:visible}
 .onbsites .lbl{margin:10px 0 6px}
+.onbt{display:flex;flex-direction:column;gap:8px}
+.onbpart{border:2px solid var(--line);border-radius:14px;padding:8px 10px;background:#fffdf9}
+.onbpart.on{border-color:var(--jeff)}
+.onbsw{display:flex;align-items:center;gap:8px;cursor:pointer;font:700 14px Nunito,sans-serif}
+.onbsw input{width:18px;height:18px;accent-color:var(--jeff)}
+.onbf{display:none;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font:700 13px Nunito,sans-serif;color:var(--soft)}
+.onbpart.on .onbf{display:flex}
+.onbf .pkn{width:64px}.onbf select{width:auto}
+.onbwarn{color:#c0392b;margin-top:8px}
+.onbin{padding:0 10px 10px}
+.onbq{margin:0 0 4px}
+.onbgh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.onbgh .chip{flex:none}
+.onbsites .pchips{padding:0;max-height:none;overflow:visible}
+.onbsites .pcard{white-space:normal;overflow:visible;text-align:left;align-items:flex-start;border-radius:14px;line-height:1.25}
+.onbsites .pcard .pnm{min-width:0;overflow-wrap:anywhere}
+.onbsites .pcard[hidden],.onbg[hidden]{display:none}

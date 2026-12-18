@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="style.css?v=41">
-<link rel="stylesheet" href="mockup/onboarding.css?v=1">
+<link rel="stylesheet" href="mockup/onboarding.css?v=3">
 </head>
 <body>
 <div class="mockbanner">MOCKUP · nothing is saved</div>
@@ -72,7 +72,7 @@
 <script src="places_gen.js?v=1"></script>
 <script src="assets/parks/registry.js?v=2"></script>
 <script>/* mockup loader: run the real app.js with the onboarding mockup spliced into its closure */
-Promise.all(['app.js?v=47','mockup/onboarding.js?v=2'].map(u=>fetch(u).then(r=>r.text()))).then(([a,m])=>{ const i=a.lastIndexOf('})();'); const s=document.createElement('script'); s.text=a.slice(0,i)+'\n'+m+'\n'+a.slice(i); document.body.appendChild(s); });
+Promise.all(['app.js?v=47','mockup/onboarding.js?v=3'].map(u=>fetch(u).then(r=>r.text()))).then(([a,m])=>{ const i=a.lastIndexOf('})();'); const s=document.createElement('script'); s.text=a.slice(0,i)+'\n'+m+'\n'+a.slice(i); document.body.appendChild(s); });
 </script>
 </body>
 </html>
