@@ -734,7 +734,7 @@ body.picking #hint{display:none}
 .mgh{font:800 11px Nunito,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);margin:14px 0 6px}.mgh em{font-style:normal;color:var(--ink)}
 .bchead{position:static;margin:6px 0;background:#fffaf0}
 .bchead .bchev{color:var(--soft);font-weight:900;font-size:18px;transition:transform .15s}.bchead.open .bchev{transform:rotate(90deg)}
-.bchead.pin{border-color:#e6d9bf}
+.bchead.bpin{border-color:#e6d9bf}
 .bnoflag{display:inline-flex;align-items:center;justify-content:center;width:20px;height:15px;border-radius:3px;background:#efe9dd;color:#8a8478}
 .bgrid[hidden]{display:none}.bchead.open+.bgrid{margin:4px 0 12px}
 .baz{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:2px;justify-content:center;padding:6px 4px;margin:8px 0;background:var(--bg);border-bottom:1px solid var(--line)}
