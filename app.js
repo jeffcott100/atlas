@@ -565,7 +565,6 @@ function showCountry(code){
   openSheet(html, innerWidth<900?'half country':'full country');
   body.style.setProperty('--uc', V.color);
   const oldLeg=document.getElementById('cmapLeg'); if(oldLeg) oldLeg.remove(); // bottom legend removed
-  cl.innerHTML=`<span><i class="sv">${symSvg("City",9)}</i>${VU()===ME?'I explored':esc(dn(V))+' explored'}</span><span><i class="sn">${symSvg("City",9)}</i>Not yet</span><span class="cltap">Tap a symbol</span>`;
   let ck=document.getElementById('cmapKey'); if(!ck){ ck=document.createElement('div'); ck.id='cmapKey'; document.body.appendChild(ck); }
   ck.innerHTML=`<div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}"><span class="tsym" style="background:${v.c}">${symSvg(t,12)}</span>${t}</button>`).join('')}<button class="fchip" data-t="visited"><span class="tsym tv">✓</span>Explored only</button></div>`;
   const wb=$('#wishBtn'); if(wb) wb.onclick=()=>{ const on=!WISH.includes(code); WISH = on ? WISH.concat(code) : WISH.filter(x=>x!==code); saveWish(); wb.classList.toggle('on',on); wb.querySelector('span').textContent=on?'On wishlist':'Wishlist'; toast(on?cname(code)+' added to your wishlist':'Removed from wishlist'); };
