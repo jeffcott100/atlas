@@ -102,7 +102,11 @@ function aliasOf(code){ if(ALIAS[code]) return ALIAS[code]; const a={}, p=places
   return ALIAS[code]=a; }
 const unescoList = code => { const off=whcOf(code), al=Object.values(aliasOf(code)); return [...off, ...placesOf(code).site.filter(x=>!off.includes(x)&&!al.includes(x))]; };
 const hasPlace = (code, sel, n) => sel.has(n) || (aliasOf(code)[n] && sel.has(aliasOf(code)[n]));
-function typeOf(code, name){ const p = placesOf(code); if(p.city.includes(name)) return 'City'; if(whcOf(code).includes(name)) return 'UNESCO'; if(PLACE_TYPE[name]) return PLACE_TYPE[name]; if(p.site.includes(name)) return 'UNESCO'; if(p.nature.includes(name)) return 'National park'; return 'Other'; }
+function typeOf(code, name){ const p = placesOf(code); if(p.city.includes(name)) return 'City'; if(whcOf(code).includes(name)) return 'UNESCO'; if(PLACE_TYPE[name]==='National park') return isNatPark(code,name)?'National park':'Natural wonder'; if(PLACE_TYPE[name]) return PLACE_TYPE[name]; if(isNatPark(code,name)) return 'National park'; if(p.nature.includes(name)) return 'Natural wonder'; return 'Other'; }
+// Parks rule: a country with an official national park list shows ONLY those parks; otherwise its UNESCO Natural/Mixed sites stand in.
+const pnorm = s => anorm(String(s).replace(/national park|parque nacional|parc national|nationalpark/ig,''));
+function isNatPark(code, name){ const np=(window.NAT_PARKS||{})[code]; if(code==='USA') return (window.US_NP_GEO||[]).some(r=>r[0]===name); if(!np) return false; const q=pnorm(name); return q.length>=3 && np.list.some(x=>{ const n=pnorm(x); return n===q || (q.length>=5 && n.length>=5 && (n.includes(q)||q.includes(n))); }); }
+function natSitesOf(code){ whcOf(code); return whcOf(code).filter(n=>WHCN[n] && /[NM]/.test(WHCN[n][4])); }
 const geoOf = (code, name) => (window.PLACE_GEO||{})[code+'|'+name] || (whcOf(code), WHCN[name] ? [WHCN[name][2],WHCN[name][3]] : null);
 function flagColors(code){ code = normCode(code); if(FLAG_COLORS[code]) return FLAG_COLORS[code]; const fa = (window.FLAG_COLORS_ALL||{})[code]; if(fa && fa.length) return [fa[0], fa[1]||'#ffffff', fa[2]||fa[0]]; let h=0; for(const ch of code) h=(h*31+ch.charCodeAt(0))%360; return [`hsl(${h},60%,48%)`,'#ffffff',`hsl(${(h+150)%360},55%,50%)`]; }
 // Postcard banner: illustrated landmark, or a soft flag-color gradient with the flag.
@@ -552,8 +556,7 @@ function showCountry(code){
   if(VU()===ME && myTrips.length) html += `<h3 class="lbl">Your trips here</h3>` + myTrips.map(t=>`<div class="card trow"><div class="row"><div><b>${t.lived?'Lived '+livedLabel(t.lived):fmtWk(t.weeks)+' '+wkLabel(t.weeks).toLowerCase()}</b><div class="sub">${esc(String(t.start).slice(0,4))} · ${pl((t.places||[]).length,'place')}</div></div><span style="margin-left:auto;display:flex;gap:6px"><button class="chip" onclick="location.hash='#/edit/${t.id}'">Edit</button><button class="chip" data-del="${t.id}">Delete</button></span></div></div>`).join('');
   if(b.length){ html += `<h3 class="lbl">Head to head</h3>` + b.map((s,i)=>breakdownCard(s,i,b[0].score)).join(''); }
   else html += `<h3 class="lbl">Head to head</h3><div class="card sub">Nobody has explored this one yet. Be the first.</div>`;
-  html += `<h3 class="lbl">What counts here</h3><div class="places counts">${Object.keys(TYPES).map(t=>{ const l=[].concat(p.city,p.site,p.nature).filter(x=>typeOf(code,x)===t); return l.length?`<b><span class="tsym" style="color:${TYPES[t].c}">${symSvg(t,11)}</span> ${t}:</b> ${esc(l.join(', '))}`:''; }).filter(Boolean).join('<br>')}${p.iconic?'<br><b>Iconic:</b> '+esc(p.iconic.join(', ')):''}</div>
-    ${RO()?'':`<button class="btn" onclick="location.hash='#/add/${code}'">${ico('plus',18,2.6)} Log a trip to ${esc(cname(code))}</button>`}`;
+  html += `    ${RO()?'':`<button class="btn" onclick="location.hash='#/add/${code}'">${ico('plus',18,2.6)} Log a trip to ${esc(cname(code))}</button>`}`;
   openSheet(html, innerWidth<900?'half country':'full country');
   body.style.setProperty('--uc', V.color);
   let cl=document.getElementById('cmapLeg'); if(!cl){ cl=document.createElement('div'); cl.id='cmapLeg'; document.body.appendChild(cl); }
@@ -596,7 +599,7 @@ const GROUPS = [['City','🏙️ Cities',['City']],['UNESCO','🏛️ UNESCO sit
 const grpHead = (lbl, n, tot, cls='') => `<summary><span class="gl">${lbl}</span><span class="gc ${cls}">${n}/${tot}</span></summary>`;
 function placeCards(code, sel){
   const p = placesOf(code), names = [...new Set([].concat(p.city,p.site,p.nature))];
-  return `<div class="pcards">${GROUPS.map(([k,lbl,ts],gi)=>{ const al=Object.values(aliasOf(code)), l=k==='City'?cityChips(code,sel,names):k==='UNESCO'?unescoList(code):names.filter(n=>!al.includes(n)&&!whcOf(code).includes(n)&&ts.includes(typeOf(code,n))); if((!l.length&&k!=='City') || (code==='USA'&&k==='Nature')) return '';
+  return `<div class="pcards">${GROUPS.map(([k,lbl,ts],gi)=>{ const al=Object.values(aliasOf(code)), l=k==='City'?cityChips(code,sel,names):k==='UNESCO'?unescoList(code):names.filter(n=>!al.includes(n)&&!whcOf(code).includes(n)&&ts.includes(typeOf(code,n))); if((!l.length&&k!=='City') || ((code==='USA'||(window.NAT_PARKS||{})[code])&&k==='Nature')) return '';
     return `<details class="pgrp" data-g="${k}"${gi===0?' open':''}>${grpHead(lbl, l.filter(n=>hasPlace(code,sel,n)).length, l.length)}<div class="pchips">${l.map(n=>{ const t=typeOf(code,n), T=TYPES[t]; return `<button type="button" class="pcard${hasPlace(code,sel,n)?' on':''}" data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)}"><span class="pchk">✓</span>${esc(n)}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div>${k==='City'?citySearch(code):''}</details>`; }).join('')}</div>`;
 }
 // Jurisdictions (states/provinces) and US National Parks: tick-off lists, saved per user, not scored
@@ -606,6 +609,7 @@ function extraMenus(code){
   let h = '';
   if(code==='USA' && window.US_NP) h += blk('np', '🏞️ US National Parks', US_NP);
   else if((window.NAT_PARKS||{})[code]) h += blk('np', '🏞️ '+NAT_PARKS[code].label+' (official list)', NAT_PARKS[code].list);
+  else if(natSitesOf(code).length) h += blk('nat', '🌿 Natural sites (UNESCO, no national park list)', natSitesOf(code));
   return h ? `<div class="pcards xmenus">${h}</div>` : '';
 }
 function bindExtra(root, code){
