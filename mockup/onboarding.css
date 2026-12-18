@@ -28,3 +28,10 @@
 .onbsites .pcard{white-space:normal;overflow:visible;text-align:left;align-items:flex-start;border-radius:14px;line-height:1.25}
 .onbsites .pcard .pnm{min-width:0;overflow-wrap:anywhere}
 .onbsites .pcard[hidden],.onbg[hidden]{display:none}
+.onb #globe,.onb #loading,.onb #top,.onb #legend,.onb #hint,.onb #nav,.onb #viewBar,.onb #pcard,.onb .maplibregl-popup{display:none!important}
+body.onb{background:linear-gradient(160deg,#fdf6ec,#f4efe6)}
+.onbcq{margin:0 0 4px}.onbg .cres{margin:0 0 6px}
+.onbres{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.onbr{display:flex;flex-direction:column;gap:6px}.onbr .row{display:flex;align-items:center;gap:8px}
+.onbme{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;font:700 20px Fredoka,sans-serif;color:var(--jeff)}.onbme small{font:700 11px Nunito,sans-serif;color:var(--soft)}
+.onbwhy{font-size:12.5px}.onblead{font:600 13px Nunito,sans-serif;color:var(--ink);background:var(--bg);border-radius:10px;padding:6px 8px}
