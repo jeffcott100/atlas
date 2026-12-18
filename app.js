@@ -1023,13 +1023,15 @@ function showStart(step){
   drawPicked();
 }
 function startDetails(){
-  const l=[...PICK], yNow=new Date().getFullYear();
-  openSheet(`<div class="pkstep">Step 2 of 2 · optional</div><h2>Any details?</h2><div class="sub">Add a year or mark where you lived. Leave blank and fill it in later.</div>
-   <div class="pkdet">${l.map(c=>`<div class="card pkd" data-c="${c}"><div class="row">${flagImg(c,26)}<b>${esc(cname(c))}</b></div><div class="pkf"><input type="number" class="pky" min="1940" max="${yNow}" placeholder="Year" inputmode="numeric"><label class="pkl"><input type="checkbox" class="pklv"> Lived here</label></div></div>`).join('')}</div>
+  const l=[...PICK], U=lv=>lv?[['m','months'],['y','years']]:[['w','weeks'],['m','months']];
+  const opts=lv=>U(lv).map(([v,t])=>`<option value="${v}"${v===(lv?'y':'w')?' selected':''}>${t}</option>`).join('');
+  openSheet(`<div class="pkstep">Step 2 of 2 · optional</div><h2>Any details?</h2><div class="sub">How long you stayed, or mark where you lived. Defaults are fine, edit later anytime.</div>
+   <div class="pkdet">${l.map(c=>`<div class="card pkd" data-c="${c}"><div class="row">${flagImg(c,26)}<b>${esc(cname(c))}</b></div><div class="pkf"><input type="number" class="pkn" min="1" step="1" value="1" inputmode="numeric" aria-label="How long"><select class="pku" aria-label="Unit">${opts(false)}</select><label class="pkl"><input type="checkbox" class="pklv"> Lived here</label></div></div>`).join('')}</div>
    <button class="btn" id="pkSave">Save ${l.length} ${l.length===1?'country':'countries'}</button><button class="btn ghost" id="pkBack">‹ Back to picking</button>`, 'full pick');
+  body.querySelectorAll('.pklv').forEach(cb=>cb.onchange=()=>{ const d=cb.closest('.pkd'); d.querySelector('.pku').innerHTML=opts(cb.checked); d.querySelector('.pkn').value=1; });
   $('#pkBack').onclick=()=>location.hash='#/start';
-  $('#pkSave').onclick=()=>{ const ts=[...body.querySelectorAll('.pkd')].map((d,i)=>{ const y=+d.querySelector('.pky').value, lv=d.querySelector('.pklv').checked;
-      return {id:'p'+Date.now().toString(36)+i, user:ME, country:d.dataset.c, start:String(y>=1900&&y<=yNow?y:yNow), weeks:lv?0:1, places:[], ...(lv?{lived:12}:{})}; });
+  $('#pkSave').onclick=()=>{ const today=new Date().toISOString().slice(0,10); const ts=[...body.querySelectorAll('.pkd')].map((d,i)=>{ const lv=d.querySelector('.pklv').checked, v=Math.max(1,+d.querySelector('.pkn').value||1), u=d.querySelector('.pku').value;
+      return {id:'p'+Date.now().toString(36)+i, user:ME, country:d.dataset.c, start:today, places:[], ...(lv?{weeks:0, lived:Math.round(u==='y'?v*12:v)}:{weeks:+(u==='m'?v*4.35:v).toFixed(2)})}; });
     S.trips.push(...ts); save(); localStorage.setItem('atlas.onb','1'); endPick(); refresh(); location.hash='#/'; toast(`${ts.length} ${ts.length===1?'country':'countries'} added · open one to add places`); };
 }
 
@@ -1063,13 +1065,13 @@ function manualForm(pre, prefill){
     if(!PLACES[c]) $('#fPlaces').insertAdjacentHTML('beforeend','<div class="sub" style="width:100%">Placeholder list for this country (real lists coming).</div>');
   };
   const lv = () => $('#fLived').checked;
-  const units = () => { $('#fUnit').innerHTML = (lv()?[['m','months'],['y','years']]:[['d','days'],['w','weeks']]).map(([v,l],i)=>`<option value="${v}"${i===1?' selected':''}>${l}</option>`).join(''); $('#fWeeks').value = 1; $('#fLenL').textContent = lv()?'How long you lived there':'How long'; if(!(prefill&&prefill.id)) $('#fSave').textContent = lv()?'Save lived here':'Save trip'; };
+  const units = () => { $('#fUnit').innerHTML = (lv()?[['m','months'],['y','years']]:[['w','weeks'],['m','months']]).map(([v,l],i)=>`<option value="${v}"${i===(lv()?1:0)?' selected':''}>${l}</option>`).join(''); $('#fWeeks').value = 1; $('#fLenL').textContent = lv()?'How long you lived there':'How long'; if(!(prefill&&prefill.id)) $('#fSave').textContent = lv()?'Save lived here':'Save trip'; };
   $('#fLived').onchange = units; units();
-  if(prefill && prefill.id){ if(prefill.lived){ $('#fLived').checked=true; units(); const y=prefill.lived%12===0; $('#fUnit').value=y?'y':'m'; $('#fWeeks').value=y?prefill.lived/12:prefill.lived; } else { $('#fWeeks').value=prefill.weeks; } $('#fSave').textContent='Save changes'; }
+  if(prefill && prefill.id){ if(prefill.lived){ $('#fLived').checked=true; units(); const y=prefill.lived%12===0; $('#fUnit').value=y?'y':'m'; $('#fWeeks').value=y?prefill.lived/12:prefill.lived; } else { const w=+prefill.weeks||1, m=w>=8&&Math.abs(w/4.35-Math.round(w/4.35))<0.05; $('#fUnit').value=m?'m':'w'; $('#fWeeks').value=m?Math.round(w/4.35):+w.toFixed(1); } $('#fSave').textContent='Save changes'; }
   $('#fCountry').onchange = draw; draw();
   $('#fSave').onclick = () => {
     const t = {id:'t'+Date.now(), user:ME, country:normCode($('#fCountry').value), start:(prefill&&prefill.start)||new Date().toISOString().slice(0,10), ...(()=>{ const v=Math.max(0.1,+$('#fWeeks').value||1), u=$('#fUnit').value;
-        return lv() ? {weeks:0, lived:Math.max(1,Math.round(u==='y'?v*12:v))} : {weeks:+(u==='d'?v/7:v).toFixed(2)}; })(),
+        return lv() ? {weeks:0, lived:Math.max(1,Math.round(u==='y'?v*12:v))} : {weeks:+(u==='m'?v*4.35:v).toFixed(2)}; })(),
       places:[...$('#fPlaces').querySelectorAll('.pcard.on')].map(c=>c.dataset.p)};
     const before = board(t.country)[0], firstTime = t.user===ME && !stats(ME, t.country);
     if(EDIT){ t.id=EDIT.id; const i=S.trips.findIndex(x=>x.id===EDIT.id); EDIT=null; if(i>=0) S.trips[i]=t; else S.trips.push(t); save(); refresh(); toast('Trip updated'); location.hash='#/country/'+t.country; return; }
