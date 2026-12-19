@@ -12,6 +12,8 @@ let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch(e){}
 if(!S || !S.users) S = seed();
 // profiles v3: fictional demo friends; reset saved data from older demo rosters
 if(S.pal!==4 || S.lv!==1 || S.users.some(u=>!SEED_USERS.find(s=>s.id===u.id))){ const mine=(S.trips||[]).filter(t=>t.user==='jeff' && /^p/.test(t.id)); S = seed(); S.trips.push(...mine); S.pal=4; S.lv=1; localStorage.setItem(KEY, JSON.stringify(S)); }
+(S.trips||[]).forEach(t=>{ if(t.places) t.places=[...new Set(t.places.map(x=>x==='New York City'?'New York':x))]; });
+S.cgeo=S.cgeo||{}; // user-added cities: 'CODE|Name' -> [lat,lng]
 const fmtWk = w => { w=+w||0; return w<10 ? String(+w.toFixed(1)) : String(Math.round(w)); };
 const wkLabel = w => fmtWk(w)==='1' ? 'Week' : 'Weeks';
 const pl = (n,w,ws) => `${n} ${n===1?w:(ws||w+'s')}`;
@@ -114,7 +116,7 @@ function typeOf(code, name){ const r = rawType(code, name); if(r==='City'||r==='
 const pnorm = s => anorm(String(s).replace(/national park|parque nacional|parc national|nationalpark/ig,''));
 function isNatPark(code, name){ const np=(window.NAT_PARKS||{})[code]; if(code==='USA') return (window.US_NP_GEO||[]).some(r=>r[0]===name); if(!np) return false; const q=pnorm(name); return q.length>=3 && np.list.some(x=>{ const n=pnorm(x); return n===q || (q.length>=5 && n.length>=5 && (n.includes(q)||q.includes(n))); }); }
 function natSitesOf(code){ whcOf(code); return whcOf(code).filter(n=>WHCN[n] && /[NM]/.test(WHCN[n][4])); }
-const geoOf = (code, name) => (window.PLACE_GEO||{})[code+'|'+name] || (whcOf(code), WHCN[name] ? [WHCN[name][2],WHCN[name][3]] : null);
+const geoOf = (code, name) => (window.PLACE_GEO||{})[code+'|'+name] || (S.cgeo||{})[code+'|'+name] || (whcOf(code), WHCN[name] ? [WHCN[name][2],WHCN[name][3]] : null);
 function flagColors(code){ code = normCode(code); if(FLAG_COLORS[code]) return FLAG_COLORS[code]; const fa = (window.FLAG_COLORS_ALL||{})[code]; if(fa && fa.length) return [fa[0], fa[1]||'#ffffff', fa[2]||fa[0]]; let h=0; for(const ch of code) h=(h*31+ch.charCodeAt(0))%360; return [`hsl(${h},60%,48%)`,'#ffffff',`hsl(${(h+150)%360},55%,50%)`]; }
 // Postcard banner: illustrated landmark, or a soft flag-color gradient with the flag.
 function banner(code, cls='banner'){
@@ -162,9 +164,11 @@ function stats(uid, code){
   const siteList = [...p.site, ...p.nature, ...tail];
   const inList = x => p.city.includes(x)||siteList.includes(x);
   const seenCity = p.city.filter(x=>all.has(x)), seenSite = p.site.concat(tail).filter(x=>all.has(x)), seenNat = p.nature.filter(x=>all.has(x));
-  const offList = [...all].filter(x=>!inList(x)), iconicSeen = iconic.filter(x=>all.has(x));
+  const isXCity = x => !!(S.cgeo||{})[code+'|'+x] || top100(code).some(c=>c[0]===x) || typeOf(code,x)==='City';
+  const xCity = [...all].filter(x=>!inList(x)&&isXCity(x)); seenCity.push(...xCity);
+  const offList = [...all].filter(x=>!inList(x)&&!isXCity(x)), iconicSeen = iconic.filter(x=>all.has(x));
   let n=0,d=0; cityList.forEach((x,i)=>{ d+=1/(i+1); if(all.has(x)) n+=1/(i+1); });
-  const cities = Math.min(100, (d?n/d*100:0) + iconicSeen.length*CFG.iconicBonus[size]);
+  const cities = Math.min(100, (d?n/d*100:0) + iconicSeen.length*CFG.iconicBonus[size] + xCity.length*CFG.extraCredit);
   let sites, parks = 0;
   if(code==='USA'){ const np = new Set([...extraOf('USA','np')]); (window.US_NP_GEO||[]).forEach(r=>{ if(all.has(r[0])) np.add(r[0]); }); parks = np.size;
     const u = CFG.us, pk = 100*(1-Math.exp(-parks/u.parksK))/(1-Math.exp(-u.parksTotal/u.parksK));
@@ -179,7 +183,7 @@ function stats(uid, code){
   const top = CFG.topCity[size]*((all.has(p.city[0])?1:0)+(all.has(p.city[1])?CFG.topCity2:0));
   const u = user(uid), born = u && u.born===code ? CFG.bornHere : 0;
   const parts = {cities:gate*cities*w.cities+top, sites:sites*w.sites, depth:gate*depth*w.depth, freq:freq*w.freq, born, lived};
-  return { uid, code, trips: ts.length, weeks, livedMo, parks, seenCity, seenSite, seenNat, offList, iconicSeen, cityCount:cityList.length+iconic.length,
+  return { uid, code, trips: ts.length, weeks, livedMo, parks, seenCity, seenSite, seenNat, offList, iconicSeen, cityCount:100,
     siteCount:siteList.length, seen:[...all], parts,
     score: Math.min(100, parts.cities+parts.sites+parts.depth+parts.freq+born+lived) };
 }
@@ -276,7 +280,7 @@ function initGlobe(){
     style:{version:8, projection:{type:'mercator'},
       sources:{
         detail:{type:'raster', tileSize:256, maxzoom:19, tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors'},
-        countries:{type:'geojson', data:countryFC()}, lakes:{type:'geojson', data:'assets/lakes50m.json'}},
+        countries:{type:'geojson', data:countryFC()}, lakes:{type:'geojson', data:'assets/lakes50m.json?v=2'}},
       layers:[
         {id:'bg', type:'background', paint:{'background-color':'#ffffff'}},
         {id:'detail', type:'raster', source:'detail', paint:{'raster-opacity':0,'raster-opacity-transition':{duration:900,delay:0},'raster-fade-duration':400}},
@@ -547,7 +551,7 @@ function breakdownCard(s, rank, leaderScore){
       <div class="score">${pct(s.score)}</div></div>
     <div class="bar"><b style="width:${s.score}%;background:${u.color}"></b></div>
     <details class="bdx"><summary>Score breakdown</summary><div class="bd">
-      <span>Cities · ${s.seenCity.length} of ${Math.min(s.cityCount,100)}</span><span>${f1(s.parts.cities)} pts</span>
+      <span>Cities · ${Math.min(s.seenCity.length,100)} of 100</span><span>${f1(s.parts.cities)} pts</span>
       <span>Sites · ${s.seenSite.length+s.seenNat.length} of ${s.siteCount}${s.code==='USA'&&s.parks?` + ${pl(s.parks,'park')}`:''}</span><span>${f1(s.parts.sites)} pts</span>
       <span>Time · ${s.livedMo?'lived '+livedLabel(s.livedMo)+(s.weeks?' + ':''):''}${s.weeks||!s.livedMo?fmtWk(s.weeks)+' '+wkLabel(s.weeks).toLowerCase():''}${s.parts.born?' · born here':''}</span><span>${f1(s.parts.depth+s.parts.lived+(s.parts.born||0))} pts</span>
       <span>Visits · ${pl(s.trips,'trip')}</span><span>${f1(s.parts.freq)} pts</span></div></details></div>`;
@@ -582,14 +586,14 @@ function showCountry(code){
   ck.innerHTML=`<div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}" style="--c:${v.c}"><span class="tsym" style="background:${v.c}">${symSvg(t,12)}</span>${t==='Parks & nature'?'National parks & natural sites':t}</button>`).join('')}</div>`;
   const wb=$('#wishBtn'); if(wb) wb.onclick=()=>{ const on=!WISH.includes(code); WISH = on ? WISH.concat(code) : WISH.filter(x=>x!==code); saveWish(); wb.classList.toggle('on',on); wb.setAttribute('aria-pressed',on); wb.setAttribute('aria-label',on?'On wishlist':'Add to wishlist'); toast(on?cname(code)+' added to your wishlist':'Removed from wishlist'); };
   body.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{ if(!confirm('Delete this trip?')) return; S.trips = S.trips.filter(t=>t.id!==x.dataset.del); save(); refresh(); showCountry(code); toast('Trip deleted'); });
-  if(!RO()){ bindPlaceCards(body, code); bindExtra(body, code); } loadCities(code).then(()=>{ if(location.hash==='#/country/'+code) redrawCityGroup(body, code); });
+  if(!RO()){ bindPlaceCards(body, code); bindExtra(body, code); } loadCities(code).then(()=>{ if(location.hash==='#/country/'+code) { redrawCityGroup(body, code); CMAP_DRAW && CMAP_DRAW(); } });
   drawCountryMap(code, b);
 }
 // Cities: top 10 by population (GeoNames cities15000, lazy-loaded per country) + search for any other city/town/landmark
 const CITYDATA = {};
 const top100 = code => (CITYDATA[code]||[]).filter(c=>!/^(Queens|Brooklyn|Manhattan|The Bronx|Bronx|Staten Island)$/.test(c[0])).slice(0,100);
 function loadCities(code){ const a=iso2(code); if(!a) return Promise.resolve(); if(CITYDATA[code]) return Promise.resolve(CITYDATA[code]);
-  return fetch(`assets/cities/${a.toUpperCase()}.json`).then(r=>r.ok?r.json():[]).catch(()=>[]).then(d=>{ CITYDATA[code]=d; window.PLACE_GEO=window.PLACE_GEO||{}; d.slice(0,10).forEach(c=>{ const k=code+'|'+c[0]; if(!PLACE_GEO[k]) PLACE_GEO[k]=[c[1],c[2]]; }); return d; }); }
+  return fetch(`assets/cities/${a.toUpperCase()}.json`).then(r=>r.ok?r.json():[]).catch(()=>[]).then(d=>{ d.forEach(c=>{ if(c[0]==='New York City') c[0]='New York'; }); CITYDATA[code]=d; window.PLACE_GEO=window.PLACE_GEO||{}; top100(code).forEach(c=>{ const k=code+'|'+c[0]; if(!PLACE_GEO[k]) PLACE_GEO[k]=[c[1],c[2]]; }); return d; }); }
 function cityChips(code, sel, names){
   const d=CITYDATA[code], BORO=/^(Queens|Brooklyn|Manhattan|The Bronx|Bronx|Staten Island)$/;
   return (PLACES[code] || !d) ? placesOf(code).city.slice(0,10) : d.filter(c=>!BORO.test(c[0])).slice(0,10).map(c=>c[0]);
@@ -597,7 +601,7 @@ function cityChips(code, sel, names){
 const citySearch = code => `<div class="csrch"><input type="search" class="cq" placeholder="Other cities & sites…" autocomplete="off"><div class="cres"></div></div>`;
 function bindCitySearch(root, code){
   const g=root.querySelector('.pgrp[data-g="City"]'); if(!g) return; const q=g.querySelector('.cq'), res=g.querySelector('.cres'); if(!q) return;
-  const pick = n => { let el=[...g.querySelectorAll('.pcard')].find(x=>x.dataset.p===n);
+  const pick = n => { const cc=top100(code).find(c=>c[0]===n); if(cc){ S.cgeo[code+'|'+n]=[cc[1],cc[2]]; save(); } let el=[...g.querySelectorAll('.pcard')].find(x=>x.dataset.p===n);
     if(!el){ const T=TYPES.City; g.querySelector('.pchips').insertAdjacentHTML('beforeend',`<button type="button" class="pcard" data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}</button>`); el=g.querySelector('.pchips').lastElementChild; el.onclick=()=>togglePlace(root, code, el); }
     if(!el.classList.contains('on')) togglePlace(root, code, el); q.value=''; res.innerHTML=''; };
   q.oninput = () => { const v=q.value.trim().toLowerCase(); if(!v){ res.innerHTML=''; return; }
@@ -657,7 +661,7 @@ function bindExtra(root, code){
     set.has(n)?set.delete(n):set.add(n); S.extra[key]=[...set]; save(); el.classList.toggle('on', set.has(n));
     syncGroupCounts(root); CMAP_DRAW && CMAP_DRAW(); }; });
 }
-function syncGroupCounts(root){ root.querySelectorAll('.pcards .pgrp').forEach(g=>{ const c=g.querySelectorAll('.pcard'); g.querySelector('.gc').textContent=[...c].filter(x=>x.classList.contains('on')).length+'/'+c.length; }); }
+function syncGroupCounts(root){ root.querySelectorAll('.pcards .pgrp').forEach(g=>{ const c=g.querySelectorAll('.pcard'); g.querySelector('.gc').textContent=[...c].filter(x=>x.classList.contains('on')).length+'/'+(g.dataset.g==='City'?100:c.length); }); }
 // Side-by-side: who has been here, and who has which place
 function whoViz(code, b){
   const p = placesOf(code), names = [...new Set([].concat(p.city,p.site,p.nature))], top = b[0].score||1;
@@ -986,7 +990,6 @@ function drawLogo(x,X,Y,fs,ink,cor){
   x.globalAlpha=.55; P([[11.5,33],[26,29.4],[26,36.6]],ink); P([[40.5,33],[26,36.6],[26,29.4]],ink); x.globalAlpha=1;
   x.fillStyle=ink; x.beginPath(); x.roundRect(ax+41.5*u,ay+13*u,9.5*u,40*u,4.75*u); x.fill();
   x.fillText('s',ax+53*u,Y);
-  const px=X+w1+lw/2, py=Y-fs*.98, r=fs*.15; x.fillStyle=cor; x.beginPath(); x.arc(px,py,r,Math.PI*.85,Math.PI*.15); x.lineTo(px,py+r*2.1); x.closePath(); x.fill(); x.fillStyle='#fff'; x.beginPath(); x.arc(px,py,r*.4,0,7); x.fill();
   x.restore();
 }
 async function drawRecap(year){
@@ -1001,8 +1004,8 @@ async function drawRecap(year){
   x.fillStyle=soft; x.font='800 40px Nunito, sans-serif'; x.fillText("My recap",108,445); if(AVIMG&&AVIMG.complete&&AVIMG.naturalWidth){ const rw=x.measureText("My recap").width; x.save(); x.beginPath(); x.roundRect(128+rw,398,60,60,16); x.clip(); x.drawImage(AVIMG,128+rw,398,60,60); x.restore(); }
   const by=500, bw=(W-220-40)/3;
   [[d.cs.length, d.cs.length===1?'country':'countries'],[d.fresh.length,d.fresh.length===1?'new one':'new ones'],[d.places,d.places===1?'place':'places']].forEach(([v,l],i)=>{ const bx=110+i*(bw+20);
-    x.fillStyle=i?'#fbf7f0':coral; x.beginPath(); x.roundRect(bx,by,bw,190,32); x.fill(); x.textAlign='center';
-    x.fillStyle=i?ink:'#fff'; x.font='700 100px Fredoka, sans-serif'; x.fillText(v,bx+bw/2,by+118); x.fillStyle=i?soft:'#fff'; x.font='800 28px Nunito, sans-serif'; x.fillText(l.toUpperCase(),bx+bw/2,by+162); x.textAlign='left'; });
+    x.fillStyle=mix(coral,.88); x.beginPath(); x.roundRect(bx,by,bw,190,32); x.fill(); x.textAlign='center';
+    x.fillStyle=dark(coral); x.font='700 100px Fredoka, sans-serif'; x.fillText(v,bx+bw/2,by+118); x.fillStyle=dark(coral); x.font='800 28px Nunito, sans-serif'; x.fillText(l.toUpperCase(),bx+bw/2,by+162); x.textAlign='left'; });
   x.fillStyle=ink; x.font='800 32px Nunito, sans-serif'; x.fillText('FLAGS COLLECTED',110,770);
   const imgs = await Promise.all(d.cs.map(c=>loadImg(flagUrl(c))));
   const n=d.cs.length, cols=n<=4?4:n<=10?5:6, fw=Math.floor((W-220-(cols-1)*20)/cols), fh=Math.round(fw*2/3), rows=Math.min(Math.ceil(n/cols), Math.floor(260/(fh+18))||1);
@@ -1113,7 +1116,7 @@ function countryEdit(code){
   body.querySelectorAll('.cedit .pcard').forEach(bindChip);
   body.querySelectorAll('.cedit .oall').forEach(a=>a.onclick=()=>{ const v=[...a.closest('.onbg').querySelectorAll('.pcard')], o=!v.every(x=>x.classList.contains('on')); v.forEach(b=>b.classList.toggle('on',o)); syncAll(); });
   const cg = body.querySelector('.onbg[data-k="City"]'); if(cg){ const q=cg.querySelector('.cq'), res=cg.querySelector('.cres'), T=TYPES.City; loadCities(code);
-    const pick = n => { let el=[...cg.querySelectorAll('.pcard')].find(x=>x.dataset.p===n);
+    const pick = n => { const cc=top100(code).find(c=>c[0]===n); if(cc){ S.cgeo[code+'|'+n]=[cc[1],cc[2]]; save(); } let el=[...cg.querySelectorAll('.pcard')].find(x=>x.dataset.p===n);
       if(!el){ cg.querySelector('.pchips').insertAdjacentHTML('beforeend', chip([n,''],T)); el=cg.querySelector('.pchips').lastElementChild; bindChip(el); }
       el.classList.add('on'); q.value=''; res.innerHTML=''; syncAll(); };
     q.oninput = () => { const v=anorm(q.value); if(!v){ res.innerHTML=''; return; }
