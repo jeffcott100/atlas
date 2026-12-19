@@ -883,3 +883,19 @@ body.incountry #mapBack,body.incountry #sheetBack{display:none!important}
 #hflags,#hflags.open{grid-template-columns:repeat(10,25px)!important;height:13px!important}
 #hflags .hf{width:25px!important}
 }
+
+/* r71: no overlap between map filter pills and leader card on mobile */
+@media (max-width:599px){ body.incountry #dockLb{top:calc(236px + env(safe-area-inset-top))} }
+/* r71: Me page rhythm */
+.sheet .mehead{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.sheet .mehead + .bpct{margin:0 0 14px}
+.sheet .mehead + .bpct + .stat{margin-top:0}
+/* r71: collapsible milestone groups */
+details.mgd{border-top:1px solid #f1eadf}
+details.mgd:last-of-type{border-bottom:1px solid #f1eadf}
+details.mgd>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;margin:0;padding:12px 2px}
+details.mgd>summary::-webkit-details-marker{display:none}
+details.mgd>summary::after{content:'›';font-size:18px;color:var(--soft);transition:transform .2s}
+details.mgd[open]>summary::after{transform:rotate(90deg)}
+details.mgd>summary em{margin-left:auto;margin-right:10px}
+details.mgd .mgrid{padding-bottom:12px}

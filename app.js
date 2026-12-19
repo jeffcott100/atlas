@@ -522,6 +522,7 @@ function route(){
   if(h[0]==='passport') return showPassport();
   if(h[0]==='leaderboard') return showLeaderboard();
   if(h[0]==='groups') return showGroups();
+  if(h[0]==='wishlist') return showWishlist();
   if((h[0]==='add'||h[0]==='edit') && RO()) setPlayer(null, true);
   if(h[0]!=='start' && PICK) endPick();
   if(h[0]==='start') return showStart(h[1]);
@@ -777,10 +778,10 @@ function showLeaderboard(){
 function showProfile(uid){
   const u = user(uid) || user(ME), cs = allCountries().filter(c=>stats(u.id,c)).map(c=>({c,s:stats(u.id,c),b:board(c)})).sort((a,b)=>b.s.score-a.s.score);
   const weeks = cs.reduce((a,x)=>a+x.s.weeks,0);
-  let html = `<div class="row"><div class="av" style="background:${avBg(u)};width:52px;height:52px;font-size:22px">${avIn(u)}</div><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(dn(u))}</h2><div class="sub">${u.id===ME?'Your passport':'Friend'}${u.born?' · born in '+esc(cname(u.born)):''}</div></div>${u.id===ME?`<button class="sharesm" id="shareSm" onclick="location.hash='#/share'">${ico('plane',14,2.4)} Share my map</button>`:''}</div>${u.id!==ME?`<button class="btn" id="viewMap">🗺️ View ${esc(dn(u))}'s map</button><button class="btn ghost" onclick="location.hash='#/compare/${u.id}'">⚔️ Compare 1v1</button>`:''}
+  let html = `<div class="row mehead"><div class="av" style="background:${avBg(u)};width:52px;height:52px;font-size:22px">${avIn(u)}</div><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(dn(u))}</h2><div class="sub">${u.id===ME?'Your passport':'Friend'}${u.born?' · born in '+esc(cname(u.born)):''}</div></div>${u.id===ME?`<button class="sharesm" id="shareSm" onclick="location.hash='#/share'">${ico('plane',14,2.4)} Share my map</button>`:''}</div>${u.id!==ME?`<button class="btn" id="viewMap">🗺️ View ${esc(dn(u))}'s map</button><button class="btn ghost" onclick="location.hash='#/compare/${u.id}'">⚔️ Compare 1v1</button>`:''}
    ${(()=>{ const all=S.users.map(x=>allCountries().filter(c=>counted(c)&&stats(x.id,c)).length), cn=cs.filter(x=>counted(x.c)).length, pc=Math.ceil(100*(1+all.filter(n=>n>cn).length)/all.length); return `<div class="bpct">${ico('crown',16,2.4)}<span>Top <b>${pc}%</b> of Atlas users · ${cn} countries</span></div>`; })()}
    <div class="stat stat3"><div><b>${SUM.leads[u.id].length}</b><small>Top explorer</small></div><div><b>${cs.filter(x=>counted(x.c)).length}</b><small>Visited</small></div><div><b>${new Set(cs.map(x=>continentOf(x.c))).size}</b><small>Continents</small></div></div>`;
-  if(u.id===ME) html += `<button class="btn ghost" onclick="location.hash='#/groups'">${ico('user',18,2.4)} My groups · ${esc(curG().name)}</button><button class="btn" onclick="location.hash='#/recap'">${ico('cal',18,2.4)} My year recap</button>` + statsHTML() + milestonesHTML() + wishHTML();
+  if(u.id===ME) html += `<button class="btn" onclick="location.hash='#/recap'">${ico('cal',18,2.4)} My year recap</button>` + statsHTML() + milestonesHTML() + wishHTML();
   if(u.id===ME) html += `<label for="bornSel">Birth country</label><div class="sub">Shows as a small flag on your avatar.</div><select id="bornSel" class="bornsel"><option value="">Not set</option>${countryOptions(u.born||'').replace(/ selected/g,'').replace(u.born?`value="${u.born}"`:'@@',`value="${u.born}" selected`)}</select>`;
   if(u.id===ME) html += `<label>Profile picture</label><div class="avpick"><button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" alt="${k}"></button>`).join('')}</div>`;
   if(u.id===ME){ const taken = {}; S.users.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
@@ -798,6 +799,9 @@ function showProfile(uid){
   const rb = $('#resetBtn'); if(rb) rb.onclick = () => { if(confirm('Reset all trips to the demo data?')){ S = seed(); ALLU = S.users; applyGroup(); save(); refresh(); showProfile(ME); toast('Demo data restored'); } };
 }
 
+// ---------- wishlist page ----------
+function showWishlist(){ openSheet(`<h2>Wish list</h2><div class="sub">Countries you want to visit next.</div>`+wishHTML().replace(/^<h3>.*?<\/h3>/,''),'full');
+  body.querySelectorAll('[data-unwish]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); WISH=WISH.filter(x=>x!==b.dataset.unwish); saveWish(); showWishlist(); }); }
 // ---------- my groups ----------
 function showGroups(){
   const card = g => { const ms = gMembers(g), on = g.id===GACT;
@@ -939,7 +943,7 @@ function milestones(){
     ['plane','First stamp','Visit your first country', n>=1, fr(n,1),'Countries'],
     ['pin','Getting going','Visit 5 countries', n>=5, fr(n,5),'Countries'],
     ['globe','Globetrotter','Visit 10 countries', n>=10, fr(n,10),'Countries'],
-    ['crown','World citizen','Visit 25 countries', n>=25, fr(n,25),'Countries'],
+    ['crown','Jet setter','Visit 25 countries', n>=25, fr(n,25),'Countries'],
     ['book','Half century','Visit 50 countries', n>=50, fr(n,50),'Countries'],
     ['trophy','Centurion','Visit 100 countries', n>=100, fr(n,100),'Countries'],
     ['swords','Three continents','Set foot on 3 continents', conts.size>=3, fr(conts.size,3),'Continents'],
@@ -953,19 +957,18 @@ function milestones(){
     ['tree','Into the wild','Visit your first national park', parks>=1, fr(parks,1),'Heritage & nature'],
     ['tree','Park ranger','Visit 10 national parks', parks>=10, fr(parks,10),'Heritage & nature'],
     ['tree','Trailblazer','Visit 25 national parks', parks>=25, fr(parks,25),'Heritage & nature'],
-    ['mtn','Natural wonder','See a natural wonder', has('Natural wonder'), has('Natural wonder')?'1/1':'0/1','Heritage & nature'],
     ['city','City hopper','Explore 20 cities', cities>=20, fr(cities,20),'Life & travel'],
-    ['user','Expat','Live abroad', lived.size>=1, fr(lived.size,1),'Life & travel'],
-    ['user','Citizen of the world','Live in 3 countries abroad', lived.size>=3, fr(lived.size,3),'Life & travel'],
+    ['user','Life abroad','Live outside your birth country', lived.size>=1, fr(lived.size,1),'Life & travel'],
+    ['user','Nomad','Live in 3 countries outside your birth country', lived.size>=3, fr(lived.size,3),'Life & travel'],
     ['plane','Homecoming', born?'Go back to '+cname(born)+', where you were born':'Set your birth country, then visit it', !!born && cs.includes(born), born&&cs.includes(born)?'1/1':'0/1','Life & travel'],
     ['cal','Regular','Make 5 trips to one country', cs.some(c=>stats(ME,c).trips>=5), fr(Math.max(0,...cs.map(c=>stats(ME,c).trips)),5),'Life & travel'],
-    ['star','Top explorer','Be #1 in a country', SUM.leads[ME].length>=1, fr(SUM.leads[ME].length,1),'Life & travel'],
+    ['star','Number one','Be #1 in a country', SUM.leads[ME].length>=1, fr(SUM.leads[ME].length,1),'Life & travel'],
     ['crown','Dominator','Be #1 in 10 countries', SUM.leads[ME].length>=10, fr(SUM.leads[ME].length,10),'Life & travel'],
   ].map(([i,t,d,on,pr,g])=>({i,t,d,on,pr,g}));
 }
 function milestonesHTML(){
   const m = milestones(), got = m.filter(x=>x.on).length;
-  return `<h3>${ico('badge',16,2.4)} Milestones <em class="cnt">${got}/${m.length}</em></h3>${[...new Set(m.map(x=>x.g))].map(g=>{ const l=m.filter(x=>x.g===g); return `<div class="mgh">${esc(g)} <em>${l.filter(x=>x.on).length}/${l.length}</em></div><div class="mgrid">${l.map(x=>`<div class="mst${x.on?' on':''}"><div class="mi">${ico(x.on?x.i:'lock',22,2.2)}</div><b>${esc(x.t)}</b><small>${esc(x.d)}</small><em>${x.on?'Unlocked':x.pr}</em></div>`).join('')}</div>`; }).join('')}`;
+  return `<h3>${ico('badge',16,2.4)} Milestones <em class="cnt">${got}/${m.length}</em></h3>${[...new Set(m.map(x=>x.g))].map(g=>{ const l=m.filter(x=>x.g===g); return `<details class="mgd"><summary class="mgh">${esc(g)} <em>${l.filter(x=>x.on).length}/${l.length}</em></summary><div class="mgrid">${l.map(x=>`<div class="mst${x.on?' on':''}"><div class="mi">${ico(x.on?x.i:'lock',22,2.2)}</div><b>${esc(x.t)}</b><small>${esc(x.d)}</small><em>${x.on?'Unlocked':x.pr}</em></div>`).join('')}</div></details>`; }).join('')}`;
 }
 function yearBadges(year){ const keep=S.trips, at=y=>{ S.trips=keep.filter(t=>+String(t.start).slice(0,4)<=y); try{ return milestones().filter(m=>m.on).map(m=>m.t); } finally { S.trips=keep; } };
   let now, before; try{ now=at(year); before=new Set(at(year-1)); } catch(e){ S.trips=keep; return []; }
@@ -1386,7 +1389,7 @@ function drawMenu(){
   const it = (h,ic,l,sm) => `<a class="mitem${cur===h.split('/')[1]?' on':''}" href="${h}"><span class="mic">${ic}</span><span class="mtx2"><b>${l}</b>${sm?`<small>${sm}</small>`:''}</span>${ico('chev',16,2.4)}</a>`;
   mb.innerHTML = `<h3 class="mlbl">Groups</h3><a class="mgroup" href="#/groups"><span class="mgav">${S.users.slice(0,4).map(u=>`<span class="av" style="background:${avBg(u)}">${avIn(u)}</span>`).join('')}</span><span class="mtx2"><small>Current group</small><b>${esc(g.name)}</b><small>${pl(S.users.length,'member')} · tap to switch</small></span>${ico('chev',16,2.4)}</a>
    <div class="mlist">${it('#/groups',ico('user',18,2.2),'My groups',pl(GRPS.length,'group'))}</div>
-   <h3 class="mlbl">You</h3><div class="mlist">${it('#/profile',ico('user',18,2.2),'Profile','Picture, color, stats')}${it('#/recap',ico('cal',18,2.2),'Year recap','Shareable card of your year')}${it('#/settings',ico('gear',18,2.2),'Settings','Username, password, account')}</div>`;
+   <h3 class="mlbl">You</h3><div class="mlist">${it('#/profile',ico('user',18,2.2),'Profile','Picture, color, stats')}${it('#/wishlist',ico('star',18,2.2),'Wish list',pl(WISH.filter(c=>BYCODE[c]).length,'country','countries'))}${it('#/recap',ico('cal',18,2.2),'Year recap','Shareable card of your year')}${it('#/settings',ico('gear',18,2.2),'Settings','Username, password, account')}</div>`;
 }
 $('#menuBtn').onclick = openMenu; $('#menuClose').onclick = closeMenu; $('#menuBg').onclick = closeMenu;
 $('#menu').addEventListener('click', e=>{ if(e.target.closest('a')) closeMenu(); });
