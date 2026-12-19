@@ -426,7 +426,7 @@ function statPop(kind, btn){
   const T={vis:['Visited','Countries I have been to, most recent visit first'],won:['Top explorer','Countries where I am the top explorer'],cont:['Shared','Countries I have been to that at least one other group member also explored']}[kind];
   pp=document.createElement('div'); pp.id='statPop'; pp.dataset.k=kind;
   pp.innerHTML=`<div class="sph"><b>${T[0]} <em>${list.length}</em></b><button aria-label="Close">✕</button></div><small>${T[1]}</small><div class="spl">${list.map(c=>`<a href="#/country/${c}" title="${esc(cname(c))}">${flagImg(c,22)}<span>${esc(cname(c))}</span>${kind==='won'?`<i class="spv">${pct(MS(c))}</i>`:kind==='vis'?`<i class="spv">${ld[c]?String(ld[c]).slice(0,4):''}</i>`:`<i class="spav">${oth(c).map(u=>`<span class="av" title="${esc(u.name)}" style="background:${avBg(u)}">${avIn(u)}</span>`).join('')}</i>`}</a>`).join('')||'<div class="sub">None yet</div>'}</div>`;
-  document.body.appendChild(pp); const r=btn.getBoundingClientRect(); pp.style.top=Math.round(r.bottom+8)+'px'; pp.style.right=Math.max(8,Math.round(innerWidth-r.right))+'px';
+  document.body.appendChild(pp); const r=btn.getBoundingClientRect(); pp.style.top=Math.round(r.bottom+8)+'px'; { const w=pp.offsetWidth, vw=document.documentElement.clientWidth; pp.style.left=Math.max(8,Math.min(Math.round(r.right-w),vw-w-8))+'px'; }
   pp.querySelector('button').onclick=closeStatPop; pp.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeStatPop));
   btn.classList.add('open'); if(kind==='won') setLeadF(true);
 }
