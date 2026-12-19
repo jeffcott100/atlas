@@ -903,7 +903,6 @@ details.mgd .mgrid{padding-bottom:12px}
 @media (min-width:900px){ #hint{top:calc(116px + env(safe-area-inset-top))} }
 .sheet:has(> .back) .mehead{margin-top:30px}
 
-.chero .nrow{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;column-gap:10px;row-gap:6px}
-.chero .nrow h2{flex:0 1 auto;max-width:100%;min-width:0;margin-bottom:0}
-.chero .nrow .lead.lived{margin-left:0;flex:none;white-space:nowrap}
-.chero .nrow+.prow{margin-top:4px}
+.chero .prow{align-items:center}
+.chero .prow .lead.lived{flex:none;white-space:nowrap}
+.chero .prow .lgrp{display:inline-flex;align-items:center;gap:2px;flex-wrap:nowrap}
