@@ -53,7 +53,7 @@ const flag = code => { code = normCode(code); const f = BYCODE[code]; let a2 = A
 // Territories, overseas departments and dependencies count toward their sovereign country.
 const TERR = {FRA:'GUF GF REU RE MTQ MQ GLP GP MYT YT NCL NC PYF PF ATF TF SPM PM BLM BL MAF MF WLF WF',
   USA:'PRI PR GUM GU VIR VI ASM AS MNP MP UMI UM', GBR:'GIB GI FLK FK BMU BM CYM KY VGB VG TCA TC MSR MS AIA AI SHN SH PCN PN IOT IO SGS GS GGY GG JEY JE IMN IM',
-  NLD:'ABW AW CUW CW SXM SX BES BQ', DNK:'FRO FO GRL GL', NOR:'SJM SJ BVT BV', AUS:'NFK NF CXR CX CCK CC HMD HM', NZL:'COK CK NIU NU TKL TK', CHN:'HKG HK MAC MO', FIN:'ALA AX'};
+  NLD:'ABW AW CUW CW SXM SX BES BQ', DNK:'FRO FO GRL GL', NOR:'SJM SJ BVT BV', AUS:'NFK NF CXR CX CCK CC HMD HM', NZL:'COK CK NIU NU TKL TK', CHN:'HKG HK MAC MO', FIN:'ALA ALD AX'};
 const TERR_OF = {}; Object.entries(TERR).forEach(([k,v])=>v.split(' ').forEach(x=>TERR_OF[x]=k));
 // Special cases kept as their own entry, with a note.
 const SPECIAL = {DNK:'Includes Greenland, an autonomous territory of Denmark: trips there count toward Denmark.', SAH:'Western Sahara is a disputed territory, not a country. You can log and score it, but it does not count toward your country total.'};
@@ -307,21 +307,22 @@ function initGlobe(){
     if(SITEHOV || (SITES && G.getLayer('sitept') && G.queryRenderedFeatures([[pt.x-4,pt.y-4],[pt.x+4,pt.y+4]],{layers:['sitept']}).length)){ pop.remove(); pop._code=null; return; }
     const c=code; if(OPEN && c===OPEN){ pop.remove(); pop._code=null; return; } if(pop._code!==c){ pop._code=c; pop.setHTML(resultsHTML(c,false)); } pop.setLngLat(lngLat).addTo(G); };
   const terrAt = pt => { if(!G.getLayer('terrhit')) return null; const t=G.queryRenderedFeatures(pt,{layers:['terrhit']})[0]; return t ? t.properties : null; };
-  const terrHTML = t => `<div class="rp"><div class="rph" style="display:flex;align-items:center;gap:8px">${t.ta2&&t.ta2!=='-9'?`<img class="fimg" src="https://flagcdn.com/w160/${t.ta2}.png" style="width:28px;height:auto">`:''}<b>${esc(t.tname)}</b></div><div class="sub" style="font-size:11.5px;margin-top:3px">Part of ${esc(cname(t.code))} · click for stats</div></div>`;
+  const terrHTML = (t, tap) => `<div class="rcard"><div class="rhead">${t.ta2&&/^[a-z]{2}$/.test(t.ta2)?`<img class="fimg" src="https://flagcdn.com/w160/${t.ta2}.png" data-fb="${esc(flagSvg(t.code))}" onerror="this.onerror=null;this.src=this.dataset.fb" style="width:30px;height:auto" alt="">`:flagImg(t.code,30)}<div><b>${esc(t.tname)}</b><small>Part of ${esc(cname(t.code))}${tap?'':' · click for stats'}</small></div></div>${tap?`<a class="rview" href="#/country/${t.code}">View ${esc(cname(t.code))} ›</a>`:''}</div>`;
   const unhover = () => { if(hov!==null) G.setFeatureState({source:'countries',id:hov},{hover:false}); hov=null; G.getCanvas().style.cursor=DARKCUR; pop.remove(); pop._code=null; };
-  G.on('mousemove', e=>{ if(touch || SITEHOV) return; const sh = G.getLayer('smallhit') ? G.queryRenderedFeatures(e.point,{layers:['smallhit']}) : [];
+  G.on('mousemove', e=>{ if(touch || SITEHOV) return; const sh = G.getLayer('smallhit') && !terrAt(e.point) ? G.queryRenderedFeatures(e.point,{layers:['smallhit']}) : [];
     if(sh.length){ const p=sh[0].properties; hoverC(p.fid, p.code, e.lngLat, e.point); return; }
     const f = G.queryRenderedFeatures(e.point,{layers:['cfill']})[0]; if(!f && hov!==null) unhover(); else if(!f) G.getCanvas().style.cursor=DARKCUR; });
-  G.on('mousemove','cfill', e=>{ if(touch) return; if(G.getLayer('smallhit') && G.queryRenderedFeatures(e.point,{layers:['smallhit']}).length) return; const f=e.features[0]; if(hov!==null) G.setFeatureState({source:'countries',id:hov},{hover:false}); hov=f.id; G.setFeatureState({source:'countries',id:hov},{hover:true}); G.getCanvas().style.cursor='pointer';
+  G.on('mousemove','cfill', e=>{ if(touch) return; if(G.getLayer('smallhit') && !terrAt(e.point) && G.queryRenderedFeatures(e.point,{layers:['smallhit']}).length) return; const f=e.features.find(x=>x.properties.code==='SAH')||e.features[0]; if(hov!==null) G.setFeatureState({source:'countries',id:hov},{hover:false}); hov=f.id; G.setFeatureState({source:'countries',id:hov},{hover:true}); G.getCanvas().style.cursor='pointer';
     if(SITEHOV || (SITES && G.getLayer('sitept') && G.queryRenderedFeatures([[e.point.x-4,e.point.y-4],[e.point.x+4,e.point.y+4]],{layers:['sitept']}).length)){ pop.remove(); pop._code=null; return; }
     const tt=terrAt(e.point); if(tt){ const k='T:'+tt.tname; if(pop._code!==k){ pop._code=k; pop.setHTML(terrHTML(tt)); } pop.setLngLat(e.lngLat).addTo(G); return; }
     const c=f.properties.code; if(OPEN && c===OPEN){ pop.remove(); pop._code=null; return; } if(pop._code!==c){ pop._code=c; pop.setHTML(resultsHTML(c,false)); } pop.setLngLat(e.lngLat).addTo(G); });
   G.on('mouseleave','cfill', ()=>{ if(touch) return; unhover(); });
   G.on('click', e=>{ if(PICK){ const pf=G.queryRenderedFeatures([[e.point.x-4,e.point.y-4],[e.point.x+4,e.point.y+4]],{layers:['cfill'].concat(G.getLayer('smallhit')?['smallhit']:[])})[0]; if(pf) pickToggle(pf.properties.code); pop.remove(); pop._code=null; return; } if(e.originalEvent.target.closest && e.originalEvent.target.closest('.pmk')) return; if(SITES && G.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],{layers:['sitept']}).length) return;
-    const sh = G.getLayer('smallhit') ? G.queryRenderedFeatures([[e.point.x-4,e.point.y-4],[e.point.x+4,e.point.y+4]],{layers:['smallhit']}) : [];
-    const f = sh.length ? {properties:{code:sh[0].properties.code}} : G.queryRenderedFeatures(e.point,{layers:['cfill']})[0];
+    const tt = terrAt(e.point), sh = G.getLayer('smallhit') && !tt ? G.queryRenderedFeatures([[e.point.x-4,e.point.y-4],[e.point.x+4,e.point.y+4]],{layers:['smallhit']}) : [];
+    const cf = G.queryRenderedFeatures(e.point,{layers:['cfill']}), f = sh.length ? {properties:{code:sh[0].properties.code}} : cf.find(x=>x.properties.code==='SAH')||cf[0];
     if(!touch){ if(f) location.hash = '#/country/'+f.properties.code; return; }
     if(!f || OPEN){ pop.remove(); pop._code=null; if(f && OPEN) location.hash = '#/country/'+f.properties.code; return; }
+    if(tt){ pop._code='T:'+tt.tname; pop.setHTML(terrHTML(tt,true)).setLngLat(e.lngLat).addTo(G); return; }
     const c=f.properties.code; pop._code=c; pop.setHTML(resultsHTML(c,true)).setLngLat(e.lngLat).addTo(G); });
   window.addEventListener('hashchange', ()=>{ pop.remove(); pop._code=null; });
   G.on('move', placeLabels);
@@ -1401,6 +1402,13 @@ fetch('assets/countries50m.json').then(r=>r.json()).then(d=>{
   d.features.forEach(f=>{ const g=f.geometry; if(!g) return; if(g.type==='Polygon') g.coordinates=g.coordinates.slice(0,1); else if(g.type==='MultiPolygon') g.coordinates=g.coordinates.map(p=>p.slice(0,1)); }); // drop interior rings: small lakes are holes; only the 29 major lakes draw as water
   FEATURES = d.features.filter(f=>f.properties.ADM0_A3!=='ATA'); FEATURES.forEach(f=>BYCODE[codeOf(f)]=f);
   FEATURES = FEATURES.filter(f=>{ const s=TERR_OF[codeOf(f)]; if(!s||!BYCODE[s]) return true; const t=BYCODE[s]; TERRF.push({type:'Feature', properties:{code:s, tname:f.properties.NAME_LONG||f.properties.NAME, ta2:(f.properties.ISO_A2||'').toLowerCase()}, geometry:f.geometry}); t.geometry={type:'MultiPolygon',coordinates:polys(t.geometry).concat(polys(f.geometry))}; delete BYCODE[codeOf(f)]; return false; });
+  const TSPLIT = [['FRA','French Guiana','gf',-55,-51,1,6],['FRA','Réunion','re',55,56,-22,-20],['FRA','Martinique','mq',-61.3,-60.7,14.3,15],['FRA','Guadeloupe','gp',-62,-61,15.8,16.6],['FRA','Mayotte','yt',44.9,45.4,-13.1,-12.6],['NOR','Svalbard','sj',10,34,74,81],['NOR','Jan Mayen','sj',-10,-7,70.5,71.5],['NLD','Caribbean Netherlands','bq',-69,-62.5,11.9,17.8]];
+  TSPLIT.forEach(([o,n,a,x0,x1,y0,y1])=>{ const f=BYCODE[o]; if(!f) return; polys(f.geometry).filter(p=>p[0].every(([x,y])=>x>=x0&&x<=x1&&y>=y0&&y<=y1)).forEach(p=>TERRF.push({type:'Feature', properties:{code:o, tname:n, ta2:a}, geometry:{type:'Polygon', coordinates:p}})); });
+  // Morocco's shape in the source data also covers Western Sahara: cut it at 27.656°N (the recognised border) and give the southern part to W. Sahara.
+  { const M=BYCODE.MAR, W=BYCODE.SAH, Y=27.656; if(M&&W){ const clip=(r,up)=>{ const o=[]; const inn=q=>up?q[1]>=Y:q[1]<=Y; for(let i=0;i<r.length;i++){ const a=r[i], b=r[(i+1)%r.length]; if(inn(a)) o.push(a); if(inn(a)!==inn(b)){ const t=(Y-a[1])/(b[1]-a[1]); o.push([a[0]+t*(b[0]-a[0]),Y]); } } if(o.length) o.push(o[0]); return o; };
+    const mp=polys(M.geometry), n=mp.map(p=>[clip(p[0],true)]).filter(p=>p[0].length>3), sp=mp.map(p=>[clip(p[0],false)]).filter(p=>p[0].length>3);
+    M.geometry={type:'MultiPolygon',coordinates:n}; W.geometry={type:'MultiPolygon',coordinates:polys(W.geometry).concat(sp)}; } }
+  FEATURES.sort((a,b)=>(codeOf(a)==='SAH')-(codeOf(b)==='SAH'));
   let moved=false; S.trips.forEach(t=>{ const n=normCode(t.country); if(n!==t.country){ t.country=n; moved=true; } }); if(moved) save();
   WISH = [...new Set(WISH.map(normCode))];
   refresh(); initGlobe();
