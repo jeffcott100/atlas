@@ -448,8 +448,8 @@ h3 .cnt{font:800 12px Nunito,sans-serif;font-style:normal;color:var(--soft);back
 #bmap{height:300px;border-radius:20px;overflow:hidden;background:#eef5f7;z-index:1}
 @media(max-width:600px){#bmap{height:240px}}
 .bmleg{display:flex;gap:14px;font-size:12px;font-weight:700;color:#6b6470;margin-top:6px}
-.bmleg i{display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid #e08a1e;background:#fff;margin-right:5px;vertical-align:-1px}
-.bmleg i.on{background:#e08a1e;border-color:#fff;box-shadow:0 0 0 1.5px #e08a1e}
+.bmleg i{display:inline-block;width:10px;height:10px;border-radius:50%;border:1.5px solid #e3b008;background:#fff;margin-right:5px;vertical-align:-1px}
+.bmleg i.on{background:#e3b008;border-color:#fff;box-shadow:0 0 0 1.5px #e3b008}
 .pmk:not(.v){width:18px;height:18px;opacity:.8}
 .pmk:not(.v) svg{width:10px;height:10px}
 .pmk.v{width:28px;height:28px;box-shadow:0 0 0 3px var(--c),0 2px 6px rgba(0,0,0,.5);z-index:2}
@@ -737,7 +737,7 @@ body.picking #hint{display:none}
 .baz{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:2px;justify-content:center;padding:6px 4px;margin:8px 0;background:var(--bg);border-bottom:1px solid var(--line)}
 .baz a{min-width:22px;padding:3px 2px;text-align:center;font-weight:800;font-size:12px;color:var(--soft);cursor:pointer;border-radius:6px}.baz a:hover{background:#efe9dd;color:var(--ink)}
 /* banners anchored high so landmark tops show */
-.banner img,.chero .banner img{object-position:center 15%}
+.banner img,.chero .banner img{object-position:center center}
 /* map key overlay, shown while a country panel is open */
 #cmapKey{display:none;position:fixed;z-index:6;left:24px;top:calc(154px + env(safe-area-inset-top));background:rgba(255,253,247,.95);border-radius:16px;padding:5px 6px;box-shadow:0 2px 10px rgba(80,60,30,.14)}
 body.incountry #cmapKey{display:block}
@@ -780,3 +780,24 @@ body.incountry #cmapKey{display:block}
 
 .tlhow{margin:10px 2px 4px;font-size:13px;color:var(--soft)}.tlhow summary{font-weight:800;cursor:pointer;color:var(--ink)}.tlhow ol{margin:6px 0 0;padding-left:18px;line-height:1.45}
 .tlr .tlp{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 0 30px}.tlr .tlp .pcard:not(.on){background:#fff;opacity:.7}
+/* batch 2026-12-19 */
+.chero .banner{max-height:none;aspect-ratio:3/2}
+.chero .fwrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chero .fwrow .wishbtn{margin:0}
+#cmapKey .fchips{flex-direction:row;flex-wrap:wrap;align-items:center}
+#cmapKey .fchip,#cmapKey .fchip.off{background:var(--c);border-color:var(--c);color:#fff}
+#cmapKey .fchip.off{background:#fff;color:var(--c);opacity:.75}
+#cmapKey .fchip .tsym{border:1.5px solid #fff}
+.pill .pic{display:block;margin:0 auto 1px;opacity:.85}
+button.pill.on .pic{color:#fff}
+#statPop .spl i.spv{font-weight:900;color:var(--ink);font-size:12.5px}
+#statPop .spl i.spav{display:flex;gap:0}
+#statPop .spav .av{width:22px;height:22px;border-radius:50%;border:2px solid #fff;margin-left:-6px;overflow:hidden;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:900;font-style:normal;position:relative}
+#statPop .spav .av .avi{width:100%;height:100%;object-fit:cover}
+#statPop .spav .avflag{display:none}
+.bpct{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px 0 4px;padding:10px 14px;border-radius:16px;background:var(--goldsoft);font-weight:800;font-size:14px}
+.bpct b{font-family:'Fredoka';font-size:18px}
+.chero .info .fwrow{margin-top:-40px}
+.chero .info .fwrow .fimg{margin-top:0}
+.chero .info .fwrow .wishbtn{margin-top:0}
+.chero .info .fwrow{align-items:flex-start}
