@@ -919,5 +919,5 @@ details.mgd .mgrid{padding-bottom:12px}
 .counters{align-items:stretch}
 .counters .pill{margin:0!important}
 .chero .nrow{align-items:flex-start}
-.chero .nrow .lead.shav{align-self:flex-start;margin-top:calc((1.1em * 30 / 13) / 2 - 17px)}
+.chero .nrow .lead.shav{align-self:flex-start;margin-top:-.5px}
 .chero .lead.shav .lav{width:28px;height:28px;font-size:13px}
