@@ -825,4 +825,4 @@ body.incountry #mapBack,body.incountry #sheetBack{display:none!important}
 .wishstar{position:absolute;top:12px;right:12px;z-index:2;width:34px;height:34px;border-radius:50%;border:none;background:#ffffffe6;color:var(--ink);display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.15);cursor:pointer;padding:0}
 .wishstar.on{color:#f2b01e}
 .wishstar.on .ico{fill:currentColor}
-.sheet .chero .wishstar{top:12px;right:56px}
+.sheet .chero .wishstar{top:12px;right:12px}
