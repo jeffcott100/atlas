@@ -857,3 +857,4 @@ body.incountry #mapBack,body.incountry #sheetBack{display:none!important}
 .chero .lead.shav .lav{border:2px solid #fff;margin-left:-6px}
 .chero .lead.shav .lav:first-child{margin-left:0}
 .yrs .vsp{justify-content:center;text-align:center;padding:6px 16px;min-width:64px}
+.terrtag{display:inline-block;margin:2px 0 6px;padding:3px 10px;border-radius:999px;background:#f1eadf;color:#8a6d3b;font-size:12px;font-weight:800}
