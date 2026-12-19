@@ -213,7 +213,9 @@ const RO = () => !!PLAYER && PLAYER!==ME; // viewing a friend: read only
 function viewBar(){ let v=document.getElementById('viewBar'); if(!v){ v=document.createElement('div'); v.id='viewBar'; document.body.appendChild(v); }
   document.body.classList.toggle('viewing', RO()); if(!RO()){ v.hidden=true; return; } const u=user(PLAYER); v.hidden=false; v.style.setProperty('--c',u.color);
   v.innerHTML=`<span class="vdot"></span><span>Viewing <b>${esc(dn(u))}</b>'s map · read only</span><button id="vbBack">← Back to my map</button>`; $('#vbBack').onclick=()=>{ setPlayer(null); if(/^#\/(country|profile)/.test(location.hash)) location.hash='#/'; }; }
-const ramp = key => ['interpolate',['linear'],['get',key],0,.3,20,.5,50,.75,80,.92,100,1]; // leader's % drives depth; floor .3 keeps any visit readable
+let SCR=[0,100]; // live score range (score v3 sits ~4-35), refreshed from features
+function scoreRange(){ try{ const v=[]; FEATURES.forEach(f=>{ const c=codeOf(f); if(SUM.status[c]){ const b=board(c); b.forEach(x=>{ if(x.score>0) v.push(x.score); }); } }); if(v.length){ const lo=Math.min(...v), hi=Math.max(...v); SCR = hi-lo<1 ? [lo-1,hi+1] : [lo,hi]; } }catch(e){} return SCR; }
+const ramp = key => { const [lo,hi]=scoreRange(), m=lo+(hi-lo)*.5; return ['interpolate',['linear'],['get',key],lo,.22,m,.6,hi,1]; }; // rescaled to actual range: lowest score pale, highest full depth
 function fillPaint(){
   const st = BASE==='street', hv = ['boolean',['feature-state','hover'],false];
   if(H2H && !OPEN){ const e=Object.entries(H2H.col), op=['match',['get','code'],...e.flatMap(([c,v])=>[c,v[1][0]==='b'?1:.45]),1]; return e.length?['case',hv,.8,op]:1; }
@@ -405,6 +407,7 @@ function renderHdr(){
   $('#visCount').textContent = mine.filter(counted).length;
   const hf=$('#hflags'), more=mine.length-10; hf.classList.toggle('open', FLAGX && more>0);
   hf.innerHTML = mine.map((c,i)=>`<a href="#/country/${c}" class="hf${i>=10?' extra':''}" title="${esc(cname(c))}" style="grid-row:${Math.floor(i/10)+1};grid-column:${i%10+1}">${flagImg(c,18)}</a>`).join('') + (more>0?`<button type="button" class="hfmore" aria-expanded="${FLAGX}">${FLAGX?'−':'+'+more}</button>`:'');
+  { const rows=Math.ceil(Math.min(mine.length, FLAGX?mine.length:10)/10), rh=innerWidth<600?13:16, g=innerWidth<600?4:5; hf.style.setProperty('--fh',(rows*rh+(rows-1)*g+12)+'px'); }
   const mb=hf.querySelector('.hfmore'); if(mb) mb.onclick=e=>{ e.preventDefault(); e.stopPropagation(); FLAGX=!FLAGX; renderHdr(); };
   $('#wonPill').classList.toggle('on', LEADF); $('#wonPill').setAttribute('aria-pressed', LEADF);
 }
