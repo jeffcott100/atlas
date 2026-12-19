@@ -921,3 +921,5 @@ details.mgd .mgrid{padding-bottom:12px}
 .chero .nrow{align-items:flex-start}
 .chero .nrow .lead.shav{align-self:flex-start;margin-top:-.5px}
 .chero .lead.shav .lav{width:28px;height:28px;font-size:13px}
+details.pfold>summary{list-style:none;margin:8px 0}details.pfold>summary::-webkit-details-marker{display:none}
+details.pfold[open]>summary .bchev{transform:rotate(90deg)}details.pfold[open]>.sgrid{margin:4px 0 12px}
