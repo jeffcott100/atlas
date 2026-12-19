@@ -909,3 +909,15 @@ details.mgd .mgrid{padding-bottom:12px}
 .chero .nrow{display:flex;align-items:center;gap:8px}
 .chero .nrow h2{flex:1;min-width:0}
 .chero .nrow .lead.shav{flex:none;margin-left:auto!important}
+/* r68: brand left beside menu; counters order/spacing; card avatars */
+@media (min-width:600px){
+  #top{grid-template-columns:auto auto 1fr;column-gap:12px}
+  .brand{align-items:flex-start;text-align:left}
+  .counters{gap:8px}
+  #hflags{grid-column:3}
+}
+.counters{align-items:stretch}
+.counters .pill{margin:0!important}
+.chero .nrow{align-items:flex-start}
+.chero .nrow .lead.shav{align-self:flex-start;margin-top:calc((1.1em * 30 / 13) / 2 - 17px)}
+.chero .lead.shav .lav{width:28px;height:28px;font-size:13px}

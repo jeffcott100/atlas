@@ -506,7 +506,7 @@ $('#sheetClose').onclick = () => location.hash = '#/';
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.add('hidden'),2200); }
 
 function navState(){ const st=history.state; if(!st || st.d==null){ history.replaceState({d:navState.last==null?0:navState.last+1, player:PLAYER}, '', location.hash||'#/'); } navState.last=history.state.d; updateBack(); }
-function updateBack(){ const hh=location.hash.replace(/^#\/?/,''); const root=(!hh||hh==='unesco') && !PLAYER && !(typeof H2H!=='undefined'&&H2H); document.body.classList.toggle('canback', !root); }
+function updateBack(){ const hh=location.hash.replace(/^#\/?/,''); const root=(!hh||hh==='unesco'||hh==='parks') && !PLAYER && !(typeof H2H!=='undefined'&&H2H); document.body.classList.toggle('canback', !root); }
 function goBack(){ if(((history.state&&history.state.d)||0)>0) history.back(); else location.hash='#/'; }
 addEventListener('popstate', e=>{ const st=e.state; if(st && st.d!=null){ navState.last=st.d; const pl=st.player||null; if(pl!==PLAYER) setPlayer(pl, true); updateBack(); } });
 function route(){
@@ -693,7 +693,7 @@ function drawCountryMap(code, b){
   const p = placesOf(code);
   const draw = () => {
     clearGlobeMarkers(); if(!location.hash.startsWith('#/country/'+code)) return;
-    const sel = myPlaces(code), al = Object.values(aliasOf(code)), npSel = extraOf(code,'np');
+    const sel = myPlaces(code), al = Object.values(aliasOf(code)), npSel = VU()===ME ? extraOf(code,'np') : new Set();
     const names = [...new Set([].concat(p.city, unescoList(code), p.nature.filter(x=>!al.includes(x)), [...sel].filter(x=>!al.includes(x))))];
     const nps = code==='USA' ? (window.US_NP_GEO||[]).map(r=>({n:r[0], g:[r[2],r[3]], me:npSel.has(r[0])||sel.has(r[0])})) : [];
     const items = names.map(n=>({n, g:geoOf(code,n), t:typeOf(code,n), me:hasPlace(code,sel,n)})).concat(nps.filter(x=>!names.includes(x.n)).map(x=>({...x, t:'Parks & nature'})));
@@ -1389,9 +1389,9 @@ function drawMenu(){
   const mb = $('#menuBody');
   const g = curG(), cur = location.hash.split('/')[1]||'';
   const it = (h,ic,l,sm) => `<a class="mitem${cur===h.split('/')[1]?' on':''}" href="${h}"><span class="mic">${ic}</span><span class="mtx2"><b>${l}</b>${sm?`<small>${sm}</small>`:''}</span>${ico('chev',16,2.4)}</a>`;
-  mb.innerHTML = `<h3 class="mlbl">Groups</h3><a class="mgroup" href="#/groups"><span class="mgav">${S.users.slice(0,4).map(u=>`<span class="av" style="background:${avBg(u)}">${avIn(u)}</span>`).join('')}</span><span class="mtx2"><small>Current group</small><b>${esc(g.name)}</b><small>${pl(S.users.length,'member')} · tap to switch</small></span>${ico('chev',16,2.4)}</a>
-   <div class="mlist">${it('#/groups',ico('user',18,2.2),'My groups',pl(GRPS.length,'group'))}</div>
-   <h3 class="mlbl">You</h3><div class="mlist">${it('#/profile',ico('user',18,2.2),'Profile','Picture, color, stats')}${it('#/wishlist',ico('star',18,2.2),'Wish list',pl(WISH.filter(c=>BYCODE[c]).length,'country','countries'))}${it('#/recap',ico('cal',18,2.2),'Year recap','Shareable card of your year')}${it('#/settings',ico('gear',18,2.2),'Settings','Username, password, account')}</div>`;
+  mb.innerHTML = `<h3 class="mlbl">You</h3><div class="mlist">${it('#/profile',ico('user',18,2.2),'Profile','Picture, color, stats')}${it('#/recap',ico('cal',18,2.2),'Year recap','Shareable card of your year')}${it('#/wishlist',ico('star',18,2.2),'Wish list',pl(WISH.filter(c=>BYCODE[c]).length,'country','countries'))}${it('#/settings',ico('gear',18,2.2),'Settings','Username, password, account')}</div>
+   <h3 class="mlbl">Groups</h3><a class="mgroup" href="#/groups"><span class="mgav">${S.users.slice(0,4).map(u=>`<span class="av" style="background:${avBg(u)}">${avIn(u)}</span>`).join('')}</span><span class="mtx2"><small>Current group</small><b>${esc(g.name)}</b><small>${pl(S.users.length,'member')}</small></span>${ico('chev',16,2.4)}</a>
+   <div class="mlist">${it('#/groups',ico('user',18,2.2),'My groups',pl(GRPS.length,'group'))}</div>`;
 }
 $('#menuBtn').onclick = openMenu; $('#menuClose').onclick = closeMenu; $('#menuBg').onclick = closeMenu;
 $('#menu').addEventListener('click', e=>{ if(e.target.closest('a')) closeMenu(); });
