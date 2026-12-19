@@ -15,6 +15,7 @@ if(S.pal!==4 || S.lv!==1 || S.users.some(u=>!SEED_USERS.find(s=>s.id===u.id))){ 
 const fmtWk = w => { w=+w||0; return w<10 ? String(+w.toFixed(1)) : String(Math.round(w)); };
 const wkLabel = w => fmtWk(w)==='1' ? 'Week' : 'Weeks';
 const pl = (n,w,ws) => `${n} ${n===1?w:(ws||w+'s')}`;
+const durLabel = w => { w=+w||0; if(w<4){ const v=Math.max(0,Math.round(w)); return {v:String(v), l:v===1?'week':'weeks'}; } const m=Math.max(1,Math.round(w/4*2)/2); return {v:String(m), l:m===1?'month':'months'}; };
 const livedLabel = m => m>=12 ? `${+(m/12).toFixed(m%12?1:0)} yr${m===12?'':'s'}` : `${m} mo`;
 const AVATARS=['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12','p13','p14','p15','p16','p17','p18','p19','p20'];
 const avSrc=k=>'assets/avatars/'+k+(/^p\d+$/.test(k)?'.webp':'.svg');
@@ -493,6 +494,7 @@ function closeSheet(){ if(MAP){ MAP.remove(); MAP=null; } clearGlobeMarkers(); s
 $('#sheetClose').onclick = () => location.hash = '#/';
 (()=>{ const sb=document.createElement('button'); sb.id='sheetBack'; sb.className='back'; sb.setAttribute('aria-label','Back'); sb.innerHTML='‹ Back'; sb.onclick=goBack; $('#sheet').appendChild(sb);
   const mb=document.createElement('button'); mb.id='mapBack'; mb.className='back'; mb.setAttribute('aria-label','Back'); mb.innerHTML='‹ Back'; mb.onclick=goBack; document.body.appendChild(mb);
+  const syncBack=()=>document.body.classList.toggle('incountry', /^#\/country\//.test(location.hash)); addEventListener('hashchange',syncBack); syncBack();
   const ls=document.createElement('div'); ls.id='layers'; ls.innerHTML='<a href="#/" data-l="">🌍 Countries</a><a href="#/unesco" data-l="unesco">🏛️ UNESCO</a><a href="#/parks" data-l="parks">🏞️ US National Parks</a>'; document.body.appendChild(ls); })();
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.add('hidden'),2200); }
 
@@ -556,7 +558,9 @@ function showCountry(code){
     ${L?`<span class="lead"><i style="background:${L.color}"></i>${b[0].uid===VU()?'Most explored by '+vn:'Most explored by '+(b[0].uid===ME?'me':esc(L.name))} · ${pct(b[0].score)}</span>`:`<span class="lead"><i style="background:#ddd"></i>Not yet explored</span>`}
     ${mine&&mine.livedMo?`<span class="lead lived">${ico('pin',13,2.2)} Lived here · ${livedLabel(mine.livedMo)}</span>`:''}
     ${b.length>1?`<span class="lead cont">${ico('globe',13,2.2)} Shared · ${b.length} travelers</span>`:''}</div></div>`;
-  html += `<div class="tiles t3">${tile('star', mine?f1(mine.score)+'%':'–',VU()===ME?'Your score':esc(dn(V))+"'s score")}${tile('plane', myTrips.length, myTrips.length===1?'Trip':'Trips')}${(()=>{ const mo = mine ? mine.weeks/4 : 0, v = +mo.toFixed(1); return tile('cal', v, v===1?'Month':'Months'); })()}</div>`;
+  { const sc=S.users.map(u=>{ const s=stats(u.id,code); return s?s.score:0; }), my=mine?mine.score:0, pc=Math.ceil(100*(1+sc.filter(n=>n>my).length)/sc.length);
+    html += mine ? `<div class="bpct">${ico('crown',16,2.4)}<span>Top <b>${pc}%</b> of Atlas users in ${esc(cname(code))}</span></div>` : ''; }
+  html += `<div class="tiles t3">${tile('star', mine?f1(mine.score)+'%':'–',VU()===ME?'Your score':esc(dn(V))+"'s score")}${tile('plane', myTrips.length, myTrips.length===1?'Trip':'Trips')}${(()=>{ const d = durLabel(mine ? mine.weeks : 0); return tile('cal', d.v, d.l[0].toUpperCase()+d.l.slice(1)); })()}</div>`;
   if(SPECIAL[code]) html += `<div class="tnote">${ico('globe',15,2.2)}<span>${esc(SPECIAL[code])}</span></div>`;
   else if(TERR[code]) html += `<div class="tnote">${ico('globe',15,2.2)}<span>Includes ${esc(terrNames(code))}.</span></div>`;
   html += RO() ? `<h3 class="lbl">Where ${esc(dn(V))} has been</h3><div class="sub">Read only. Go back to your map to edit your own.</div><div class="roview">${placeCards(code, myPlaces(code))}</div>` : `<h3 class="lbl">Where you've been</h3><div class="sub">Open a group, tap what you've visited.</div>${placeCards(code, myPlaces(code))}${extraMenus(code)}`;
@@ -765,6 +769,7 @@ function showProfile(uid){
   const u = user(uid) || user(ME), cs = allCountries().filter(c=>stats(u.id,c)).map(c=>({c,s:stats(u.id,c),b:board(c)})).sort((a,b)=>b.s.score-a.s.score);
   const weeks = cs.reduce((a,x)=>a+x.s.weeks,0);
   let html = `<div class="row"><div class="av" style="background:${avBg(u)};width:52px;height:52px;font-size:22px">${avIn(u)}</div><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(dn(u))}</h2><div class="sub">${u.id===ME?'Your passport':'Friend'}${u.born?' · born in '+esc(cname(u.born)):''}</div></div>${u.id===ME?`<button class="sharesm" id="shareSm" onclick="location.hash='#/share'">${ico('plane',14,2.4)} Share my map</button>`:''}</div>${u.id!==ME?`<button class="btn" id="viewMap">🗺️ View ${esc(dn(u))}'s map</button><button class="btn ghost" onclick="location.hash='#/compare/${u.id}'">⚔️ Compare 1v1</button>`:''}
+   ${(()=>{ const all=S.users.map(x=>allCountries().filter(c=>stats(x.id,c)).length), pc=Math.ceil(100*(1+all.filter(n=>n>cs.length).length)/all.length); return `<div class="bpct">${ico('crown',16,2.4)}<span>Top <b>${pc}%</b> of Atlas users · ${cs.length} countries</span></div>`; })()}
    <div class="stat stat3"><div><b>${SUM.leads[u.id].length}</b><small>Top explorer</small></div><div><b>${cs.length}</b><small>Visited</small></div><div><b>${new Set(cs.map(x=>continentOf(x.c))).size}</b><small>Continents</small></div></div>`;
   if(u.id===ME) html += `<button class="btn ghost" onclick="location.hash='#/groups'">${ico('user',18,2.4)} My groups · ${esc(curG().name)}</button><button class="btn" onclick="location.hash='#/recap'">${ico('cal',18,2.4)} My year recap</button>` + statsHTML() + milestonesHTML() + wishHTML();
   if(u.id===ME) html += `<label for="bornSel">Birth country</label><div class="sub">Shows as a small flag on your avatar.</div><select id="bornSel" class="bornsel"><option value="">Not set</option>${countryOptions(u.born||'').replace(/ selected/g,'').replace(u.born?`value="${u.born}"`:'@@',`value="${u.born}" selected`)}</select>`;
@@ -960,7 +965,8 @@ function recapData(year){
   const per = {}; ts.forEach(t=>{ per[t.country]=(per[t.country]||0)+(t.lived?0:(t.weeks||0))*7+(t.places||[]).length; });
   const top = cs.slice().sort((a,b)=>per[b]-per[a])[0];
   const places = ts.reduce((a,t)=>a+(t.places||[]).length,0), weeks = ts.reduce((a,t)=>a+(t.lived?0:(+t.weeks||0)),0);
-  return {year, cs, fresh, top, places, weeks};
+  const wk={}; ts.forEach(t=>{ if(!t.lived) wk[t.country]=(wk[t.country]||0)+(+t.weeks||0); });
+  return {year, cs, fresh, top, places, weeks, wk};
 }
 const loadImg = src => new Promise(r=>{ if(!src) return r(null); const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>r(i); i.onerror=()=>r(null); i.src=src; });
 function drawLogo(x,X,Y,fs,ink,cor){
@@ -998,10 +1004,12 @@ async function drawRecap(year){
     if(imgs[i]){ const im=imgs[i], iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height, k=Math.min(fw/iw,fh/ih), dw=iw*k, dh=ih*k; x.drawImage(im,fx+(fw-dw)/2,fy+(fh-dh)/2,dw,dh); } else { const fc=flagColors(c); fc.forEach((col,k)=>{ x.fillStyle=col; x.fillRect(fx+k*fw/3,fy,fw/3+1,fh); }); }
     x.restore(); x.strokeStyle='#ece5d8'; x.lineWidth=3; x.beginPath(); x.roundRect(fx,fy,fw,fh,14); x.stroke(); });
   if(!n){ x.fillStyle=soft; x.font='700 34px Nunito, sans-serif'; x.fillText('No trips logged this year yet',110,860); }
-  const ty=1090; x.fillStyle='#fbf7f0'; x.beginPath(); x.roundRect(110,ty,W-220,130,32); x.fill();
-  x.fillStyle=soft; x.font='800 26px Nunito, sans-serif'; x.fillText('TOP COUNTRY',150,ty+50);
-  x.fillStyle=ink; x.font='700 52px Fredoka, sans-serif'; x.fillText(d.top?cname(d.top):'—',150,ty+105);
-  x.textAlign='right'; x.fillStyle=coral; x.font='700 44px Fredoka, sans-serif'; x.fillText(fmtWk(d.weeks)+' '+wkLabel(d.weeks).toLowerCase()+' away',W-150,ty+90); x.textAlign='left';
+  const ty=1070, list=d.cs.map(c=>[c,d.wk[c]||0]).sort((a,b)=>b[1]-a[1]).slice(0,6), rh=list.length>2?44:56;
+  x.fillStyle='#fbf7f0'; x.beginPath(); x.roundRect(110,ty,W-220,180,32); x.fill();
+  x.fillStyle=soft; x.font='800 26px Nunito, sans-serif'; x.fillText('TIME IN EACH COUNTRY',150,ty+46);
+  const cw=(W-300)/2; list.forEach(([c,w],i)=>{ const cx=150+(i%2)*(cw+20), cy=ty+92+Math.floor(i/2)*rh, dd=durLabel(w), nm=cname(c);
+    x.fillStyle=ink; x.font='700 32px Fredoka, sans-serif'; let t=nm; while(x.measureText(t).width>cw-170&&t.length>3) t=t.slice(0,-2); x.fillText(t===nm?t:t+'…',cx,cy);
+    x.textAlign='right'; x.fillStyle=coral; x.fillText(dd.v+' '+dd.l,cx+cw-10,cy); x.textAlign='left'; });
   x.fillStyle=soft; x.font='700 26px Nunito, sans-serif'; x.textAlign='center'; x.fillText('explore the world with friends',W/2,H-90); x.textAlign='left';
   return cv;
 }
@@ -1345,9 +1353,15 @@ function showBadges(keep){
   const m=$('#bMore'); if(m) m.onclick=()=>{ const st=$('#sheet')?$('#sheet').scrollTop:0; badgeMore++; showBadges(true); if($('#sheet')) $('#sheet').scrollTop=st; };
 }
 function showSettings(){
-  const B=localStorage.getItem('pp_base')||'light', P=localStorage.getItem('pp_proj')||'flat';
-  openSheet(`<h2>Settings</h2><div class="sub">How your Atlas looks.</div><label>Map style</label><div class="seg" id="setB"><button data-b="light"${B==='light'?' class="on"':''}>Map</button><button data-b="street"${B==='street'?' class="on"':''}>Streets</button></div><label>View</label><div class="seg" id="setP"><button data-p="flat"${P==='flat'?' class="on"':''}>Flat</button><button data-p="globe"${P==='globe'?' class="on"':''}>Globe</button></div><button class="btn ghost" onclick="location.hash='#/profile'">Profile picture and color</button><button class="btn ghost" onclick="location.hash='#/groups'">My groups</button><button class="btn ghost" onclick="location.hash='#/recap'">Year recap</button>`,'full');
-  ['#setB','#setP'].forEach(id=>$(id).querySelectorAll('button').forEach(bt=>bt.onclick=()=>{ const k=bt.dataset.b?'b':'p', t=$('#baseToggle'), src=t&&t.querySelector(`[data-${k}="${bt.dataset[k]}"]`); if(src) src.click(); $(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===bt)); }));
+  const me=user(ME), un=localStorage.getItem('pp_user')||'jeff.atlas', em=localStorage.getItem('pp_email')||'traveler@example.com';
+  openSheet(`<h2>Settings</h2><div class="sub">Your account.</div>
+   <h3 class="lbl">Profile</h3><button class="btn ghost" onclick="location.hash='#/profile'">${ico('user',18,2.4)} Profile picture and color</button>
+   <h3 class="lbl">Account</h3><label for="setUser">Username</label><input id="setUser" value="${esc(un)}" autocomplete="username">
+   <label for="setEmail">Email</label><input id="setEmail" type="email" value="${esc(em)}" autocomplete="email">
+   <label for="setPw">Password</label><input id="setPw" type="password" placeholder="New password" autocomplete="new-password">
+   <button class="btn" id="setSave">Save changes</button><button class="btn ghost" id="setOut">Sign out</button>`,'full');
+  $('#setSave').onclick=()=>{ localStorage.setItem('pp_user',$('#setUser').value.trim()); localStorage.setItem('pp_email',$('#setEmail').value.trim()); $('#setPw').value=''; toast('Account updated'); };
+  $('#setOut').onclick=()=>toast('Sign out is not available in the prototype');
 }
 function openMenu(){ $('#menu').classList.remove('hidden'); $('#menuBg').classList.remove('hidden'); drawMenu(); }
 function closeMenu(){ $('#menu').classList.add('hidden'); $('#menuBg').classList.add('hidden'); }
@@ -1357,7 +1371,7 @@ function drawMenu(){
   const it = (h,ic,l,sm) => `<a class="mitem${cur===h.split('/')[1]?' on':''}" href="${h}"><span class="mic">${ic}</span><span class="mtx2"><b>${l}</b>${sm?`<small>${sm}</small>`:''}</span>${ico('chev',16,2.4)}</a>`;
   mb.innerHTML = `<h3 class="mlbl">Groups</h3><a class="mgroup" href="#/groups"><span class="mgav">${S.users.slice(0,4).map(u=>`<span class="av" style="background:${avBg(u)}">${avIn(u)}</span>`).join('')}</span><span class="mtx2"><small>Current group</small><b>${esc(g.name)}</b><small>${pl(S.users.length,'member')} · tap to switch</small></span>${ico('chev',16,2.4)}</a>
    <div class="mlist">${it('#/groups',ico('user',18,2.2),'My groups',pl(GRPS.length,'group'))}</div>
-   <h3 class="mlbl">You</h3><div class="mlist">${it('#/profile',ico('user',18,2.2),'Profile','Picture, color, stats')}${it('#/settings',ico('gear',18,2.2),'Settings','Map style and view')}</div>`;
+   <h3 class="mlbl">You</h3><div class="mlist">${it('#/profile',ico('user',18,2.2),'Profile','Picture, color, stats')}${it('#/recap',ico('cal',18,2.2),'Year recap','Shareable card of your year')}${it('#/settings',ico('gear',18,2.2),'Settings','Username, password, account')}</div>`;
 }
 $('#menuBtn').onclick = openMenu; $('#menuClose').onclick = closeMenu; $('#menuBg').onclick = closeMenu;
 $('#menu').addEventListener('click', e=>{ if(e.target.closest('a')) closeMenu(); });
