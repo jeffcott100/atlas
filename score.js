@@ -1,12 +1,12 @@
-// ===== Atlas country score (v3). Ported from Jeff's approved model. =====
+// ===== Atlas country score (v3.1). Ported from Jeff's approved model. =====
 // B = share of a country's total importance you have captured (cities by rank + sites by tier).
 // score = 104*B^0.8 + depth (<=20, scaled by B) + living (<=25, grows with years) + icon bonus (fades after 3y lived); cap 100.
 window.SCORE3 = (function(){
   const TW = {1:1.8, 2:1.2, 3:0.4};                       // site tiers: world icon / major / minor
   const cw = k => 2/Math.pow(k, 0.85);                    // city weight by rank in country top-100 (neighborhoods stripped)
   // Hand-tuned catalog: [cities in top list, world icons, major sites, minor sites]
-  const CAT = {FRA:[100,5,30,120], USA:[100,12,60,250], PER:[40,2,8,30], COL:[50,1,8,30], MAR:[30,3,6,20], ZAF:[40,3,12,40],
-    KEN:[30,1,8,20], EGY:[30,4,6,20], ITA:[100,6,16,60], JPN:[100,6,30,120], MEX:[80,4,20,80], IND:[100,6,35,150]};
+  const CAT = {FRA:[100,5,30,120], USA:[100,12,60,250], PER:[40,2,8,30], COL:[50,2,12,30], MAR:[30,3,6,20], ZAF:[40,3,12,40],
+    KEN:[30,2,12,20], EGY:[30,4,6,20], ITA:[100,6,16,60], JPN:[100,6,30,120], MEX:[80,4,20,80], IND:[100,6,35,150]};
   // World icons (tier 1), matched on normalized place names (also catches official UNESCO names)
   const ICONS = {
     FRA:'eiffel|louvre|mont saint michel|versailles|banks of the seine|notre dame de paris',
@@ -14,8 +14,8 @@ window.SCORE3 = (function(){
     ITA:'colosseum|historic centre of rome|pompeii|venice|leaning tower|piazza del duomo pisa|pisa square|historic centre of florence|vatican|amalfi',
     JPN:'mount fuji|fujisan|kyoto temples|ancient kyoto|hiroshima peace|itsukushima|himeji|nara',
     MEX:'chichen itza|teotihuacan|tulum|palenque', IND:'taj mahal|red fort|amber fort|hampi|varanasi|golden temple',
-    PER:'machu picchu|nazca|nasca', COL:'cartagena', MAR:'fes medina|medina of fez|jemaa|medina of marrakesh|ait benhaddou|ksar of ait|sahara|merzouga|chefchaouen',
-    ZAF:'table mountain|robben island|kruger|cape of good hope', KEN:'maasai mara|masai mara',
+    PER:'machu picchu|nazca|nasca', COL:'cartagena|coffee triangle|coffee cultural landscape|eje cafetero', MAR:'fes medina|medina of fez|jemaa|medina of marrakesh|ait benhaddou|ksar of ait|sahara|merzouga|chefchaouen',
+    ZAF:'table mountain|robben island|kruger|cape of good hope', KEN:'maasai mara|masai mara|amboseli',
     EGY:'giza pyramids|pyramid fields|memphis and its necropolis|abu simbel|nubian monuments|valley of the kings|ancient thebes|karnak',
     ESP:'alhambra|sagrada familia|works of antoni gaudi|prado', GBR:'stonehenge|big ben|tower of london|westminster palace|buckingham',
     GRC:'acropolis|santorini|meteora|delphi', CHN:'great wall|forbidden city|imperial palaces|terracotta|mausoleum of the first qin',
@@ -28,6 +28,8 @@ window.SCORE3 = (function(){
     NOR:'geirangerfjord|preikestolen|lofoten', IRL:'cliffs of moher|skellig|bru na boinne', MNE:'kotor', CRI:'arenal|monteverde|manuel antonio', BEL:'grand place|bruges'};
   // Famous non-UNESCO places that rate as major (tier 2) rather than minor
   const MAJOR = {FRA:'sacre coeur|arc de triomphe|musee d orsay|loire|calanques|chamonix|provence|cote d azur', USA:'central park|empire state|smithsonian|disney|french quarter|space needle',
+    COL:'tayrona|ciudad perdida|lost city|cano cristales|salt cathedral|zipaquira|guatape|piedra del penol|san agustin|villa de leyva|cocora|comuna 13|monserrate|mompox|santa cruz de mompox|providencia|chiribiquete',
+    KEN:'lamu|mount kenya|mt kenya|diani|tsavo|lake nakuru|hell s gate|samburu|nairobi national park|giraffe centre|sheldrick|fort jesus|watamu|ol pejeta|lake naivasha|lake turkana',
     ITA:'trevi|uffizi|lake como|cinque terre|dolomites', JPN:'shibuya|senso ji|fushimi inari|arashiyama|dotonbori', GBR:'british museum|edinburgh castle|lake district'};
   const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
   const RX = {}; const rx = (o,c) => { const k=o===ICONS?'i'+c:'m'+c; if(!(k in RX)) RX[k] = o[c] ? new RegExp('\\b('+o[c]+')') : null; return RX[k]; };
