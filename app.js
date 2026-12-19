@@ -545,7 +545,12 @@ function breakdownCard(s, rank, leaderScore){
     <div class="row"><div class="av" style="background:${avBg(u)}">${avIn(u)}</div>
       <div><b>${esc(dn(u))}</b>${lead?` <span class="crown" style="background:${u.color}">${ico('crown',12,2.4)} Top explorer</span>`:`<div class="sub">${pct(leaderScore-s.score)} behind</div>`}</div>
       <div class="score">${pct(s.score)}</div></div>
-    <div class="bar"><b style="width:${s.score}%;background:${u.color}"></b></div></div>`;
+    <div class="bar"><b style="width:${s.score}%;background:${u.color}"></b></div>
+    <details class="bdx"><summary>Score breakdown</summary><div class="bd">
+      <span>Cities · ${s.seenCity.length} of ${Math.min(s.cityCount,100)}</span><span>${f1(s.parts.cities)} pts</span>
+      <span>Sites · ${s.seenSite.length+s.seenNat.length} of ${s.siteCount}${s.code==='USA'&&s.parks?` + ${pl(s.parks,'park')}`:''}</span><span>${f1(s.parts.sites)} pts</span>
+      <span>Time · ${s.livedMo?'lived '+livedLabel(s.livedMo)+(s.weeks?' + ':''):''}${s.weeks||!s.livedMo?fmtWk(s.weeks)+' '+wkLabel(s.weeks).toLowerCase():''}${s.parts.born?' · born here':''}</span><span>${f1(s.parts.depth+s.parts.lived+(s.parts.born||0))} pts</span>
+      <span>Visits · ${pl(s.trips,'trip')}</span><span>${f1(s.parts.freq)} pts</span></div></details></div>`;
 }
 const TNAMES = {FRA:'French Guiana, Réunion, Martinique, Guadeloupe, Mayotte, New Caledonia, French Polynesia and other overseas France', USA:'Puerto Rico, Guam, the US Virgin Islands and other US territories', GBR:'Gibraltar, the Falklands, Bermuda, the Cayman Islands and other British territories', NLD:'Aruba, Curaçao, Sint Maarten and the Caribbean Netherlands', DNK:'the Faroe Islands', NOR:'Svalbard', AUS:'Norfolk, Christmas and Cocos Islands', NZL:'the Cook Islands, Niue and Tokelau', CHN:'Hong Kong and Macau', FIN:'the Åland Islands'};
 const terrNames = c => TNAMES[c]||'';
@@ -1382,6 +1387,7 @@ $('#menu').addEventListener('click', e=>{ if(e.target.closest('a')) closeMenu();
 document.documentElement.style.setProperty('--jeff', user(ME).color);
 fetch('assets/countries50m.json').then(r=>r.json()).then(d=>{
   const polys = g => g.type==='Polygon' ? [g.coordinates] : g.coordinates;
+  d.features.forEach(f=>{ const g=f.geometry; if(!g) return; if(g.type==='Polygon') g.coordinates=g.coordinates.slice(0,1); else if(g.type==='MultiPolygon') g.coordinates=g.coordinates.map(p=>p.slice(0,1)); }); // drop interior rings: small lakes are holes; only the 29 major lakes draw as water
   FEATURES = d.features.filter(f=>f.properties.ADM0_A3!=='ATA'); FEATURES.forEach(f=>BYCODE[codeOf(f)]=f);
   FEATURES = FEATURES.filter(f=>{ const s=TERR_OF[codeOf(f)]; if(!s||!BYCODE[s]) return true; const t=BYCODE[s]; TERRF.push({type:'Feature', properties:{code:s, tname:f.properties.NAME_LONG||f.properties.NAME, ta2:(f.properties.ISO_A2||'').toLowerCase()}, geometry:f.geometry}); t.geometry={type:'MultiPolygon',coordinates:polys(t.geometry).concat(polys(f.geometry))}; delete BYCODE[codeOf(f)]; return false; });
   let moved=false; S.trips.forEach(t=>{ const n=normCode(t.country); if(n!==t.country){ t.country=n; moved=true; } }); if(moved) save();
