@@ -827,11 +827,11 @@ body.incountry #mapBack,body.incountry #sheetBack{display:none!important}
 .wishstar.on .ico{fill:currentColor}
 .sheet .chero .wishstar{top:12px;right:12px}
 /* flag strip v2: fixed 10 equal columns; chip sits outside the grid */
-#hflags,#hflags.open{position:relative;grid-template-columns:repeat(10,20px)!important;grid-auto-rows:14px;gap:3px!important;justify-content:start}
-#hflags .hf{width:20px;height:14px;display:flex!important;align-items:center;justify-content:center;line-height:0}
+#hflags,#hflags.open{position:relative;grid-template-columns:repeat(10,32px)!important;grid-auto-rows:21px;gap:6px!important;justify-content:start}
+#hflags .hf{width:32px;height:21px;display:flex!important;align-items:center;justify-content:center;line-height:0}
 #hflags .hf.extra{display:none!important}
 #hflags.open .hf.extra{display:flex!important}
-#hflags .fimg,#hflags .hf .fimg{width:auto!important;height:auto!important;max-width:20px!important;max-height:14px!important;object-fit:contain;border-radius:2px}
+#hflags .fimg,#hflags .hf .fimg{width:auto!important;height:auto!important;max-width:32px!important;max-height:21px!important;object-fit:contain;border-radius:2px}
 #hflags .hfmore{position:absolute;top:0;left:calc(100% + 4px);grid-row:auto;grid-column:auto;white-space:nowrap}
 @media (min-width:600px){ #hflags{margin-right:44px!important;max-width:none!important} }
 .avflag .fimg{width:auto!important;height:auto!important;max-width:14px!important;max-height:11px!important}
