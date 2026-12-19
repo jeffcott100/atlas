@@ -809,3 +809,6 @@ body.incountry #mapBack,body.incountry #sheetBack{display:none!important}
 
 .pseg{position:relative;z-index:2}
 .pseg button{touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* flag strip sits inside the map frame, top right */
+@media (min-width:600px){ #hflags{margin-top:22px;margin-right:14px;max-width:min(316px,44vw)} }
+@media (max-width:599px){ #hflags{margin-left:4px;margin-right:4px} }

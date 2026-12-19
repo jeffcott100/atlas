@@ -220,7 +220,7 @@ const RO = () => !!PLAYER && PLAYER!==ME; // viewing a friend: read only
 function viewBar(){ let v=document.getElementById('viewBar'); if(!v){ v=document.createElement('div'); v.id='viewBar'; document.body.appendChild(v); }
   document.body.classList.toggle('viewing', RO()); if(!RO()){ v.hidden=true; return; } const u=user(PLAYER); v.hidden=false; v.style.setProperty('--c',u.color);
   v.innerHTML=`<span class="vdot"></span><span>Viewing <b>${esc(dn(u))}</b>'s map · read only</span><button id="vbBack">← Back to my map</button>`; $('#vbBack').onclick=()=>{ setPlayer(null); if(/^#\/(country|profile)/.test(location.hash)) location.hash='#/'; }; }
-const ramp = key => ['interpolate',['linear'],['get',key],0,.7,50,.8,80,.92,100,1]; // floor .7: any selection reads as visited
+const ramp = key => ['interpolate',['linear'],['get',key],0,.3,20,.5,50,.75,80,.92,100,1]; // leader's % drives depth; floor .3 keeps any visit readable
 function fillPaint(){
   const st = BASE==='street', hv = ['boolean',['feature-state','hover'],false];
   if(H2H && !OPEN){ const e=Object.entries(H2H.col), op=['match',['get','code'],...e.flatMap(([c,v])=>[c,v[1][0]==='b'?1:.45]),1]; return e.length?['case',hv,.8,op]:1; }
@@ -263,6 +263,7 @@ function applyBase(){
   G.setPaintProperty('bg','background-color', '#ffffff');
   G.setPaintProperty('cfill','fill-opacity', fillPaint());
   G.setPaintProperty('cfill','fill-color', fillColor());
+  if(G.getLayer('lakes')) G.setPaintProperty('lakes','fill-opacity', st ? 0 : 1);
   G.setPaintProperty('cline','line-width', OPEN ? ['case',['==',['get','code'],OPEN],2,['interpolate',['linear'],['zoom'],1,.6,5,1.2]] : ['interpolate',['linear'],['zoom'],1,.6,5,1.4]);
   G.setPaintProperty('cline','line-opacity', OPEN ? 0 : st ? .8 : 1);
   G.setFilter('wline',['in',['get','code'],['literal',OPEN?[]:WISH]]); G.setPaintProperty('wline','line-color', '#e0554f');
@@ -275,11 +276,12 @@ function initGlobe(){
     style:{version:8, projection:{type:'mercator'},
       sources:{
         detail:{type:'raster', tileSize:256, maxzoom:19, tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors'},
-        countries:{type:'geojson', data:countryFC()}},
+        countries:{type:'geojson', data:countryFC()}, lakes:{type:'geojson', data:'assets/lakes50m.json'}},
       layers:[
         {id:'bg', type:'background', paint:{'background-color':'#ffffff'}},
         {id:'detail', type:'raster', source:'detail', paint:{'raster-opacity':0,'raster-opacity-transition':{duration:900,delay:0},'raster-fade-duration':400}},
         {id:'cfill', type:'fill', source:'countries', filter:['!=',['get','code'],'AQ'], paint:{'fill-color':'#d3d7dd','fill-opacity':1,'fill-opacity-transition':{duration:900,delay:0},'fill-color-transition':{duration:900,delay:0}}},
+        {id:'lakes', type:'fill', source:'lakes', paint:{'fill-color':'#ffffff','fill-opacity':1}},
         {id:'cline', type:'line', source:'countries', paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],1,.6,5,1.4]}},
         {id:'wline', type:'line', source:'countries', filter:['in',['get','code'],['literal',[]]], layout:{'line-join':'round','line-cap':'round'}, paint:{'line-color':'#e0554f','line-width':['interpolate',['linear'],['zoom'],0,1.4,5,2.6],'line-dasharray':[0.2,1.8]}}
       ]}});
@@ -406,7 +408,7 @@ function refresh(){
 // Header: countries visited, flag strip, Top explorer focus toggle.
 let LEADF = false;
 function renderHdr(){
-  const fd = firstDates(), mine = allCountries().filter(c=>stats(ME,c)).sort((a,b)=>String(fd[a]).localeCompare(String(fd[b])) || cname(a).localeCompare(cname(b))), led = SUM.leads[ME];
+  const fd = firstDates(), mine = allCountries().filter(c=>stats(ME,c)).sort((a,b)=>{ const bn=(user(ME)||{}).born||'US'; return (b===bn)-(a===bn) || String(fd[a]).localeCompare(String(fd[b])) || cname(a).localeCompare(cname(b)); }), led = SUM.leads[ME];
   $('#visCount').textContent = mine.length;
   $('#hflags').innerHTML = mine.map(c=>`<a href="#/country/${c}" class="hf" title="${esc(cname(c))}">${flagImg(c,18)}</a>`).join('');
   $('#wonPill').classList.toggle('on', LEADF); $('#wonPill').setAttribute('aria-pressed', LEADF);
