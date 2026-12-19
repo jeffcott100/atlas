@@ -300,18 +300,21 @@ function initGlobe(){
   const SMALL = FEATURES.map((f,i)=>{ const c=codeOf(f); if(!c||['AQ','ALD','IOA','ATC','KAS','CYN'].includes(c)||countryArea(c)>=0.5) return null; const g=f.geometry, ps=g.type==='Polygon'?[g.coordinates]:g.coordinates;
     const big=ps.reduce((a,x)=>ringArea(x[0])>ringArea(a[0])?x:a, ps[0])[0]; let X=0,Y=0; big.forEach(q=>{X+=q[0];Y+=q[1];});
     return {type:'Feature', properties:{code:c, fid:i}, geometry:{type:'Point', coordinates:[X/big.length,Y/big.length]}}; }).filter(Boolean);
+  // Tiny territories (Gibraltar, Macau, Hong Kong...): same dot + hit zone, opening their territory card.
+  const TSMALL = TERRF.map(f=>{ const g=f.geometry, ps=g.type==='Polygon'?[g.coordinates]:g.coordinates; const big=ps.reduce((a,x)=>ringArea(x[0])>ringArea(a[0])?x:a, ps[0])[0]; if(ringArea(big)>=0.5) return null; let X=0,Y=0; big.forEach(q=>{X+=q[0];Y+=q[1];}); return {type:'Feature', properties:f.properties, geometry:{type:'Point', coordinates:[X/big.length,Y/big.length]}}; }).filter(Boolean);
   G.on('load', ()=>{ G.addSource('terr',{type:'geojson', data:{type:'FeatureCollection', features:TERRF}}); G.addLayer({id:'terrhit', type:'fill', source:'terr', paint:{'fill-color':'#000','fill-opacity':0}}); G.addSource('small',{type:'geojson', data:{type:'FeatureCollection', features:SMALL}});
+    G.addSource('tsmall',{type:'geojson', data:{type:'FeatureCollection', features:TSMALL}}); G.addLayer({id:'tsmalldot', type:'circle', source:'tsmall', maxzoom:6, paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,2.2,4,3.5],'circle-color':'#2d2a32','circle-opacity':.55,'circle-stroke-color':'#fff','circle-stroke-width':1}}); G.addLayer({id:'tsmallhit', type:'circle', source:'tsmall', maxzoom:6, paint:{'circle-radius':11,'circle-color':'#000','circle-opacity':0.01}});
     G.addLayer({id:'smalldot', type:'circle', source:'small', maxzoom:6, paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,2.2,4,3.5],'circle-color':'#2d2a32','circle-opacity':.55,'circle-stroke-color':'#fff','circle-stroke-width':1}});
     G.addLayer({id:'smallhit', type:'circle', source:'small', maxzoom:6, paint:{'circle-radius':11,'circle-color':'#000','circle-opacity':0.01}}); });
   const hoverC = (id, code, lngLat, pt) => { if(hov!==null && hov!==id) G.setFeatureState({source:'countries',id:hov},{hover:false}); hov=id; G.setFeatureState({source:'countries',id:hov},{hover:true}); G.getCanvas().style.cursor='pointer';
     if(SITEHOV || (SITES && G.getLayer('sitept') && G.queryRenderedFeatures([[pt.x-4,pt.y-4],[pt.x+4,pt.y+4]],{layers:['sitept']}).length)){ pop.remove(); pop._code=null; return; }
     const c=code; if(OPEN && c===OPEN){ pop.remove(); pop._code=null; return; } if(pop._code!==c){ pop._code=c; pop.setHTML(resultsHTML(c,false)); } pop.setLngLat(lngLat).addTo(G); };
-  const terrAt = pt => { if(!G.getLayer('terrhit')) return null; const t=G.queryRenderedFeatures(pt,{layers:['terrhit']})[0]; return t ? t.properties : null; };
+  const terrAt = pt => { if(!G.getLayer('terrhit')) return null; const t=G.queryRenderedFeatures(pt,{layers:['terrhit']})[0]||(G.getLayer('tsmallhit')&&G.queryRenderedFeatures(pt,{layers:['tsmallhit']})[0]); return t ? t.properties : null; };
   const terrHTML = (t, tap) => `<div class="rcard"><div class="rhead">${t.ta2&&/^[a-z]{2}$/.test(t.ta2)?`<img class="fimg" src="https://flagcdn.com/w160/${t.ta2}.png" data-fb="${esc(flagSvg(t.code))}" onerror="this.onerror=null;this.src=this.dataset.fb" style="width:30px;height:auto" alt="">`:flagImg(t.code,30)}<div><b>${esc(t.tname)}</b><small>Part of ${esc(cname(t.code))}${tap?'':' · click for stats'}</small></div></div>${tap?`<a class="rview" href="#/country/${t.code}">View ${esc(cname(t.code))} ›</a>`:''}</div>`;
   const unhover = () => { if(hov!==null) G.setFeatureState({source:'countries',id:hov},{hover:false}); hov=null; G.getCanvas().style.cursor=DARKCUR; pop.remove(); pop._code=null; };
   G.on('mousemove', e=>{ if(touch || SITEHOV) return; const sh = G.getLayer('smallhit') && !terrAt(e.point) ? G.queryRenderedFeatures(e.point,{layers:['smallhit']}) : [];
     if(sh.length){ const p=sh[0].properties; hoverC(p.fid, p.code, e.lngLat, e.point); return; }
-    const f = G.queryRenderedFeatures(e.point,{layers:['cfill']})[0]; if(!f && hov!==null) unhover(); else if(!f) G.getCanvas().style.cursor=DARKCUR; });
+    const f = G.queryRenderedFeatures(e.point,{layers:['cfill']})[0]; const tq = !f && terrAt(e.point); if(tq){ G.getCanvas().style.cursor='pointer'; const k='T:'+tq.tname; if(pop._code!==k){ pop._code=k; pop.setHTML(terrHTML(tq)); } pop.setLngLat(e.lngLat).addTo(G); return; } if(!f && hov!==null) unhover(); else if(!f){ G.getCanvas().style.cursor=DARKCUR; if(String(pop._code).startsWith('T:')){ pop.remove(); pop._code=null; } } });
   G.on('mousemove','cfill', e=>{ if(touch) return; if(G.getLayer('smallhit') && !terrAt(e.point) && G.queryRenderedFeatures(e.point,{layers:['smallhit']}).length) return; const f=e.features.find(x=>x.properties.code==='SAH')||e.features[0]; if(hov!==null) G.setFeatureState({source:'countries',id:hov},{hover:false}); hov=f.id; G.setFeatureState({source:'countries',id:hov},{hover:true}); G.getCanvas().style.cursor='pointer';
     if(SITEHOV || (SITES && G.getLayer('sitept') && G.queryRenderedFeatures([[e.point.x-4,e.point.y-4],[e.point.x+4,e.point.y+4]],{layers:['sitept']}).length)){ pop.remove(); pop._code=null; return; }
     const tt=terrAt(e.point); if(tt){ const k='T:'+tt.tname; if(pop._code!==k){ pop._code=k; pop.setHTML(terrHTML(tt)); } pop.setLngLat(e.lngLat).addTo(G); return; }
@@ -319,7 +322,7 @@ function initGlobe(){
   G.on('mouseleave','cfill', ()=>{ if(touch) return; unhover(); });
   G.on('click', e=>{ if(PICK){ const pf=G.queryRenderedFeatures([[e.point.x-4,e.point.y-4],[e.point.x+4,e.point.y+4]],{layers:['cfill'].concat(G.getLayer('smallhit')?['smallhit']:[])})[0]; if(pf) pickToggle(pf.properties.code); pop.remove(); pop._code=null; return; } if(e.originalEvent.target.closest && e.originalEvent.target.closest('.pmk')) return; if(SITES && G.queryRenderedFeatures([[e.point.x-6,e.point.y-6],[e.point.x+6,e.point.y+6]],{layers:['sitept']}).length) return;
     const tt = terrAt(e.point), sh = G.getLayer('smallhit') && !tt ? G.queryRenderedFeatures([[e.point.x-4,e.point.y-4],[e.point.x+4,e.point.y+4]],{layers:['smallhit']}) : [];
-    const cf = G.queryRenderedFeatures(e.point,{layers:['cfill']}), f = sh.length ? {properties:{code:sh[0].properties.code}} : cf.find(x=>x.properties.code==='SAH')||cf[0];
+    const cf = G.queryRenderedFeatures(e.point,{layers:['cfill']}), f = sh.length ? {properties:{code:sh[0].properties.code}} : tt && !cf.length ? {properties:{code:tt.code}} : cf.find(x=>x.properties.code==='SAH')||cf[0];
     if(!touch){ if(f) location.hash = '#/country/'+f.properties.code; return; }
     if(!f || OPEN){ pop.remove(); pop._code=null; if(f && OPEN) location.hash = '#/country/'+f.properties.code; return; }
     if(tt){ pop._code='T:'+tt.tname; pop.setHTML(terrHTML(tt,true)).setLngLat(e.lngLat).addTo(G); return; }
@@ -1403,7 +1406,7 @@ $('#menu').addEventListener('click', e=>{ if(e.target.closest('a')) closeMenu();
 
 // ---------- boot ----------
 document.documentElement.style.setProperty('--jeff', user(ME).color);
-fetch('assets/countries50m.json').then(r=>r.json()).then(d=>{
+fetch('assets/countries50m.json?v=2').then(r=>r.json()).then(d=>{
   const polys = g => g.type==='Polygon' ? [g.coordinates] : g.coordinates;
   d.features.forEach(f=>{ const g=f.geometry; if(!g) return; if(g.type==='Polygon') g.coordinates=g.coordinates.slice(0,1); else if(g.type==='MultiPolygon') g.coordinates=g.coordinates.map(p=>p.slice(0,1)); }); // drop interior rings: small lakes are holes; only the 29 major lakes draw as water
   FEATURES = d.features.filter(f=>f.properties.ADM0_A3!=='ATA'); FEATURES.forEach(f=>BYCODE[codeOf(f)]=f);
