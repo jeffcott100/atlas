@@ -406,11 +406,13 @@ function refresh(){
   renderLegend();
 }
 // Header: countries visited, flag strip, Top explorer focus toggle.
-let LEADF = false;
+let LEADF = false, FLAGX = false;
 function renderHdr(){
   const fd = firstDates(), mine = allCountries().filter(c=>stats(ME,c)).sort((a,b)=>{ const bn=(user(ME)||{}).born||'US'; return (b===bn)-(a===bn) || String(fd[a]).localeCompare(String(fd[b])) || cname(a).localeCompare(cname(b)); }), led = SUM.leads[ME];
   $('#visCount').textContent = mine.length;
-  $('#hflags').innerHTML = mine.map(c=>`<a href="#/country/${c}" class="hf" title="${esc(cname(c))}">${flagImg(c,18)}</a>`).join('');
+  const hf=$('#hflags'), more=mine.length-10; hf.classList.toggle('open', FLAGX && more>0);
+  hf.innerHTML = mine.map((c,i)=>`<a href="#/country/${c}" class="hf${i>=10?' extra':''}" title="${esc(cname(c))}" style="grid-row:${Math.floor(i/10)+1};grid-column:${i%10+1}">${flagImg(c,18)}</a>`).join('') + (more>0?`<button type="button" class="hfmore" aria-expanded="${FLAGX}">${FLAGX?'−':'+'+more}</button>`:'');
+  const mb=hf.querySelector('.hfmore'); if(mb) mb.onclick=e=>{ e.preventDefault(); e.stopPropagation(); FLAGX=!FLAGX; renderHdr(); };
   $('#wonPill').classList.toggle('on', LEADF); $('#wonPill').setAttribute('aria-pressed', LEADF);
 }
 function firstDates(){ const d={}; S.trips.filter(t=>t.user===ME).forEach(t=>{ if(!d[t.country]||t.start<d[t.country]) d[t.country]=t.start; }); return d; }
@@ -559,8 +561,8 @@ function showCountry(code){
   
   const myTrips = S.trips.filter(t=>t.user===VU() && t.country===code);
   const tile = (ic,v,l) => `<div class="tile"><div class="ic">${ico(ic,18)}</div><b>${v}</b><small>${l}</small></div>`;
-  let html = `<div class="chero">${banner(code)}
-    <div class="info"><div class="fwrow">${flagImg(code,48)}${RO()?'':`<button class="wishbtn${WISH.includes(code)?' on':''}" id="wishBtn" aria-label="Wishlist">${ico('star',16,2.4)}<span>${WISH.includes(code)?'On wishlist':'Wishlist'}</span></button>`}</div><h2>${esc(cname(code))}</h2>
+  let html = `<div class="chero">${banner(code)}${RO()?'':`<button class="wishstar${WISH.includes(code)?' on':''}" id="wishBtn" aria-label="${WISH.includes(code)?'On wishlist':'Add to wishlist'}" aria-pressed="${WISH.includes(code)}">${ico('star',18,2.4)}</button>`}
+    <div class="info"><div class="fwrow">${flagImg(code,48)}</div><h2>${esc(cname(code))}</h2>
     ${L?`<span class="lead"><i style="background:${L.color}"></i>${b[0].uid===VU()?'Most explored by '+vn:'Most explored by '+(b[0].uid===ME?'me':esc(L.name))} · ${pct(b[0].score)}</span>`:`<span class="lead"><i style="background:#ddd"></i>Not yet explored</span>`}
     ${mine&&mine.livedMo?`<span class="lead lived">${ico('pin',13,2.2)} Lived here · ${livedLabel(mine.livedMo)}</span>`:''}
     ${b.length>1?`<span class="lead cont">${ico('globe',13,2.2)} Shared · ${b.length} travelers</span>`:''}</div></div>`;
@@ -580,7 +582,7 @@ function showCountry(code){
   const oldLeg=document.getElementById('cmapLeg'); if(oldLeg) oldLeg.remove(); // bottom legend removed
   let ck=document.getElementById('cmapKey'); if(!ck){ ck=document.createElement('div'); ck.id='cmapKey'; document.body.appendChild(ck); }
   ck.innerHTML=`<div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}" style="--c:${v.c}"><span class="tsym" style="background:${v.c}">${symSvg(t,12)}</span>${t}</button>`).join('')}</div>`;
-  const wb=$('#wishBtn'); if(wb) wb.onclick=()=>{ const on=!WISH.includes(code); WISH = on ? WISH.concat(code) : WISH.filter(x=>x!==code); saveWish(); wb.classList.toggle('on',on); wb.querySelector('span').textContent=on?'On wishlist':'Wishlist'; toast(on?cname(code)+' added to your wishlist':'Removed from wishlist'); };
+  const wb=$('#wishBtn'); if(wb) wb.onclick=()=>{ const on=!WISH.includes(code); WISH = on ? WISH.concat(code) : WISH.filter(x=>x!==code); saveWish(); wb.classList.toggle('on',on); wb.setAttribute('aria-pressed',on); wb.setAttribute('aria-label',on?'On wishlist':'Add to wishlist'); toast(on?cname(code)+' added to your wishlist':'Removed from wishlist'); };
   body.querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{ if(!confirm('Delete this trip?')) return; S.trips = S.trips.filter(t=>t.id!==x.dataset.del); save(); refresh(); showCountry(code); toast('Trip deleted'); });
   if(!RO()){ bindPlaceCards(body, code); bindExtra(body, code); } loadCities(code).then(()=>{ if(location.hash==='#/country/'+code) redrawCityGroup(body, code); });
   drawCountryMap(code, b);

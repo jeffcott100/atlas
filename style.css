@@ -812,3 +812,17 @@ body.incountry #mapBack,body.incountry #sheetBack{display:none!important}
 /* flag strip sits inside the map frame, top right */
 @media (min-width:600px){ #hflags{margin-top:22px;margin-right:14px;max-width:min(316px,44vw)} }
 @media (max-width:599px){ #hflags{margin-left:4px;margin-right:4px} }
+
+/* Flag strip: 10 per row, +N chip expands downward */
+#hflags,#hflags.open{display:grid!important;grid-template-columns:repeat(10,auto) auto;justify-content:end;align-items:center;gap:3px;max-height:none!important;height:auto!important;overflow:visible!important;-webkit-mask:none!important;mask:none!important;flex-wrap:initial}
+#hflags .hf.extra{display:none}
+#hflags.open .hf.extra{display:block}
+#hflags .hfmore{grid-row:1;grid-column:11;border:none;background:#fff;color:var(--ink);font:900 10px Nunito,sans-serif;border-radius:999px;padding:1px 6px;line-height:12px;box-shadow:0 1px 4px rgba(60,80,110,.18);cursor:pointer;pointer-events:auto}
+@media (max-width:599px){ #hflags,#hflags.open{justify-content:start} }
+/* Country profile: flag bottom-left over banner edge (e4d82a1), star top-right of banner */
+.chero .info .fwrow{margin-top:-40px;align-items:flex-start;justify-content:flex-start}
+.chero .info .fwrow + h2{margin-top:6px}
+.wishstar{position:absolute;top:12px;right:12px;z-index:2;width:34px;height:34px;border-radius:50%;border:none;background:#ffffffe6;color:var(--ink);display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.15);cursor:pointer;padding:0}
+.wishstar.on{color:#f2b01e}
+.wishstar.on .ico{fill:currentColor}
+.sheet .chero .wishstar{top:12px;right:56px}
