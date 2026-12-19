@@ -839,4 +839,5 @@ body.incountry #mapBack,body.incountry #sheetBack{display:none!important}
 #hflags,#hflags.open{grid-template-columns:repeat(10,26px)!important;grid-auto-rows:17px;gap:4px!important}
 #hflags .hf{width:26px;height:17px}
 #hflags .fimg,#hflags .hf .fimg{max-width:26px!important;max-height:17px!important}
+#hflags .hfmore{left:300px}
 }
