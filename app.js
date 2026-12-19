@@ -168,25 +168,13 @@ function stats(uid, code){
   const isXCity = x => !!(S.cgeo||{})[code+'|'+x] || top100(code).some(c=>c[0]===x) || typeOf(code,x)==='City';
   const xCity = [...all].filter(x=>!inList(x)&&isXCity(x)); seenCity.push(...xCity);
   const offList = [...all].filter(x=>!inList(x)&&!isXCity(x)), iconicSeen = iconic.filter(x=>all.has(x));
-  let n=0,d=0; cityList.forEach((x,i)=>{ d+=1/(i+1); if(all.has(x)) n+=1/(i+1); });
-  const cities = Math.min(100, (d?n/d*100:0) + iconicSeen.length*CFG.iconicBonus[size] + xCity.length*CFG.extraCredit);
-  let sites, parks = 0;
-  if(code==='USA'){ const np = new Set([...extraOf('USA','np')]); (window.US_NP_GEO||[]).forEach(r=>{ if(all.has(r[0])) np.add(r[0]); }); parks = np.size;
-    const u = CFG.us, pk = 100*(1-Math.exp(-parks/u.parksK))/(1-Math.exp(-u.parksTotal/u.parksK));
-    sites = Math.min(100, u.landmarkShare*rw([...p.site, ...tail], all) + u.parkShare*pk + offList.filter(x=>!np.has(x)).length*CFG.extraCredit); }
-  else sites = Math.min(100, rw(siteList, all) + offList.length*CFG.extraCredit);
-  const w = CFG.weights, cov = (cities*w.cities+sites*w.sites)/(100*(w.cities+w.sites));
-  const gate = Math.min(1, Math.pow(cov/CFG.coverage.ref, CFG.coverage.pow)); // shallow coverage discounts cities+depth
   const weeks = ts.reduce((a,t)=>a+(t.lived?0:(+t.weeks||0)),0), livedMo = ts.reduce((a,t)=>a+(+t.lived||0),0);
-  const ld = (CFG.livedDamp||{})[code], damp = ld ? Math.min(1, ld.base + (1-ld.base)*Math.min(1, seenCity.length/ld.cities)) : 1; // regional countries: one city is not the country
-  const lived = livedMo ? damp*Math.min(CFG.livedCap, CFG.livedPerYrPow*Math.pow(livedMo/12, CFG.livedExp)) : 0;
-  const depth = 100*(1-Math.exp(-(weeks*7+livedMo*30)/CFG.depthK[size])), freq = 100*(1-Math.exp(-ts.length/CFG.freqM));
-  const top = CFG.topCity[size]*((all.has(p.city[0])?1:0)+(all.has(p.city[1])?CFG.topCity2:0));
-  const u = user(uid), born = u && u.born===code ? CFG.bornHere : 0;
-  const parts = {cities:gate*cities*w.cities+top, sites:sites*w.sites, depth:gate*depth*w.depth, freq:freq*w.freq, born, lived};
+  let parks = 0; const sc = new Set(all), majorSet = new Set(siteList);
+  if(code==='USA'){ const np = new Set([...extraOf('USA','np')]); (window.US_NP_GEO||[]).forEach(r=>{ majorSet.add(r[0]); if(all.has(r[0])) np.add(r[0]); }); parks = np.size; np.forEach(x=>sc.add(x)); }
+  extraOf(code,'nat').forEach(x=>{ sc.add(x); majorSet.add(x); });
+  const r = SCORE3.score(code, {p, siteList, all:sc, majorSet, isCity:x=>p.city.includes(x)||!!(S.cgeo||{})[code+'|'+x]||top100(code).some(c=>c[0]===x), weeks, livedMo, trips: ts.filter(t=>!t.lived).length});
   return { uid, code, trips: ts.length, weeks, livedMo, parks, seenCity, seenSite, seenNat, offList, iconicSeen, cityCount:100,
-    siteCount:siteList.length, seen:[...all], parts,
-    score: Math.min(100, parts.cities+parts.sites+parts.depth+parts.freq+born+lived) };
+    siteCount:siteList.length, seen:[...all], parts:r.parts, B:r.B, tiers:r.tiers, score:r.score };
 }
 function board(code){ return S.users.map(u=>stats(u.id,code)).filter(Boolean).sort((a,b)=>b.score-a.score); }
 function allCountries(){ return [...new Set(S.trips.map(t=>t.country))]; }
