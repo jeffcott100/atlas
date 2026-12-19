@@ -899,3 +899,6 @@ details.mgd>summary::after{content:'›';font-size:18px;color:var(--soft);transi
 details.mgd[open]>summary::after{transform:rotate(90deg)}
 details.mgd>summary em{margin-left:auto;margin-right:10px}
 details.mgd .mgrid{padding-bottom:12px}
+/* spacing fixes: hint below layer pills; Me header clear of floating Back */
+@media (min-width:900px){ #hint{top:calc(116px + env(safe-area-inset-top))} }
+.sheet:has(> .back) .mehead{margin-top:30px}
