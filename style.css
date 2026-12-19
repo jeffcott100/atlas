@@ -661,7 +661,7 @@ button.badge.on{border-color:var(--gold)}button.badge:disabled{cursor:default}
 .btabs button{white-space:normal;line-height:1.25}.btabs em{display:block}
 .pstats.bst{grid-template-columns:1fr}
 .bfilt{display:flex;gap:8px;margin:10px 0 4px}.bfilt select{flex:1;min-width:0;padding:9px 10px;border-radius:12px;border:2px solid var(--line);background:#fff;font:inherit;font-weight:700;font-size:14px;color:var(--ink)}
-.pcard.on{background:var(--uc,var(--c));border-color:var(--uc,var(--c))}.pcard.on .pchk{color:var(--uc,var(--c))}
+.pcard.on{background:var(--d,var(--c));border-color:var(--d,var(--c));color:#fff}.pcard.on .pchk{color:var(--d,var(--c));border-color:#fff}
 #cmapLeg{display:none!important}
 #cmapLeg span{display:flex;align-items:center;gap:4px;white-space:nowrap}
 #cmapLeg i.sv,#cmapLeg i.sn{width:16px;height:16px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
