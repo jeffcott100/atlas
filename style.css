@@ -902,3 +902,8 @@ details.mgd .mgrid{padding-bottom:12px}
 /* spacing fixes: hint below layer pills; Me header clear of floating Back */
 @media (min-width:900px){ #hint{top:calc(116px + env(safe-area-inset-top))} }
 .sheet:has(> .back) .mehead{margin-top:30px}
+
+.chero .nrow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.chero .nrow h2{flex:1;min-width:0;margin-bottom:0}
+.chero .nrow .lead.lived{margin-left:0;flex:none;white-space:nowrap}
+.chero .nrow+.prow{margin-top:4px}
