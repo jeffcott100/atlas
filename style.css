@@ -842,9 +842,10 @@ body.incountry #mapBack,body.incountry #sheetBack{display:none!important}
 #hflags .hfmore{left:300px}
 }
 /* Country panel v2 */
-.chero .info .fwrow{margin-top:-26px!important}
-.chero .info .fwrow .fimg{max-height:36px!important}
-.chero h2{margin-top:10px}
+.chero .info{padding-top:0!important}
+.chero .info .fwrow{margin-top:0!important}
+.chero .info .fwrow .fimg{display:block;transform:translateY(-50%);margin-bottom:-12px}
+.chero h2{margin-top:0}
 .chero .prow{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chero .prow .lead{margin-left:0!important}
 .chero .lead .lav{width:22px;height:22px;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:900;flex:none}
@@ -852,3 +853,6 @@ body.incountry #mapBack,body.incountry #sheetBack{display:none!important}
 .pcards .pcard.nat:not(.on),.pcard.nat:not(.on){background:#e3f4ee!important;border-color:#e3f4ee!important;color:#2a6a5a!important}
 .pcard.nat .pchk{border-color:#8cc7b3}
 .pcard.nat.on{background:#2a6a5a;border-color:#2a6a5a;color:#fff}
+.chero .lead.shav{padding:3px 6px}
+.chero .lead.shav .lav{border:2px solid #fff;margin-left:-6px}
+.chero .lead.shav .lav:first-child{margin-left:0}
