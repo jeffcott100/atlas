@@ -800,10 +800,12 @@ button.pill.on .pic{color:#fff}
 .chero .info .fwrow{margin-top:-40px}
 .chero .info .fwrow .fimg{margin-top:0}
 .chero .info .fwrow .wishbtn{margin-top:0}
-.chero .info .fwrow{align-items:flex-start}
 
 body.incountry #mapBack,body.incountry #sheetBack{display:none!important}
-.chero .info .fwrow{align-items:flex-start}
-.chero .info .fwrow .wishbtn{margin-top:46px}
+.chero .info .fwrow{align-items:center}
+.chero .info .fwrow .wishbtn{margin:0}
 .chero .info .fwrow + h2{margin-top:2px}
 .sheet .bpct{margin:0 0 10px}
+
+.pseg{position:relative;z-index:2}
+.pseg button{touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}

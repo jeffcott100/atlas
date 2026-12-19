@@ -731,11 +731,11 @@ function showPassport(){
    <div class="slabel"><span>Badges</span><a href="#/badges">See all</a></div>
    <a class="badgerow" href="#/badges"><span class="bi">${ico('badge',22)}</span><div><b>Badge collection</b><small>UNESCO sites and US National Parks</small></div>${ico('chev',18)}</a>
    <div class="slabel"><span>Stamps</span><span class="cnt">${mine.length}</span></div>
-   <div class="seg">${[['year','By year'],['continent','Continent'],['az','A to Z']].map(([k,l])=>`<button data-m="${k}" class="${pMode===k?'on':''}">${l}</button>`).join('')}</div>`;
+   <div class="seg pseg">${[['year','By year'],['continent','Continent'],['az','A to Z']].map(([k,l])=>`<button type="button" data-m="${k}" class="${pMode===k?'on':''}">${l}</button>`).join('')}</div>`;
   if(pMode==='year'){ keys=['all']; groups={all:mine.sort((x,y)=>y.first.localeCompare(x.first))}; }
   html += keys.map(k=>`<div class="pgroup">${k==='all'?'':`<h3 class="lbl">${esc(k)} <em>${groups[k].length} ${groups[k].length===1?'country':'countries'}</em></h3>`}<div class="sgrid">${groups[k].sort((a,b)=>pMode==='year'?b.first.localeCompare(a.first):cname(a.c).localeCompare(cname(b.c))).map(x=>postcard(x)).join('')}</div></div>`).join('');
   openSheet(html,'full');
-  body.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ const st=sheet.scrollTop; pMode=b.dataset.m; showPassport(); sheet.scrollTop=st; });
+  const sg=body.querySelector('.pseg'); if(sg) sg.addEventListener('click',e=>{ const b=e.target.closest('button[data-m]'); if(!b||b.dataset.m===pMode) return; e.preventDefault(); e.stopPropagation(); sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); const st=sheet.scrollTop; pMode=b.dataset.m; showPassport(); sheet.scrollTop=st; });
 }
 function hideCelebrate(){ const c=$('#celebrate'); c.classList.add('hidden'); c.innerHTML=''; }
 function showCelebrate(code){
