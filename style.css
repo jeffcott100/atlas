@@ -858,13 +858,12 @@ body.incountry #mapBack,body.incountry #sheetBack{display:none!important}
 .chero .lead.shav .lav:first-child{margin-left:0}
 .yrs .vsp{justify-content:center;text-align:center;padding:6px 16px;min-width:64px}
 .terrtag{display:inline-block;margin:2px 0 6px;padding:3px 10px;border-radius:999px;background:#f1eadf;color:#8a6d3b;font-size:12px;font-weight:800}
-/* flag strip v3: identical 3:2 boxes, original small size */
-#hflags,#hflags.open{grid-template-columns:repeat(10,18px)!important;grid-auto-rows:12px!important;gap:4px!important}
-#hflags .hf{width:18px!important;height:12px!important;overflow:hidden;border-radius:2px}
-#hflags .fimg,#hflags .hf .fimg{width:18px!important;height:12px!important;max-width:none!important;max-height:none!important;object-fit:cover!important;border-radius:2px;display:block}
+/* flag strip v4: true flag proportions, mid size */
+#hflags,#hflags.open{grid-template-columns:repeat(10,auto)!important;grid-auto-rows:16px!important;gap:5px!important;align-items:center}
+#hflags .hf{width:auto!important;height:16px!important;overflow:visible;display:flex!important;align-items:center}
+#hflags .fimg,#hflags .hf .fimg{height:16px!important;width:auto!important;max-width:none!important;object-fit:contain!important;border-radius:2px;display:block}
 @media (max-width:599px){
-#hflags,#hflags.open{grid-template-columns:repeat(10,15px)!important;grid-auto-rows:10px!important;gap:4px!important}
-#hflags .hf{width:15px!important;height:10px!important}
-#hflags .fimg,#hflags .hf .fimg{width:15px!important;height:10px!important}
-#hflags .hfmore{left:190px}
+#hflags,#hflags.open{grid-auto-rows:13px!important;gap:4px!important}
+#hflags .hf{height:13px!important}
+#hflags .fimg,#hflags .hf .fimg{height:13px!important}
 }
