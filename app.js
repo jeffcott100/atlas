@@ -695,7 +695,15 @@ function redrawCityGroup(root, code){
   ng.querySelectorAll('.pcard:not(.xch)').forEach(el=>el.onclick=()=>togglePlace(root, code, el)); bindCitySearch(root, code); bindTopSearch(root);
 }
 function myPlaces(code){ const s=new Set(); S.trips.filter(t=>t.user===ME&&t.country===code).forEach(t=>(t.places||[]).forEach(x=>s.add(x))); return s; }
-const GROUPS = [['City','🏙️ Cities'],['UNESCO','🏛️ UNESCO sites'],['Nature','🌲 National parks & natural sites']];
+// Territories & dependencies per sovereign (ISO 3166-1 dependent entries + overseas regions). Ticking one is a trip place in the parent country.
+const TERRLIST = {USA:['Puerto Rico','Guam','U.S. Virgin Islands','American Samoa','Northern Mariana Islands','U.S. Minor Outlying Islands'],
+  GBR:['Gibraltar','Bermuda','Cayman Islands','British Virgin Islands','Turks and Caicos Islands','Anguilla','Montserrat','Falkland Islands','Saint Helena, Ascension and Tristan da Cunha','Pitcairn Islands','British Indian Ocean Territory','South Georgia and the South Sandwich Islands','Akrotiri and Dhekelia','Jersey','Guernsey','Isle of Man'],
+  FRA:['French Guiana','Réunion','Martinique','Guadeloupe','Mayotte','French Polynesia','New Caledonia','Wallis and Futuna','Saint Pierre and Miquelon','Saint Barthélemy','Saint Martin','French Southern and Antarctic Lands','Clipperton Island'],
+  NLD:['Aruba','Curaçao','Sint Maarten','Bonaire','Sint Eustatius','Saba'], DNK:['Greenland','Faroe Islands'], NOR:['Svalbard','Jan Mayen','Bouvet Island'],
+  AUS:['Norfolk Island','Christmas Island','Cocos (Keeling) Islands','Heard Island and McDonald Islands','Ashmore and Cartier Islands','Coral Sea Islands'],
+  NZL:['Cook Islands','Niue','Tokelau','Ross Dependency'], CHN:['Hong Kong','Macao'], ESP:['Canary Islands','Ceuta','Melilla'], PRT:['Azores','Madeira'], FIN:['Åland Islands']};
+const TERRT = {c:'#0e9bb0'};
+const GROUPS = [['City','🏙️ Cities'],['UNESCO','🏛️ UNESCO sites'],['Nature','🌲 National parks & natural sites'],['Terr','🏝️ Territories']];
 // Display names without any parenthetical, e.g. "Anamalai (Indira Gandhi)" -> "Anamalai". Saved keys stay as-is.
 const ptxt = n => String(n).replace(/\s*[(（][^)）]*[)）]/g,'').trim() || String(n);
 // Search box that filters the chips inside one group (Cities / UNESCO) in the edit view and onboarding.
@@ -723,17 +731,18 @@ function siteGroupItems(code, sel){
   const nat = rest('Parks & nature'), NP = (window.NAT_PARKS||{})[code], same = (a,b) => { const x=pnorm(a), y=pnorm(b); return x===y || (x.length>=5 && y.length>=5 && (x.includes(y)||y.includes(x))); };
   const list = code==='USA' && window.US_NP ? [US_NP,'np'] : NP ? [NP.list,'np'] : code!=='SDS' ? [natSitesOf(code),'nat'] : [[], 'nat'];
   out.Nature = list[0].filter(x=>!nat.some(n=>same(n,x))).map(n=>[n,list[1]]).concat(P(nat));
+  out.Terr = P(TERRLIST[code]||[]);
   // Anything already ticked that no group lists (a city past the top 10, a searched town) shows under Cities, so it is never hidden or lost.
-  const shown = new Set([...out.City, ...out.UNESCO, ...out.Nature].filter(x=>!x[1]).map(x=>x[0])), ali = aliasOf(code);
+  const shown = new Set([...out.City, ...out.UNESCO, ...out.Nature, ...out.Terr].filter(x=>!x[1]).map(x=>x[0])), ali = aliasOf(code);
   [...(sel||[])].filter(x=>!shown.has(x) && !Object.keys(ali).some(k=>ali[k]===x && shown.has(k))).forEach(x=>out.City.push([x,'']));
   return out;
 }
 function placeCards(code, sel){
   const p = placesOf(code), G = siteGroupItems(code, sel);
   return `<div class="pcards">${GROUPS.map(([k,lbl],gi)=>{ const l = G[k]; if(!l.length && k!=='City') return '';
-    const on = ([n,x]) => x ? extraOf(code,x).has(n) : hasPlace(code,sel,n), TOP = k!=='City' && l.length>10, rk = TOP ? popRank(code,l) : l, top10 = new Set(TOP ? rk.slice(0,10) : l);
+    const on = ([n,x]) => x ? extraOf(code,x).has(n) : hasPlace(code,sel,n), TOP = k!=='City' && k!=='Terr' && l.length>10, rk = TOP ? popRank(code,l) : l, top10 = new Set(TOP ? rk.slice(0,10) : l);
     const more = k==='City' ? top100(code).slice(0,50).map(c=>c[0]).filter(n=>!l.some(x=>x[0]===n)).map(n=>[n,'']) : [], full = l.concat(more), ord = azSort(full), key = code+'|'+k, SA = SHOWALL.has(key), ALLB = more.length;
-    return `<details class="pgrp${SA?' showall':''}" data-g="${k}"${TOP?' data-top="1"':''}${gi===0?' open':''}>${(h=>ALLB&&k==='City'?h.replace('</summary>',`<button type="button" class="gall gtop" data-key="${esc(key)}" data-lbl="Show top 50">${SA?'Show top 10':'Show top 50'}</button></summary>`):h)(grpHead(lbl, l.filter(on).length, k==='City'?50:l.length))}<div class="pchips">${ord.map(it=>{ const [n,x]=it, TA = TOP ? (top10.has(it)?' data-top="1"':' hidden') : ALLB ? (top10.has(it)?' data-top="1"':(on(it)||SA?'':' hidden')) : '', T=TYPES[k==='City'?'City':k==='UNESCO'?'UNESCO':'Parks & nature'], NAT=k==='Nature'?' nat':''; return x
+    return `<details class="pgrp${SA?' showall':''}" data-g="${k}"${TOP?' data-top="1"':''}${gi===0?' open':''}>${(h=>ALLB&&k==='City'?h.replace('</summary>',`<button type="button" class="gall gtop" data-key="${esc(key)}" data-lbl="Show top 50">${SA?'Show top 10':'Show top 50'}</button></summary>`):h)(grpHead(lbl, l.filter(on).length, k==='City'?50:l.length))}<div class="pchips">${ord.map(it=>{ const [n,x]=it, TA = TOP ? (top10.has(it)?' data-top="1"':' hidden') : ALLB ? (top10.has(it)?' data-top="1"':(on(it)||SA?'':' hidden')) : '', T=k==='Terr'?TERRT:TYPES[k==='City'?'City':k==='UNESCO'?'UNESCO':'Parks & nature'], NAT=k==='Nature'?' nat':''; return x
       ? `<button type="button" class="pcard xch${NAT}${on(it)?' on':''}"${TA} data-x="${esc(n)}" data-k="${x}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}</button>`
       : `<button type="button" class="pcard${NAT}${on(it)?' on':''}"${TA} data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div>${ALLB&&k!=='City'?`<button type="button" class="chip gall" data-key="${esc(key)}" data-lbl="Show all ${full.length} A to Z">${SA?'Show top 10':`Show all ${full.length} A to Z`}</button>`:''}${k==='City'?citySearch(code):TOP?topSearch(k,code):''}</details>`; }).join('')}</div>`;
 }
@@ -1196,7 +1205,7 @@ function countryEdit(code){
   const s2 = (cls, list, v) => `<select class="pku ${cls}">${list.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('')}</select>`;
   const on = ([n,x]) => x ? extraOf(code,x).has(n) : hasPlace(code,sel,n);
   const chip = (it,T) => { const [n,x]=it; return `<button type="button" class="pcard${x?' xch':''}${on(it)?' on':''}" ${x?`data-x="${esc(n)}" data-k="${x}"`:`data-p="${esc(n)}"`} style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span><span class="pnm">${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' ⭐':''}</span></button>`; };
-  const grp = ([k,lbl]) => { const l=G[k], T=TYPES[k==='Nature'?'Parks & nature':k]; if(!l.length && k!=='City') return '';
+  const grp = ([k,lbl]) => { const l=G[k], T=k==='Terr'?TERRT:TYPES[k==='Nature'?'Parks & nature':k]; if(!l.length && k!=='City') return '';
     return `<div class="onbg" data-k="${k}"><div class="onbgh"><h3 class="lbl">${lbl} <em class="cnt">${l.length}</em></h3>${l.length?'<button type="button" class="chip oall">Select all</button>':''}</div>${k==='City'?`<div class="pksearch onbcq">${ico('globe',16,2.2)}<input type="search" class="cq" placeholder="Search any city in ${esc(cname(code))}…" autocomplete="off"></div><div class="cres"></div>`:k==='UNESCO'&&l.length>6?grpSearchHTML(k,code):''}<div class="pchips">${l.map(it=>chip(it,T)).join('')}</div></div>`; };
   openSheet(`<h2>${mine.length?'Edit trips':'Log a trip'}</h2><div class="sub">Rough is fine. A country can have both.</div>
    <div class="pkdet"><div class="card pkd onbt" data-c="${code}"><div class="row">${flagImg(code,26)}<b>${esc(cname(code))}</b></div>
