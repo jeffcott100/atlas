@@ -272,7 +272,7 @@ function applyBase(){
 }
 function initGlobe(){
   const mob = innerWidth<600;
-  G = window.__G = new maplibregl.Map({container:'globe', attributionControl:false, maxPitch:0, dragRotate:false, pitchWithRotate:false, renderWorldCopies:true,
+  G = new maplibregl.Map({container:'globe', attributionControl:false, maxPitch:0, dragRotate:false, pitchWithRotate:false, renderWorldCopies:true,
     center:[12,28], zoom: mob ? 0.15 : 1.15, minZoom: mob ? 0 : 0.8,
     style:{version:8, projection:{type:'mercator'},
       sources:{
@@ -1586,9 +1586,9 @@ document.documentElement.style.setProperty('--jeff', user(ME).color);
 fetch('assets/countries50m.json?v=3').then(r=>r.json()).then(d=>{
   const polys = g => g.type==='Polygon' ? [g.coordinates] : g.coordinates;
   d.features.forEach(f=>{ const g=f.geometry; if(!g) return; if(g.type==='Polygon') g.coordinates=g.coordinates.slice(0,1); else if(g.type==='MultiPolygon') g.coordinates=g.coordinates.map(p=>p.slice(0,1)); }); // drop interior rings: small lakes are holes; only the 29 major lakes draw as water
-  { const A=d.features.find(f=>codeOf(f)==='ATA'); if(A&&A.geometry.type==='MultiPolygon') A.geometry.coordinates=A.geometry.coordinates.map(p=>{ const r=p[0]; if(!r.some(q=>q[1]<-89)) return p; // r122: clean strip: coast west->east, lon unwrapped -180..180, lat kept inside Mercator, closed along -85
-    const k=r.findIndex(q=>q[0]===180&&q[1]>-89); const o=r.slice(k+1).concat(r.slice(0,k+1)).filter(q=>q[1]>-89&&Math.abs(q[0])<180).map(q=>[q[0],Math.max(q[1],-84.6)]);
-    const y0=(o[0][1]+o[o.length-1][1])/2, L=-85, n=[[-180,y0],...o,[180,y0],[180,L]]; for(let x=175;x>=-175;x-=5) n.push([x,L]); n.push([-180,L],[-180,y0]); return [n]; }); }
+  { const A=d.features.find(f=>codeOf(f)==='ATA'); if(A&&A.geometry.type==='MultiPolygon') A.geometry.coordinates=A.geometry.coordinates.map(p=>{ const r=p[0]; if(!r.some(q=>q[1]<-89)) return p; // r122: clean strip: coast west->east, lon -180..180, closed along -85 with corner points only
+    const k=r.findIndex(q=>q[0]===180&&q[1]>-89); const o=r.slice(k+1).concat(r.slice(0,k+1)).filter(q=>q[1]>-89&&Math.abs(q[0])<180); // no extra vertices on the -85 edge: collinear points there broke MapLibre's fill (white wedge)
+    const y0=(o[0][1]+o[o.length-1][1])/2, L=-85, n=[[-180,y0],...o,[180,y0],[180,L],[-180,L],[-180,y0]]; return [n]; }); }
   FEATURES = d.features.slice(); if(!PLACES.ATA) PLACES.ATA={size:'large',city:[],site:[],nature:[]}; FEATURES.forEach(f=>BYCODE[codeOf(f)]=f);
   FEATURES = FEATURES.filter(f=>{ const s=TERR_OF[codeOf(f)]; if(!s||!BYCODE[s]) return true; const t=BYCODE[s]; TERRF.push({type:'Feature', properties:{code:s, tname:f.properties.NAME_LONG||f.properties.NAME, ta2:(f.properties.ISO_A2||'').toLowerCase()}, geometry:f.geometry}); t.geometry={type:'MultiPolygon',coordinates:polys(t.geometry).concat(polys(f.geometry))}; delete BYCODE[codeOf(f)]; return false; });
   const TSPLIT = [['FRA','French Guiana','gf',-55,-51,1,6],['FRA','Réunion','re',55,56,-22,-20],['FRA','Martinique','mq',-61.3,-60.7,14.3,15],['FRA','Guadeloupe','gp',-62,-61,15.8,16.6],['FRA','Mayotte','yt',44.9,45.4,-13.1,-12.6],['NOR','Svalbard','sj',10,34,74,81],['NOR','Jan Mayen','sj',-10,-7,70.5,71.5],['NLD','Caribbean Netherlands','bq',-69,-62.5,11.9,17.8]];
