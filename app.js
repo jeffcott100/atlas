@@ -266,7 +266,7 @@ function applyBase(){
   if(G.getLayer('lakes')) G.setPaintProperty('lakes','fill-opacity', st ? 0 : 1);
   G.setPaintProperty('cline','line-width', OPEN ? ['case',['==',['get','code'],OPEN],2,['interpolate',['linear'],['zoom'],1,.6,5,1.2]] : ['interpolate',['linear'],['zoom'],1,.6,5,1.4]);
   G.setPaintProperty('cline','line-opacity', OPEN ? 0 : st ? .8 : 1);
-  G.setFilter('wline',['in',['get','code'],['literal',OPEN?[]:WISH]]); G.setPaintProperty('wline','line-color', '#e0554f');
+  G.setFilter('wline',['in',['get','code'],['literal',[]]]); G.setPaintProperty('wline','line-color', '#e0554f');
   G.setPaintProperty('cline','line-color', st ? '#9aa1ab' : '#ffffff');
 }
 function initGlobe(){
@@ -283,7 +283,7 @@ function initGlobe(){
         {id:'cfill', type:'fill', source:'countries', filter:['!=',['get','code'],'AQ'], paint:{'fill-color':'#d3d7dd','fill-opacity':1,'fill-opacity-transition':{duration:900,delay:0},'fill-color-transition':{duration:900,delay:0}}},
         {id:'lakes', type:'fill', source:'lakes', paint:{'fill-color':'#ffffff','fill-opacity':1}},
         {id:'cline', type:'line', source:'countries', paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],1,.6,5,1.4]}},
-        {id:'wline', type:'line', source:'countries', filter:['in',['get','code'],['literal',[]]], layout:{'line-join':'round','line-cap':'round'}, paint:{'line-color':'#e0554f','line-width':['interpolate',['linear'],['zoom'],0,1.4,5,2.6],'line-dasharray':[0.2,1.8]}}
+        {id:'wline', type:'line', source:'countries', filter:['in',['get','code'],['literal',[]]], layout:{'line-join':'round','line-cap':'round'}, paint:{'line-color':'#e0554f','line-width':['interpolate',['linear'],['zoom'],0,1.4,5,2.6],'line-dasharray':[0.2,1.8],'line-opacity':0}}
       ]}});
   G.addControl(new maplibregl.AttributionControl({compact:false}), 'bottom-left');
   if(!mob) G.addControl(new maplibregl.NavigationControl({showCompass:false}), 'bottom-right');
@@ -685,10 +685,11 @@ function bindTimeEdit(root, code){ const q=s=>root.querySelector(s), part=q('.on
 const CITYDATA = {};
 const top100 = code => (CITYDATA[code]||[]).filter(c=>!/^(Queens|Brooklyn|Manhattan|The Bronx|Bronx|Staten Island)$/.test(c[0])).slice(0,100);
 function loadCities(code){ const a=iso2(code); if(!a) return Promise.resolve(); if(CITYDATA[code]) return Promise.resolve(CITYDATA[code]);
-  return fetch(`assets/cities/${a.toUpperCase()}.json?v=2`).then(r=>r.ok?r.json():[]).catch(()=>[]).then(d=>{ d.forEach(c=>{ if(c[0]==='New York City') c[0]='New York'; }); CITYDATA[code]=d; window.PLACE_GEO=window.PLACE_GEO||{}; top100(code).forEach(c=>{ const k=code+'|'+c[0]; if(!PLACE_GEO[k]) PLACE_GEO[k]=[c[1],c[2]]; }); return d; }); }
+  return fetch(`assets/cities/${a.toUpperCase()}.json?v=3`).then(r=>r.ok?r.json():[]).catch(()=>[]).then(d=>{ d.forEach(c=>{ if(c[0]==='New York City') c[0]='New York'; }); CITYDATA[code]=d; window.PLACE_GEO=window.PLACE_GEO||{}; top100(code).forEach(c=>{ const k=code+'|'+c[0]; if(!PLACE_GEO[k]) PLACE_GEO[k]=[c[1],c[2]]; }); return d; }); }
 function cityChips(code, sel, names){
   const d=CITYDATA[code], BORO=/^(Queens|Brooklyn|Manhattan|The Bronx|Bronx|Staten Island)$/;
-  return (PLACES[code] || !d) ? placesOf(code).city.slice(0,10) : d.filter(c=>!BORO.test(c[0])).slice(0,10).map(c=>c[0]);
+  const base = (PLACES[code] || !d) ? placesOf(code).city.slice(0,10) : d.filter(c=>!BORO.test(c[0])).slice(0,10).map(c=>c[0]);
+  const R = (window.CITYRANK||{})[code]||[], want = Math.min(10, cityN(code)); for(const n of R){ if(base.length>=want) break; if(!base.includes(n)) base.push(n); } return base;
 }
 const citySearch = code => `<div class="csrch"><input type="search" class="cq" placeholder="Other cities & sites…" autocomplete="off"><div class="cres"></div></div>`;
 function bindCitySearch(root, code){
@@ -1041,7 +1042,7 @@ const myCountries = uid => allCountries().filter(c=>counted(c)&&stats(uid||ME,c)
 function firstYears(uid){ const y={}; S.trips.filter(t=>t.user===(uid||ME)).forEach(t=>{ const yr=+String(t.start).slice(0,4); if(!y[t.country]||yr<y[t.country]) y[t.country]=yr; }); return y; }
 function wishHTML(){
   const l = WISH.filter(c=>BYCODE[c]);
-  return `<h3>${ico('star',16,2.4)} Wishlist <em class="cnt">${l.length}</em></h3>` + (l.length ? `<div class="wlist">${l.map(c=>`<div class="card wrow" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(continentOf(c))}${stats(ME,c)?' · been there':''}</div></div><button class="wx" data-unwish="${c}" aria-label="Remove">✕</button></div></div>`).join('')}</div>` : `<div class="card sub wempty">${ico('star',18,2)} Star a country from its page to save it here. It gets a dotted outline on the map.</div>`);
+  return `<h3>${ico('star',16,2.4)} Wishlist <em class="cnt">${l.length}</em></h3>` + (l.length ? `<div class="wlist">${l.map(c=>`<div class="card wrow" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(continentOf(c))}${stats(ME,c)?' · been there':''}</div></div><button class="wx" data-unwish="${c}" aria-label="Remove">✕</button></div></div>`).join('')}</div>` : `<div class="card sub wempty">${ico('star',18,2)} Star a country from its page to save it here. </div>`);
 }
 function statsHTML(){
   const cs = myCountries(), conts = new Set(cs.map(continentOf).filter(c=>CONT7.includes(c))), pctW = cs.length/195*100;
