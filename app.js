@@ -594,7 +594,9 @@ function route(){
 function h2hHTML(code){ const b=board(code);
   return b.length ? `<h3 class="lbl">Head to head</h3>` + b.map((s,i)=>breakdownCard(s,i,b[0].score)).join('') : `<h3 class="lbl">Head to head</h3><div class="card sub">Nobody has explored this one yet. Be the first.</div>`; }
 function redrawH2H(root, code){ const h=root.querySelector('#h2h'); if(!h) return; const open=[...h.querySelectorAll('details.bdx')].map(d=>d.open); h.innerHTML=h2hHTML(code); h.querySelectorAll('details.bdx').forEach((d,i)=>{ if(open[i]) d.open=true; }); }
-const cityTotal = code => { const n=top100(code).length; return n ? Math.min(100,n) : 100; };
+const cityN = code => (window.CITYN||{})[code] || 10;
+const topCities = code => { const R=(window.CITYRANK||{})[code], T=top100(code); if(!R) return T.slice(0,cityN(code)); const m=new Map(T.map(c=>[c[0],c])); return R.map(n=>m.get(n)||[n]).slice(0,cityN(code)); };
+const cityTotal = code => cityN(code);
 function breakdownCard(s, rank, leaderScore){
   const u = user(s.uid), lead = rank===0;
   return `<div class="card" style="border-color:${lead?u.color:'transparent'};${s.uid===ME?'background:'+mix(u.color,.93):''}">
@@ -755,8 +757,8 @@ function placeCards(code, sel){
   const p = placesOf(code), G = siteGroupItems(code, sel);
   return `<div class="pcards">${GROUPS.map(([k,lbl],gi)=>{ const l = G[k]; if(!l.length && k!=='City') return '';
     const on = ([n,x]) => x ? extraOf(code,x).has(n) : hasPlace(code,sel,n), TOP = k!=='City' && k!=='Terr' && l.length>10, rk = TOP ? popRank(code,l) : l, top10 = new Set(TOP ? rk.slice(0,10) : l);
-    const more = k==='City' ? top100(code).slice(0,50).map(c=>c[0]).filter(n=>!l.some(x=>x[0]===n)).map(n=>[n,'']) : [], full = l.concat(more), ord = azSort(full), key = code+'|'+k, SA = SHOWALL.has(key), ALLB = more.length;
-    return `<details class="pgrp${SA?' showall':''}" data-g="${k}"${TOP?' data-top="1"':''}${gi===0?' open':''}>${(h=>ALLB&&k==='City'?h.replace('</summary>',`<button type="button" class="gall gtop" data-key="${esc(key)}" data-lbl="Show top 50">${SA?'Show top 10':'Show top 50'}</button></summary>`):h)(grpHead(lbl, l.filter(on).length, full.length))}<div class="pchips">${ord.map(it=>{ const [n,x]=it, TA = TOP ? (top10.has(it)?' data-top="1"':(SA?'':' hidden')) : ALLB ? (top10.has(it)?' data-top="1"':(on(it)||SA?'':' hidden')) : '', T=k==='Terr'?TERRT:TYPES[k==='City'?'City':k==='UNESCO'?'UNESCO':'Parks & nature'], NAT=k==='Nature'?' nat':''; return x
+    const more = k==='City' ? topCities(code).map(c=>c[0]).filter(n=>!l.some(x=>x[0]===n)).map(n=>[n,'']) : [], full = l.concat(more), ord = azSort(full), key = code+'|'+k, SA = SHOWALL.has(key), ALLB = more.length;
+    return `<details class="pgrp${SA?' showall':''}" data-g="${k}"${TOP?' data-top="1"':''}${gi===0?' open':''}>${(h=>ALLB&&k==='City'?h.replace('</summary>',`<button type="button" class="gall gtop" data-key="${esc(key)}" data-lbl="Show all ${cityN(code)}">${SA?'Show top 10':`Show all ${cityN(code)}`}</button></summary>`):h)(grpHead(lbl, l.filter(on).length, full.length))}<div class="pchips">${ord.map(it=>{ const [n,x]=it, TA = TOP ? (top10.has(it)?' data-top="1"':(SA?'':' hidden')) : ALLB ? (top10.has(it)?' data-top="1"':(on(it)||SA?'':' hidden')) : '', T=k==='Terr'?TERRT:TYPES[k==='City'?'City':k==='UNESCO'?'UNESCO':'Parks & nature'], NAT=k==='Nature'?' nat':''; return x
       ? `<button type="button" class="pcard xch${NAT}${on(it)?' on':''}"${TA} data-x="${esc(n)}" data-k="${x}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}</button>`
       : `<button type="button" class="pcard${NAT}${on(it)?' on':''}"${TA} data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div>${(ALLB||TOP)&&k!=='City'?`<button type="button" class="chip gall" data-key="${esc(key)}" data-lbl="Show all ${full.length} A to Z">${SA?'Show top 10':`Show all ${full.length} A to Z`}</button>`:''}${k==='City'?citySearch(code):TOP?topSearch(k,code):''}</details>`; }).join('')}</div>`;
 }

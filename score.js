@@ -36,7 +36,7 @@ window.SCORE3 = (function(){
   const ranks = code => (window.CITYRANK||{})[code] || [];
   function catalog(code, ctx){  // [n cities, t1, t2, t3]
     if(CAT[code]) return CAT[code];
-    const n = Math.min(100, ranks(code).length || (ctx.p.city||[]).length || 10);
+    const n = (window.CITYN||{})[code] || Math.min(10, ranks(code).length || (ctx.p.city||[]).length || 10);
     const t1 = ICONS[code] ? Math.min(3, ICONS[code].split('|').length) : 1;
     const t2 = Math.max(6, ctx.siteList.length - t1);
     return [n, t1, t2, 3*t2];
