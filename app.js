@@ -303,7 +303,7 @@ function initGlobe(){
   const DARKCUR = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Cpath d='M3 2l14 8-6 1.6L8.4 18z' fill='%232d2a32' stroke='%23fff' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E\") 3 2, auto";
   G.getCanvas().style.cursor = DARKCUR;
   // Tiny countries: visible dot + enlarged invisible hit zone so they're hoverable/clickable.
-  const SMALL = FEATURES.map((f,i)=>{ const c=codeOf(f); if(!c||['AQ','ATA','ALD','IOA','ATC','KAS','CYN'].includes(c)||countryArea(c)>=0.5||countryAreaSum(c)>=0.5) return null; // archipelagos (Bahamas, Solomon Is., Vanuatu) draw their real shape const g=f.geometry, ps=g.type==='Polygon'?[g.coordinates]:g.coordinates;
+  const SMALL = FEATURES.map((f,i)=>{ const c=codeOf(f); if(!c||['AQ','ATA','ALD','IOA','ATC','KAS','CYN'].includes(c)||countryArea(c)>=0.5||countryAreaSum(c)>=0.5) return null; const g=f.geometry, ps=g.type==='Polygon'?[g.coordinates]:g.coordinates;
     const big=ps.reduce((a,x)=>ringArea(x[0])>ringArea(a[0])?x:a, ps[0])[0]; let X=0,Y=0; big.forEach(q=>{X+=q[0];Y+=q[1];});
     return {type:'Feature', properties:{code:c, fid:i}, geometry:{type:'Point', coordinates:[X/big.length,Y/big.length]}}; }).filter(Boolean);
   // Tiny territories (Gibraltar, Macau, Hong Kong...): same dot + hit zone, opening their territory card.
@@ -1594,7 +1594,7 @@ fetch('assets/countries50m.json?v=2').then(r=>r.json()).then(d=>{
   refresh(); initGlobe();
   setTimeout(()=>$('#loading').classList.add('hidden'), 600);
   addEventListener('hashchange', ()=>{ route(); dockLb(); }); if(!S.trips.some(t=>t.user===ME) && !localStorage.getItem('atlas.onb') && !location.hash.replace(/^#\/?/,'')) location.replace('#/start'); route();
-}).catch(e=>{ $('#loading').innerHTML = '<div>Could not load map data. Check your connection.</div>'; });
+}).catch(e=>{ window.__bootErr=String(e&&e.stack||e); $('#loading').innerHTML = '<div>Could not load map data. Check your connection.</div>'; });
 window.__passport = { stats, board, summary, placesOf, get S(){ return S; } };
 })();
 
