@@ -926,3 +926,5 @@ details.pfold[open]>summary .bchev{transform:rotate(90deg)}details.pfold[open]>.
 #atip{position:fixed;z-index:9999;display:none;pointer-events:none;background:#2d2a32;color:#fff;font-size:12px;font-weight:600;padding:4px 8px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .pgrp .gall{margin:6px 0 2px}
 .tedit{padding:10px 12px}.tedit .tef{display:flex;margin-top:0}
+.pgrp summary .gtop{margin-left:auto;border:2px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font:800 11.5px Nunito,sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap}
+.pgrp summary:has(.gtop)::after{margin-left:4px}

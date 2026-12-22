@@ -666,7 +666,7 @@ const azSort = l => [...l].sort((a,b)=>ptxt(a[0]).localeCompare(ptxt(b[0]),undef
 function bindTopSearch(root){ root.querySelectorAll('.pgrp').forEach(g=>{ const inp=g.querySelector('.gq'), btn=g.querySelector('.gall');
   const apply=()=>{ const v=inp?anorm(inp.value.trim()):'', all=g.classList.contains('showall'); g.querySelectorAll('.pchips .pcard').forEach(b=>{ const t=b.dataset.top==='1'||(b.classList.contains('on')&&!g.dataset.top); b.hidden = v ? !anorm(ptxt(b.dataset.p||b.dataset.x||'')).startsWith(v) : !(t||all); }); };
   if(inp) inp.oninput=apply;
-  if(btn) btn.onclick=()=>{ const on=!g.classList.contains('showall'), key=btn.dataset.key; g.classList.toggle('showall',on); on?SHOWALL.add(key):SHOWALL.delete(key); btn.textContent=on?'Show top 10':btn.dataset.lbl; apply(); }; }); }
+  if(btn) btn.onclick=e=>{ e.preventDefault(); e.stopPropagation(); g.open=true; const on=!g.classList.contains('showall'), key=btn.dataset.key; g.classList.toggle('showall',on); on?SHOWALL.add(key):SHOWALL.delete(key); btn.textContent=on?'Show top 10':btn.dataset.lbl; apply(); }; }); }
 const grpHead = (lbl, n, tot, cls='') => `<summary><span class="gl">${lbl}</span><span class="gc ${cls}">${n}/${tot}</span></summary>`;
 // Items per group: [name, k]. k '' = trip place (scored), 'np'/'nat' = S.extra tick list (official parks / UNESCO natural sites).
 // Parks & nature is ONE group: official park list (or UNESCO natural sites when a country has none) + curated nature places, de-duplicated.
@@ -688,10 +688,10 @@ function placeCards(code, sel){
   const p = placesOf(code), G = siteGroupItems(code, sel);
   return `<div class="pcards">${GROUPS.map(([k,lbl],gi)=>{ const l = G[k]; if(!l.length && k!=='City') return '';
     const on = ([n,x]) => x ? extraOf(code,x).has(n) : hasPlace(code,sel,n), TOP = k!=='City' && l.length>10, rk = TOP ? popRank(code,l) : l, top10 = new Set(TOP ? rk.slice(0,10) : l);
-    const more = k==='City' ? top100(code).map(c=>c[0]).filter(n=>!l.some(x=>x[0]===n)).map(n=>[n,'']) : [], full = l.concat(more), ord = azSort(full), key = code+'|'+k, SA = SHOWALL.has(key), ALLB = more.length;
-    return `<details class="pgrp${SA?' showall':''}" data-g="${k}"${TOP?' data-top="1"':''}${gi===0?' open':''}>${grpHead(lbl, l.filter(on).length, k==='City'?100:l.length)}<div class="pchips">${ord.map(it=>{ const [n,x]=it, TA = TOP ? (top10.has(it)?' data-top="1"':' hidden') : ALLB ? (top10.has(it)?' data-top="1"':(on(it)||SA?'':' hidden')) : '', T=TYPES[k==='City'?'City':k==='UNESCO'?'UNESCO':'Parks & nature'], NAT=k==='Nature'?' nat':''; return x
+    const more = k==='City' ? top100(code).slice(0,50).map(c=>c[0]).filter(n=>!l.some(x=>x[0]===n)).map(n=>[n,'']) : [], full = l.concat(more), ord = azSort(full), key = code+'|'+k, SA = SHOWALL.has(key), ALLB = more.length;
+    return `<details class="pgrp${SA?' showall':''}" data-g="${k}"${TOP?' data-top="1"':''}${gi===0?' open':''}>${(h=>ALLB&&k==='City'?h.replace('</summary>',`<button type="button" class="gall gtop" data-key="${esc(key)}" data-lbl="Show top 50">${SA?'Show top 10':'Show top 50'}</button></summary>`):h)(grpHead(lbl, l.filter(on).length, k==='City'?50:l.length))}<div class="pchips">${ord.map(it=>{ const [n,x]=it, TA = TOP ? (top10.has(it)?' data-top="1"':' hidden') : ALLB ? (top10.has(it)?' data-top="1"':(on(it)||SA?'':' hidden')) : '', T=TYPES[k==='City'?'City':k==='UNESCO'?'UNESCO':'Parks & nature'], NAT=k==='Nature'?' nat':''; return x
       ? `<button type="button" class="pcard xch${NAT}${on(it)?' on':''}"${TA} data-x="${esc(n)}" data-k="${x}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}</button>`
-      : `<button type="button" class="pcard${NAT}${on(it)?' on':''}"${TA} data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div>${ALLB?`<button type="button" class="chip gall" data-key="${esc(key)}" data-lbl="Show all ${full.length} A to Z">${SA?'Show top 10':`Show all ${full.length} A to Z`}</button>`:''}${k==='City'?citySearch(code):TOP?topSearch(k,code):''}</details>`; }).join('')}</div>`;
+      : `<button type="button" class="pcard${NAT}${on(it)?' on':''}"${TA} data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div>${ALLB&&k!=='City'?`<button type="button" class="chip gall" data-key="${esc(key)}" data-lbl="Show all ${full.length} A to Z">${SA?'Show top 10':`Show all ${full.length} A to Z`}</button>`:''}${k==='City'?citySearch(code):TOP?topSearch(k,code):''}</details>`; }).join('')}</div>`;
 }
 // Jurisdictions (states/provinces) and US National Parks: tick-off lists, saved per user, not scored
 const extraOf = (code, k) => new Set(((S.extra||{})[code+'|'+k])||[]);
@@ -1054,9 +1054,9 @@ async function drawRecap(year){
   x.fillStyle=ink; x.font='700 200px Fredoka, sans-serif'; x.fillText(String(year),100,380);
   x.fillStyle=soft; x.font='800 40px Nunito, sans-serif'; x.fillText("My recap",108,445); if(AVIMG&&AVIMG.complete&&AVIMG.naturalWidth){ const rw=x.measureText("My recap").width; x.save(); x.beginPath(); x.roundRect(128+rw,398,60,60,16); x.clip(); x.drawImage(AVIMG,128+rw,398,60,60); x.restore(); }
   const by=500, bw=(W-220-40)/3;
-  [[d.cs.filter(counted).length, d.cs.filter(counted).length===1?'country':'countries'],[d.fresh.filter(counted).length,d.fresh.filter(counted).length===1?'new one':'new ones'],[d.places,d.places===1?'place':'places']].forEach(([v,l],i)=>{ const bx=110+i*(bw+20);
+  [[d.cs.filter(counted).length,'Countries'],[d.fresh.filter(counted).length,'New countries'],[yearBadges(year).length,'Badges']].forEach(([v,l],i)=>{ const bx=110+i*(bw+20);
     x.fillStyle=mix(coral,.88); x.beginPath(); x.roundRect(bx,by,bw,190,32); x.fill(); x.textAlign='center';
-    x.fillStyle=dark(coral); x.font='700 100px Fredoka, sans-serif'; x.fillText(v,bx+bw/2,by+118); x.fillStyle=dark(coral); x.font='800 28px Nunito, sans-serif'; x.fillText(l.toUpperCase(),bx+bw/2,by+162); x.textAlign='left'; });
+    x.fillStyle=dark(coral); x.font='700 100px Fredoka, sans-serif'; x.fillText(v,bx+bw/2,by+118); x.fillStyle=dark(coral); x.font='800 28px Nunito, sans-serif'; { let fz=28; while(x.measureText(l.toUpperCase()).width>bw-24 && --fz>14) x.font=`800 ${fz}px Nunito, sans-serif`; } x.fillText(l.toUpperCase(),bx+bw/2,by+162); x.textAlign='left'; });
   x.fillStyle=ink; x.font='800 32px Nunito, sans-serif'; x.fillText('FLAGS COLLECTED',110,770);
   const imgs = await Promise.all(d.cs.map(c=>loadImg(flagUrl(c))));
   const n=d.cs.length, cols=n<=4?4:n<=10?5:6, fw=Math.floor((W-220-(cols-1)*20)/cols), fh=Math.round(fw*2/3), rows=Math.min(Math.ceil(n/cols), Math.floor(262/(fh+50))||1);
@@ -1078,8 +1078,9 @@ async function drawRecap(year){
   return cv;
 }
 async function showRecap(y){
-  const yrs = recapYears(), year = +y || yrs[0] || new Date().getFullYear();
+  const yrs = recapYears(), year = +y || yrs[0] || new Date().getFullYear(), prevImg = (document.getElementById('recapImg')||{}).src || '';
   openSheet(`<h2>Year recap</h2><div class="sub">A card of your year, sized for stories and feeds.</div><div class="vspick yrs">${yrs.map(v=>`<a class="vsp${v===year?' on':''}" style="--c:var(--jeff)" href="#/recap/${v}">${v}</a>`).join('')}</div><div class="sharewrap recapwrap"><img id="recapImg" alt="Year recap card"></div><button class="btn" id="rShare">${ico('plane',18,2.4)} Share</button><button class="btn ghost" id="rDl">Download PNG</button>`,'full');
+  if(prevImg && $('#recapImg')) $('#recapImg').src = prevImg;
   try{ await document.fonts.ready; }catch(e){}
   const cv = await drawRecap(year); if(location.hash.indexOf('#/recap')) return;
   let blob; try { blob = await new Promise(r=>cv.toBlob(r,'image/png')); $('#recapImg').src = URL.createObjectURL(blob); } catch(e){ toast('Could not render card'); return; }
