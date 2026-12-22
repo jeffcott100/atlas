@@ -57,6 +57,8 @@ const TERR = {FRA:'GUF GF REU RE MTQ MQ GLP GP MYT YT NCL NC PYF PF ATF TF SPM P
 const TERR_OF = {}; Object.entries(TERR).forEach(([k,v])=>v.split(' ').forEach(x=>TERR_OF[x]=k));
 // Special cases kept as their own entry, with a note.
 const SPECIAL = {DNK:'Includes Greenland, an autonomous territory of Denmark: trips there count toward Denmark.', SAH:'Western Sahara is a disputed territory, not a country. You can log and score it, but it does not count toward your country total.'};
+const THE = new Set(['USA','GBR','NLD','PHL','BHS','GMB','CAF','COD','COG','CZE','DOM','ARE','MDV','MHL','SLB','SYC','COM','VAT','CYM','FLK','FRO','CHI','IMN']);
+const theName = c => { const n=cname(c); return esc((THE.has(c)||/^(United|Republic|Kingdom|Federated|Democratic|Central African|Dominican|Czech)/.test(n))&&!/^The /.test(n)?'the '+n:n); };
 const NOCOUNT = new Set(['SAH']); const counted = c => !NOCOUNT.has(c); // territories: visitable and scored, never in country counts
 const A3ALIAS = {SSD:'SDS',XKX:'KOS',ESH:'SAH',PSE:'PSX'}; // ISO-3166 alpha-3 -> map code
 const A2TO3 = {}; const normCode = code => { code = String(code||'').toUpperCase(); if(A3ALIAS[code]) code = A3ALIAS[code]; if(TERR_OF[code]) return TERR_OF[code]; if(BYCODE[code]) return code; if(!Object.keys(A2TO3).length) FEATURES.forEach(f=>{ const a=A2FIX[codeOf(f)]||f.properties.ISO_A2; if(a&&a.length===2) A2TO3[a]=codeOf(f); }); return A2TO3[code] || code; };
@@ -575,7 +577,7 @@ function showCountry(code){
   const tile = (ic,v,l) => `<div class="tile"><div class="ic">${ico(ic,18)}</div><b>${v}</b><small>${l}</small></div>`;
   let html = `<div class="chero">${banner(code)}${false?'':`<button class="wishstar${WISH.includes(code)?' on':''}" id="wishBtn" aria-label="${WISH.includes(code)?'On wishlist':'Add to wishlist'}" aria-pressed="${WISH.includes(code)}">${ico('star',18,2.4)}</button>`}${heroInfo(code)}</div>`;
   { const sc=S.users.map(u=>{ const s=stats(u.id,code); return s?s.score:0; }), my=mine?mine.score:0, pc=Math.ceil(100*(1+sc.filter(n=>n>my).length)/sc.length);
-    html += mine && pc<=20 ? `<div class="bpct">${ico('crown',16,2.4)}<span>Top <b>${pc}%</b></span></div>` : ''; }
+    html += mine && pc<=20 ? `<div class="bpct">${ico('crown',16,2.4)}<span>Top <b>${pc}%</b> of all Atlas explorers in ${theName(code)}</span></div>` : ''; }
   html += `<div class="tiles t3">${tile('star', mine?f1(mine.score)+'%':'–',ME===ME?'Your score':esc(dn(V))+"'s score")}${(n=>tile('plane', n, n===1?'Trip':'Trips'))(myTrips.filter(t=>!t.lived).length)}${(()=>{ const d = durLabel(mine ? mine.weeks : 0); return tile('cal', d.v, d.l[0].toUpperCase()+d.l.slice(1)); })()}</div>`;
   if(SPECIAL[code]) html += `<div class="tnote">${ico('globe',15,2.2)}<span>${esc(SPECIAL[code])}</span></div>`;
   else if(TERR[code]) html += `<div class="tnote">${ico('globe',15,2.2)}<span>Includes ${esc(terrNames(code))}.</span></div>`;
