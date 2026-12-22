@@ -72,6 +72,7 @@ const cname = code => { const c = normCode(code); if(!BYCODE[c]) return code; co
 const iso2 = code => { code = normCode(code); const f = BYCODE[code]; const a2 = A2FIX[code] || (f && f.properties.ISO_A2); return a2 && a2.length===2 ? a2.toLowerCase() : null; };
 const flagSvg = code => { const c = flagColors(code); return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 2"><rect width="1" height="2" fill="${c[0]}"/><rect x="1" width="1" height="2" fill="${c[1]||'#fff'}"/><rect x="2" width="1" height="2" fill="${c[2]||c[0]}"/></svg>`); };
 const flagImg = (code, w=28) => { const a = iso2(code), st = `width:auto;height:auto;max-width:${w}px;max-height:${w}px`; return `<img class="fimg" src="${a?`https://flagcdn.com/w160/${a}.png`:flagSvg(code)}" data-fb="${esc(flagSvg(code))}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${esc(code)}" style="${st}">`; };
+window.atlasFlag = window.atlasFlag || ((c,w)=>BYCODE[normCode(c)]?flagImg(c,w):"");
 const flagUrl = code => { const a = iso2(code); return a ? `https://flagcdn.com/w320/${a}.png` : ''; };
 const dark = (hex, t=.32) => { const n = parseInt(hex.slice(1),16); return '#'+[n>>16,(n>>8)&255,n&255].map(x=>Math.round(x*(1-t)).toString(16).padStart(2,'0')).join(''); };
 const mix = (hex, t) => { const n = parseInt(hex.slice(1),16), r=n>>16, g=(n>>8)&255, b=n&255, m = x => Math.round(x+(255-x)*t); return '#'+[m(r),m(g),m(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); };
