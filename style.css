@@ -928,3 +928,9 @@ details.pfold[open]>summary .bchev{transform:rotate(90deg)}details.pfold[open]>.
 .tedit{padding:10px 12px}.tedit .tef{display:flex;margin-top:0}
 .pgrp summary .gtop{margin-left:auto;border:2px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font:800 11.5px Nunito,sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap}
 .pgrp summary:has(.gtop)::after{margin-left:4px}
+/* site key pill: even spacing (the .seg margin was inflating it) */
+body.sites #siteKey{gap:12px;padding:6px 16px;line-height:1.2}
+#siteKey .sk{margin:0;align-items:center}
+#siteKey>span,#siteKey>a{display:inline-flex;align-items:center}
+@media (min-width:900px){ body.sites #siteKey{padding:31px 16px 8px} }
+@media (max-width:599px){ body.sites #siteKey{flex-wrap:wrap;justify-content:center;gap:6px 10px;padding:6px 12px;width:max-content;max-width:calc(100vw - 24px);border-radius:20px;white-space:nowrap} }
