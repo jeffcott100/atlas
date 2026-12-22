@@ -1097,8 +1097,3 @@ body.sites #siteKey{flex-direction:column!important;align-items:center!important
 .gsw button span{flex:1}
 .gsw button.on{background:color-mix(in srgb,var(--jeff) 12%,#fff)}
 .gsw button.on svg,.gsw button b{color:var(--jeff)}
-/* r120 own profile photo */
-.avo.avup{display:flex;align-items:center;justify-content:center;border:2px dashed #d9d0c2;color:var(--soft)}
-.avo.avup span{display:flex;flex-direction:column;align-items:center;gap:1px;font:800 9.5px Nunito,sans-serif}
-.avo.avup small{font:inherit}
-.avo[data-a="custom"] img{border-radius:50%}

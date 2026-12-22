@@ -20,8 +20,8 @@ const pl = (n,w,ws) => `${n} ${n===1?w:(ws||w+'s')}`;
 const durLabel = w => { w=+w||0; if(Math.round(w)<4){ const v=Math.max(0,Math.round(w)); return {v:String(v), l:v===1?'week':'weeks'}; } const m=Math.max(1,Math.round(w/4*2)/2); return {v:String(m), l:m===1?'month':'months'}; };
 const livedLabel = m => m>=12 ? `${+(m/12).toFixed(m%12?1:0)} yr${m===12?'':'s'}` : `${m} mo`;
 const AVATARS=['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12','p13','p14','p15','p16','p17','p18','p19','p20'];
-const avSrc=k=>k==='custom'?(localStorage.getItem('atlas.avatarImg')||''):'assets/avatars/'+k+(/^p\d+$/.test(k)?'.webp':'.svg');
-const avOf = u => u.id===ME ? ((k=>k==='custom'&&!localStorage.getItem('atlas.avatarImg')?'':k)(localStorage.getItem('atlas.avatar')||'')) : ((SEED_USERS.find(s=>s.id===u.id)||{}).avatar||'');
+const avSrc=k=>'assets/avatars/'+k+(/^p\d+$/.test(k)?'.webp':'.svg');
+const avOf = u => u.id===ME ? (localStorage.getItem('atlas.avatar')||'') : ((SEED_USERS.find(s=>s.id===u.id)||{}).avatar||'');
 const bornFlag = u => u&&u.born ? `<span class="avflag" title="Born in ${esc(cname(u.born))}">${flagImg(u.born,14)}</span>` : '';
 const avIn = (u,fm=1) => { const a=avOf(u); return (a?`<img class="avi" src="${avSrc(a)}" alt="">`:esc(u.name[0]))+(fm===2?bornCirc(u):fm?bornFlag(u):''); };
 const bornCirc = u => u&&u.born ? `<span class="avflag avcirc" title="Born in ${esc(cname(u.born))}">${circFlag(u.born)}</span>` : '';
@@ -924,7 +924,7 @@ function showProfile(uid){
    <div class="stat stat3"><div><b>${SUM.leads[u.id].length}</b><small>Top explorer</small></div><div><b>${cs.filter(x=>counted(x.c)).length}</b><small>Visited</small></div><div><b>${new Set(cs.map(x=>continentOf(x.c))).size}</b><small>Continents</small></div></div>`;
   if(u.id===ME) html += `<button class="btn" onclick="location.hash='#/recap'">${ico('cal',18,2.4)} My year recap</button>` + statsHTML() + milestonesHTML() + wishHTML();
   if(u.id===ME) html += `<label for="bornSel">Birth country</label><select id="bornSel" class="bornsel"><option value="">Not set</option>${countryOptions(u.born||'').replace(/ selected/g,'').replace(u.born?`value="${u.born}"`:'@@',`value="${u.born}" selected`)}</select>`;
-  if(u.id===ME) html += `<label>Profile picture</label><div class="avpick"><button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${localStorage.getItem('atlas.avatarImg')?`<button class="avo${avOf(u)==='custom'?' on':''}" data-a="custom"><img src="${avSrc('custom')}" alt="My photo"></button>`:''}<label class="avo avup" title="Upload your own photo"><input type="file" accept="image/*" id="avFile" hidden><span>${ico('plus',18,2.6)}<small>Photo</small></span></label>${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" alt="${k}"></button>`).join('')}</div>`;
+  if(u.id===ME) html += `<label>Profile picture</label><div class="avpick"><button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" alt="${k}"></button>`).join('')}</div>`;
   if(u.id===ME){ const taken = {}; S.users.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
     html += `<label>Your color</label><div class="sub">20 colors for groups of up to 20. Each member has their own.</div><div class="swatches">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${c}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}>${t?`<span>${esc(t[0])}</span>`:''}</button>`; }).join('')}</div>`; }
   html += `<h3>Countries</h3><div class="clist">` + cs.map(({c,s,b})=>{ const lead=b[0].uid===u.id; return `<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${pl(s.trips,'trip')} · ${+s.weeks.toFixed(1)} wk · ${lead?'<span class="tecrown" title="Top explorer" aria-label="Top explorer">'+ico('crown',13,2.4)+'</span>':'#'+(b.findIndex(x=>x.uid===u.id)+1)+' of '+b.length}</div></div><div class="score" style="font-size:16px">${pct(s.score)}</div></div></div>`; }).join('') + `</div>`;
@@ -935,13 +935,7 @@ function showProfile(uid){
   const vm=$('#viewMap'); if(vm) vm.onclick=()=>{ location.hash='#/'; setPlayer(u.id); };
   body.querySelectorAll('[data-unwish]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); WISH=WISH.filter(x=>x!==b.dataset.unwish); saveWish(); showProfile(ME); });
   const bsl=$('#bornSel'); if(bsl) bsl.onchange=()=>{ const me=ALLU.find(x=>x.id===ME); me.born=bsl.value||undefined; save(); refresh(); route(); toast(me.born?'Birth country set':'Birth country cleared'); };
-  { const af=$('#avFile'); if(af) af.onchange=()=>{ const f=af.files&&af.files[0]; if(!f) return; const url=URL.createObjectURL(f), im=new Image();
-      im.onload=()=>{ const S2=256, cv=document.createElement('canvas'); cv.width=cv.height=S2; const x=cv.getContext('2d'), w=im.naturalWidth, h=im.naturalHeight, m=Math.min(w,h);
-        x.beginPath(); x.arc(S2/2,S2/2,S2/2,0,Math.PI*2); x.closePath(); x.clip(); x.drawImage(im,(w-m)/2,(h-m)/2,m,m,0,0,S2,S2); URL.revokeObjectURL(url);
-        try{ localStorage.setItem('atlas.avatarImg', cv.toDataURL('image/png')); localStorage.setItem('atlas.avatar','custom'); }catch(e){ toast('That photo is too large to save'); return; }
-        preAv(); refresh(); route(); toast('Profile picture updated'); };
-      im.onerror=()=>{ URL.revokeObjectURL(url); toast('Could not read that image'); }; im.src=url; }; }
-  document.querySelectorAll('button.avo').forEach(b=>b.onclick=()=>{ b.dataset.a?localStorage.setItem('atlas.avatar',b.dataset.a):localStorage.removeItem('atlas.avatar'); preAv(); refresh(); route(); });
+  document.querySelectorAll('.avo').forEach(b=>b.onclick=()=>{ b.dataset.a?localStorage.setItem('atlas.avatar',b.dataset.a):localStorage.removeItem('atlas.avatar'); preAv(); refresh(); route(); });
   document.querySelectorAll('.sw:not([disabled])').forEach(b=>b.onclick=()=>{ user(ME).color = b.dataset.c; document.documentElement.style.setProperty('--jeff', b.dataset.c); save(); refresh(); const st=$('#sheet')?$('#sheet').scrollTop:0; showProfile(ME); if($('#sheet')) $('#sheet').scrollTop=st; });
   const rb = $('#resetBtn'); if(rb) rb.onclick = () => { if(confirm('Reset all trips to the demo data?')){ S = seed(); ALLU = S.users; applyGroup(); save(); refresh(); showProfile(ME); toast('Demo data restored'); } };
 }
