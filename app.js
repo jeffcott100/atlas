@@ -1338,7 +1338,7 @@ function countryEdit(code){
 }
 
 // Ratings deck right after a trip is saved: trip places + parks/natural sites ticked on the country (assets/ratings.js).
-function rateAfterSave(code, places, start){ if(!window.AtlasRate) return; const ex=[]; ['np','nat'].forEach(k=>extraOf(code,k).forEach(n=>ex.push([n,k]))); setTimeout(()=>AtlasRate.open({code, places, extras:ex, start}), 60); }
+function rateAfterSave(code, places, start){ if(!window.AtlasRate) return; const ex=[]; ['np','nat'].forEach(k=>extraOf(code,k).forEach(n=>ex.push([n,k]))); setTimeout(()=>AtlasRate.open({code, places, extras:ex, start, h:{typeOf, cname, iso2, bannerUrl, ptxt, npIcon, avSrc, me:user(ME), countries:allCountries().filter(c=>stats(ME,c)).length, nplaces:S.trips.filter(t=>t.user===ME).reduce((a,t)=>a+(t.places||[]).length,0)}}), 60); }
 // ---------- add trip ----------
 let addMode = 'manual';
 function countryOptions(sel){

@@ -6,7 +6,8 @@ const store=(code,n,v)=>{ const d=load(), k=code+'|'+n; v?d[k]=v:delete d[k]; lo
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GR={City:['#7fb7d6','#dcecf3'],UNESCO:['#b9a6d6','#eeeaf3'],Nature:['#8fc9a0','#e3f3e6']};
 const ICO={'love':'❤️','rec':'👍','no':'👎'};
-let WHCI=null;
+let WHCI=null, H={};
+const typeOf=(c,n)=>H.typeOf(c,n), cname=c=>H.cname(c), iso2=c=>H.iso2(c), ptxt=n=>H.ptxt?H.ptxt(n):n, avSrc=k=>H.avSrc(k), bannerUrl=c=>H.bannerUrl?H.bannerUrl(c):'', npIcon=n=>H.npIcon?H.npIcon(n):'';
 const whcIco=n=>{ if(!WHCI){ WHCI={}; (window.WHC||[]).forEach(r=>{ WHCI[r[0]]=[r[5],r[4]]; }); } return WHCI[n]; };
 function artOf(code,n,grp){ const b=(window.PLACE_BADGES||{})[n]; if(b) return 'assets/badges/'+b+'.svg';
   const w=whcIco(n); if(w&&w[0]) return 'assets/badges/'+w[0]+'.svg';
@@ -22,11 +23,11 @@ function items(code,places,extras){ const out=[], seen=new Set();
     else add(n,'Nature','🌲 Nature'); });
   (extras||[]).forEach(([n,k])=>add(n,'Nature',k==='np'?'🌲 National park':whcIco(n)?'🌲 Nature · UNESCO':'🌲 Nature'));
   return out; }
-function open(o){ const code=o.code, P=items(code,o.places,o.extras); if(!P.length) return;
+function open(o){ H=o.h||{}; const code=o.code, P=items(code,o.places,o.extras); if(!P.length) return;
   const N=P.length, cn=cname(code), fl=flagSrc(code), d=new Date(String(o.start||'').length>=7?String(o.start).slice(0,10)+'T12:00':Date.now()), dt=isNaN(d)?new Date():d;
   const mon=dt.toLocaleDateString('en-US',{month:'long',year:'numeric'}), short=dt.toLocaleDateString('en-US',{month:'short',year:'numeric'});
   const R0=load(), R=P.map(p=>R0[code+'|'+p.n]||null); let i=0;
-  const me=user(ME), mc=allCountries().filter(c=>stats(ME,c)).length, mp=S.trips.filter(t=>t.user===ME).reduce((a,t)=>a+(t.places||[]).length,0);
+  const me=H.me, mc=H.countries||0, mp=H.nplaces||0;
   const ak=localStorage.getItem('atlas.avatar');
   const head=cls=>`<div class="trip ${cls}">${fl?`<img class="tf" src="${fl}" alt="">`:''}<div><b>${E(cn)} · ${N} place${N===1?'':'s'}</b>${E(mon)}</div></div>`;
   const root=document.createElement('div'); root.id='rateDeck'; root.setAttribute('role','dialog'); root.setAttribute('aria-label','Rate your trip');
