@@ -996,3 +996,7 @@ body.sites #siteKey{gap:12px;padding:6px 16px;line-height:1.2}
 .pname .pflag{height:16px;width:auto;border-radius:2px;margin-left:8px;vertical-align:1px;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
 /* open flag tray: grow with rows so the white backing covers every row */
 #hflags.open{height:auto!important}
+.avflag.avcirc{background:#fff;border-radius:50%;padding:1.5px}
+.avflag.avcirc .fimg{width:14px!important;height:14px!important;max-width:14px!important;max-height:14px!important;border-radius:50%}
+.lbfl{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:3px}
+.lbfl .fimg{width:18px!important;height:18px!important;border-radius:50%;display:block}

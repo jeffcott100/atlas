@@ -23,7 +23,8 @@ const AVATARS=['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12','p
 const avSrc=k=>'assets/avatars/'+k+(/^p\d+$/.test(k)?'.webp':'.svg');
 const avOf = u => u.id===ME ? (localStorage.getItem('atlas.avatar')||'') : ((SEED_USERS.find(s=>s.id===u.id)||{}).avatar||'');
 const bornFlag = u => u&&u.born ? `<span class="avflag" title="Born in ${esc(cname(u.born))}">${flagImg(u.born,14)}</span>` : '';
-const avIn = u => { const a=avOf(u); return (a?`<img class="avi" src="${avSrc(a)}" alt="">`:esc(u.name[0]))+bornFlag(u); };
+const avIn = (u,fm=1) => { const a=avOf(u); return (a?`<img class="avi" src="${avSrc(a)}" alt="">`:esc(u.name[0]))+(fm===2?bornCirc(u):fm?bornFlag(u):''); };
+const bornCirc = u => u&&u.born ? `<span class="avflag avcirc" title="Born in ${esc(cname(u.born))}">${circFlag(u.born)}</span>` : '';
 const avBg = u => avOf(u)?'transparent':u.color;
 let AVIMG=null; const preAv=()=>{ const k=localStorage.getItem('atlas.avatar'); AVIMG=null; if(k){ const i=new Image(); i.src=avSrc(k); AVIMG=i; } }; preAv();
 // ---------- groups (prototype, local storage) ----------
@@ -888,7 +889,7 @@ const rcAv = u => `<span class="av rcav" style="background:${avBg(u)}">${avIn(u)
 function showLeaderboard(){
   const byV = LBSORT==='vis', rows = S.users.map(u=>({u, n:SUM.leads[u.id].length, visited:allCountries().filter(c=>stats(u.id,c)).length})).sort((a,b)=>byV ? b.visited-a.visited||b.n-a.n : b.n-a.n||b.visited-a.visited);
   let html = `<h2>Rankings</h2><h3 class="lbl">Head to head</h3>${vsPicker(null)}<h3>${esc(curG().name)}</h3><div class="seg" id="lbSort"><button data-s="top" class="${byV?'':'on'}">Top explorer</button><button data-s="vis" class="${byV?'on':''}">Countries visited</button></div><div class="lb">`;
-  html += rows.map((r,i)=>`<div class="card" style="cursor:pointer" onclick="location.hash='${r.u.id===ME?'#/profile/'+ME:'#/compare/'+r.u.id}'"><div class="row"><div class="rank">${i+1}</div><div class="av" style="background:${avBg(r.u)}">${avIn(r.u)}</div><div class="lbn"><b>${esc(dn(r.u))}</b><div class="sub">${byV?`Top explorer in ${r.n}`:`${r.visited} visited`} · ${SUM.leads[r.u.id].slice(0,8).map(c=>flagImg(c,18)).join(' ')}</div></div><div class="score">${byV?r.visited:r.n}</div></div></div>`).join('');
+  html += rows.map((r,i)=>`<div class="card" style="cursor:pointer" onclick="location.hash='${r.u.id===ME?'#/profile/'+ME:'#/compare/'+r.u.id}'"><div class="row"><div class="rank">${i+1}</div><div class="av" style="background:${avBg(r.u)}">${avIn(r.u,2)}</div><div class="lbn"><b>${esc(dn(r.u))}</b><div class="sub lbfl">${SUM.leads[r.u.id].slice(0,8).map(c=>circFlag(c)).join('')}</div></div><div class="score">${byV?r.visited:r.n}</div></div></div>`).join('');
   html += `</div><h3>Closest races</h3><div class="clist">`;
   const races = allCountries().map(c=>({c,b:board(c)})).filter(x=>x.b.length>1).sort((a,b)=>(a.b[0].score-a.b[1].score)-(b.b[0].score-b.b[1].score)).slice(0,6);
   html += races.map(({c,b})=>`<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub rc">${rcAv(user(b[0].uid))}${esc(dn(user(b[0].uid)))} ${pct(b[0].score)} vs ${rcAv(user(b[1].uid))}${esc(dn(user(b[1].uid)))} ${pct(b[1].score)}</div></div><div class="score" style="font-size:14px;color:var(--gold)">+${f1(b[0].score-b[1].score)}</div></div></div>`).join('');
@@ -898,7 +899,7 @@ function showLeaderboard(){
 function showProfile(uid){
   const u = user(uid) || user(ME), cs = allCountries().filter(c=>stats(u.id,c)).map(c=>({c,s:stats(u.id,c),b:board(c)})).sort((a,b)=>b.s.score-a.s.score);
   const weeks = cs.reduce((a,x)=>a+x.s.weeks,0);
-  let html = `<div class="row mehead"><div class="av" style="background:${avBg(u)};width:52px;height:52px;font-size:22px">${avIn(u)}</div><div style="flex:1;min-width:0"><h2 style="margin:0" class="pname">${esc(dn(u))}${u.born?`<img class="pflag" src="${flagUrl(u.born)}" alt="">`:''}</h2>${u.born?`<div class="sub">${esc(cname(u.born))}</div>`:''}</div>${u.id===ME?`<button class="sharesm" id="shareSm" onclick="location.hash='#/share'">${ico('plane',14,2.4)} Share my map</button>`:''}</div>${u.id!==ME?`<button class="btn" id="viewMap">🗺️ View ${esc(dn(u))}'s map</button><button class="btn ghost" onclick="location.hash='#/compare/${u.id}'">⚔️ Compare 1v1</button>`:''}
+  let html = `<div class="row mehead"><div class="av" style="background:${avBg(u)};width:52px;height:52px;font-size:22px">${avIn(u,0)}</div><div style="flex:1;min-width:0"><h2 style="margin:0" class="pname">${esc(dn(u))}${u.born?`<img class="pflag" src="${flagUrl(u.born)}" alt="">`:''}</h2></div>${u.id===ME?`<button class="sharesm" id="shareSm" onclick="location.hash='#/share'">${ico('plane',14,2.4)} Share my map</button>`:''}</div>${u.id!==ME?`<button class="btn" id="viewMap">🗺️ View ${esc(dn(u))}'s map</button><button class="btn ghost" onclick="location.hash='#/compare/${u.id}'">⚔️ Compare 1v1</button>`:''}
    ${(()=>{ const all=S.users.map(x=>allCountries().filter(c=>counted(c)&&stats(x.id,c)).length), cn=cs.filter(x=>counted(x.c)).length, pc=Math.ceil(100*(1+all.filter(n=>n>cn).length)/all.length); return `<div class="bpct">${ico('crown',16,2.4)}<span>Top <b>${pc}%</b> of Atlas users · ${cn} countries</span></div>`; })()}
    <div class="stat stat3"><div><b>${SUM.leads[u.id].length}</b><small>Top explorer</small></div><div><b>${cs.filter(x=>counted(x.c)).length}</b><small>Visited</small></div><div><b>${new Set(cs.map(x=>continentOf(x.c))).size}</b><small>Continents</small></div></div>`;
   if(u.id===ME) html += `<button class="btn" onclick="location.hash='#/recap'">${ico('cal',18,2.4)} My year recap</button>` + statsHTML() + milestonesHTML() + wishHTML();
@@ -1058,7 +1059,14 @@ function milestones(){
   const has = t => seen.includes(t), n = cs.length, cities = mine.reduce((a,t)=>a+(t.places||[]).filter(x=>rawType(t.country,x)==='City').length,0);
   const E = badgeEarned(ME), un = E.un.size, parkSet = new Set([...E.np]); mine.forEach(t=>{ if(t.country!=='USA') (t.places||[]).forEach(x=>{ if(rawType(t.country,x)==='National park') parkSet.add(t.country+':'+x); }); }); Object.keys(window.NAT_PARKS||{}).forEach(c=>extraOf(c,'np').forEach(x=>parkSet.add(c+':'+x)));
   const parks = parkSet.size, lived = new Set(mine.filter(t=>t.lived && t.country!==(me&&me.born)).map(t=>t.country)), born = me && me.born;
-  const fr = (v,g) => `${Math.min(v,g)}/${g}`, C = (c,i) => [i,c==='Oceania'?'Down under':c,'Visit a country in '+c, conts.has(c), conts.has(c)?'1/1':'0/1', 'Continents'];
+  const fr = (v,g) => `${Math.min(v,g)}/${g}`, best = a => a.reduce((m,x)=>x[0]/x[1]>m[0]/m[1]?x:m,[0,1]), frb = a => { const b=best(a); return `${b[0]}/${b[1]}`; };
+  const fullC = a => a.filter(x=>x[1]>0&&x[0]>=x[1]).length;
+  const npC = cs.map(c=>{ const s=stats(ME,c); return [s?s.parks:0, s?s.parkTotal:0]; }).filter(x=>x[1]>0);
+  const unC = cs.map(c=>{ const l=whcOf(c); return [l.filter(x=>E.un.has(x)).length, l.length]; }).filter(x=>x[1]>0);
+  const contTot = {}; FEATURES.forEach(f=>{ const c=codeOf(f); if(counted(c)&&!TERR_OF[c]){ const k=f.properties.CONTINENT; (contTot[k]=contTot[k]||new Set()).add(c); } });
+  const ctC = Object.keys(contTot).filter(k=>k!=='Antarctica'&&k!=='Seven seas (open ocean)').map(k=>[cs.filter(c=>contTot[k].has(c)).length, contTot[k].size]);
+  const trC = Object.keys(TERRLIST).map(c=>{ const sel=myPlaces(c); return [TERRLIST[c].filter(n=>hasPlace(c,sel,n)).length, TERRLIST[c].length]; });
+  const C = (c,i) => [i,c==='Oceania'?'Down under':c,'Visit a country in '+c, conts.has(c), conts.has(c)?'1/1':'0/1', 'Continents'];
   return [
     ['plane','First stamp','Visit your first country', n>=1, fr(n,1),'Countries'],
     ['pin','Getting going','Visit 5 countries', n>=5, fr(n,5),'Countries'],
@@ -1066,6 +1074,15 @@ function milestones(){
     ['crown','Jet setter','Visit 25 countries', n>=25, fr(n,25),'Countries'],
     ['book','Half century','Visit 50 countries', n>=50, fr(n,50),'Countries'],
     ['trophy','Centurion','Visit 100 countries', n>=100, fr(n,100),'Countries'],
+    ['trophy','Explorer 75','Visit 75 countries', n>=75, fr(n,75),'Countries'],
+    ['trophy','Explorer 150','Visit 150 countries', n>=150, fr(n,150),'Countries'],
+    ['globe','Continental sweep','Visit every country on a continent', fullC(ctC)>=1, frb(ctC),'Continents'],
+    ['tree','Park completionist','Visit every national park in a country', fullC(npC)>=1, frb(npC),'Heritage & nature'],
+    ['badge','Heritage completionist','Visit every UNESCO site in a country', fullC(unC)>=1, frb(unC),'Heritage & nature'],
+    ['badge','Heritage master','Complete the UNESCO list of 3 countries', fullC(unC)>=3, fr(fullC(unC),3),'Heritage & nature'],
+    ['badge','Heritage 50','Visit 50 UNESCO sites', un>=50, fr(un,50),'Heritage & nature'],
+    ['tree','Ranger 50','Visit 50 national parks', parks>=50, fr(parks,50),'Heritage & nature'],
+    ['pin','Island hopper','Visit every territory of a country', fullC(trC)>=1, frb(trC),'Life & travel'],
     ['swords','Three continents','Set foot on 3 continents', conts.size>=3, fr(conts.size,3),'Continents'],
     ['globe','Five continents','Set foot on 5 continents', conts.size>=5, fr(conts.size,5),'Continents'],
     ['trophy','Every continent','Reach all 6 inhabited continents', conts.size>=6, fr(conts.size,6),'Continents'],
