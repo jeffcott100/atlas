@@ -575,7 +575,7 @@ function showCountry(code){
   const tile = (ic,v,l) => `<div class="tile"><div class="ic">${ico(ic,18)}</div><b>${v}</b><small>${l}</small></div>`;
   let html = `<div class="chero">${banner(code)}${false?'':`<button class="wishstar${WISH.includes(code)?' on':''}" id="wishBtn" aria-label="${WISH.includes(code)?'On wishlist':'Add to wishlist'}" aria-pressed="${WISH.includes(code)}">${ico('star',18,2.4)}</button>`}${heroInfo(code)}</div>`;
   { const sc=S.users.map(u=>{ const s=stats(u.id,code); return s?s.score:0; }), my=mine?mine.score:0, pc=Math.ceil(100*(1+sc.filter(n=>n>my).length)/sc.length);
-    html += mine && pc<=20 ? `<div class="bpct">${ico('crown',16,2.4)}<span>You're in the top <b>${pc}%</b> of all Atlas explorers in ${esc(cname(code))}</span></div>` : ''; }
+    html += mine && pc<=20 ? `<div class="bpct">${ico('crown',16,2.4)}<span>Top <b>${pc}%</b></span></div>` : ''; }
   html += `<div class="tiles t3">${tile('star', mine?f1(mine.score)+'%':'–',ME===ME?'Your score':esc(dn(V))+"'s score")}${(n=>tile('plane', n, n===1?'Trip':'Trips'))(myTrips.filter(t=>!t.lived).length)}${(()=>{ const d = durLabel(mine ? mine.weeks : 0); return tile('cal', d.v, d.l[0].toUpperCase()+d.l.slice(1)); })()}</div>`;
   if(SPECIAL[code]) html += `<div class="tnote">${ico('globe',15,2.2)}<span>${esc(SPECIAL[code])}</span></div>`;
   else if(TERR[code]) html += `<div class="tnote">${ico('globe',15,2.2)}<span>Includes ${esc(terrNames(code))}.</span></div>`;
