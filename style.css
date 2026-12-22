@@ -1098,12 +1098,12 @@ body.sites #siteKey{flex-direction:column!important;align-items:center!important
 .gsw button.on{background:color-mix(in srgb,var(--jeff) 12%,#fff)}
 .gsw button.on svg,.gsw button b{color:var(--jeff)}
 
-/* sticky header: Back + X stay reachable while panel scrolls */
-.sheet .sheethead{position:sticky;top:-16px;height:0;z-index:30;margin:-16px -20px 0;pointer-events:none}
-.sheet .sheethead::before{content:"";position:absolute;left:0;right:0;top:0;height:56px;background:linear-gradient(var(--bg) 70%,transparent);pointer-events:none}
-.sheet .sheethead > *{pointer-events:auto}
-.sheet .sheethead .close,.sheet .sheethead .back{position:absolute;top:10px;z-index:3}
-.sheet.full .sheethead{top:calc(-14px - env(safe-area-inset-top));margin-top:calc(-14px - env(safe-area-inset-top))}
-.sheet.full .sheethead .close,.sheet.full .sheethead .back{top:calc(12px + env(safe-area-inset-top))}
-.sheet.full .sheethead::before{height:calc(60px + env(safe-area-inset-top))}
-@media(min-width:900px){.sheet .sheethead,.sheet.full .sheethead{top:-20px;margin:-20px -24px 0}.sheet .sheethead .close,.sheet.full .sheethead .close,.sheet .sheethead .back,.sheet.full .sheethead .back{top:12px}.sheet.full .sheethead::before{height:56px}}
+/* sticky header: real in-flow row (no overlap), pinned while panel scrolls */
+.sheet .sheethead{position:sticky;top:-16px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-16px -20px 6px;padding:10px 12px 8px;background:var(--bg);min-height:52px;box-sizing:border-box}
+.sheet .sheethead::after{content:"";position:absolute;left:0;right:0;top:100%;height:14px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
+.sheet .sheethead .close,.sheet .sheethead .back{position:static;flex:none}
+.sheet .sheethead .close{margin-left:auto}
+.sheet.full .sheethead{top:calc(-14px - env(safe-area-inset-top));margin-top:calc(-14px - env(safe-area-inset-top));padding-top:calc(12px + env(safe-area-inset-top))}
+.sheet #sheetBody,.sheet.full #sheetBody{padding-top:0}
+.sheet:has(.sheethead > .back) .mehead{margin-top:0}
+@media(min-width:900px){.sheet .sheethead,.sheet.full .sheethead{top:-20px;margin:-20px -24px 6px;padding:12px 12px 8px}}
