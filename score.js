@@ -1,4 +1,4 @@
-// ===== Atlas country score (v3.2). Ported from Jeff's approved model. =====
+// ===== Atlas country score (v3.3). Ported from Jeff's approved model. =====
 // B = share of a country's total importance you have captured (cities by rank + sites by tier).
 // score = 104*B^0.8 + time (presence+days <=20, repeat trips <=5) + living (<=30, grows with years), lightly scaled by B + icon bonus; cap 100.
 window.SCORE3 = (function(){
@@ -65,17 +65,20 @@ window.SCORE3 = (function(){
     const v1=Math.min(cnt[1],t1), v2=Math.min(cnt[2],t2), v3=Math.min(cnt[3],t3);
     let cm=0; for(let k=1;k<=n;k++) cm+=cw(k);
     const mass = cm + TW[1]*t1 + TW[2]*t2 + TW[3]*t3, parkGot = TW[2]*pk, siteGot = TW[1]*v1+TW[2]*v2+TW[3]*v3+parkGot, got = cityGot+siteGot;
-    const B = Math.min(1, got/mass), br = 104*Math.pow(B,0.8);
+    // v3.3: small catalogs (e.g. Montenegro, Iceland) use a steeper curve so one trip is not half the country; full completion still = 104.
+    const pe = 0.8 + 0.35*Math.max(0, Math.min(1, (60-mass)/32));
+    const B = Math.min(1, got/mass), br = 104*Math.pow(B,pe);
     // v3.2 time model: presence/time is only lightly scaled by breadth (g), so trips and living clearly count.
     // Trips: base for being there + days (diminishing) + repeat visits. Living: counts as presence and days, plus a
     // years term that grows past any trips-only total, so lived time always outweighs trips and never lowers the score.
     const tDays = ctx.weeks*7, lDays = ctx.livedMo*30.4, days = tDays + lDays, yrs = ctx.livedMo/12, g = 0.8 + 0.2*Math.min(1,3*B);
     const there = (ctx.trips>0 || ctx.livedMo>0) ? 1 : 0;
     const dDays = (there*11 + 9*(1-Math.exp(-days/30)))*g, dTrips = 5*(1-Math.exp(-Math.max(0,ctx.trips-1)/1.5))*g;
-    const lived = 30*(1-Math.exp(-yrs/2.5))*g;
+    // Home country (birth country): you are a local, so years there add only a little (<=6) on top of presence/days.
+    const lived = (ctx.home ? 6 : 30)*(1-Math.exp(-yrs/2.5))*g;
     const icon = 6*(1-Math.exp(-v1/0.7));
     const parts = {cities: got? br*cityGot/got : 0, sites: (got? br*(siteGot-parkGot)/got : 0)+icon, parks: got? br*parkGot/got : 0, depth:dDays, freq:dTrips, born:0, lived, icon};
-    return {B, parts, score: Math.min(100, br+dDays+dTrips+lived+icon), tiers:{t1,t2,t3,v1,v2,v3,n}, icons};
+    return {B, parts, score: Math.min(100, br+dDays+dTrips+lived+icon), tiers:{t1,t2,t3,v1,v2,v3,n,mass}, icons};
   }
   return {score, cw, CAT, ICONS};
 })();
