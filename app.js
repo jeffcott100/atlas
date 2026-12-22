@@ -551,7 +551,7 @@ let MAP = null;
 function openSheet(html, mode){ if(MAP){ MAP.remove(); MAP=null; } clearGlobeMarkers(); body.style.removeProperty('--uc'); body.innerHTML = html; sheet.className = 'sheet '+mode; sheet.scrollTop = 0; }
 function closeSheet(){ if(MAP){ MAP.remove(); MAP=null; } clearGlobeMarkers(); sheet.className = 'sheet hidden'; }
 $('#sheetClose').onclick = () => location.hash = '#/';
-(()=>{ const sb=document.createElement('button'); sb.id='sheetBack'; sb.className='back'; sb.setAttribute('aria-label','Back'); sb.innerHTML='‹ Back'; sb.onclick=goBack; $('#sheet').appendChild(sb);
+(()=>{ const sb=document.createElement('button'); sb.id='sheetBack'; sb.className='back'; sb.setAttribute('aria-label','Back'); sb.innerHTML='‹ Back'; sb.onclick=()=>{ if(/^#\/recap/.test(location.hash)){ if(((history.state&&history.state.d)||0)>0) history.back(); else location.replace('#/profile'); return; } goBack(); }; $('#sheet').appendChild(sb);
   const mb=document.createElement('button'); mb.id='mapBack'; mb.className='back'; mb.setAttribute('aria-label','Back'); mb.innerHTML='‹ Back'; mb.onclick=goBack; document.body.appendChild(mb);
   const syncBack=()=>document.body.classList.toggle('incountry', /^#\/country\//.test(location.hash)); addEventListener('hashchange',syncBack); syncBack();
   const ls=document.createElement('div'); ls.id='layers'; ls.innerHTML='<a href="#/" data-l="">🌍 Countries</a><a href="#/unesco" data-l="unesco">🏛️ UNESCO</a><a href="#/parks" data-l="parks">🏞️ US National Parks</a>'; document.body.appendChild(ls); })();
@@ -723,12 +723,12 @@ const GROUPS = [['City','🏙️ Cities'],['UNESCO','🏛️ UNESCO sites'],['Na
 // Display names without any parenthetical, e.g. "Anamalai (Indira Gandhi)" -> "Anamalai". Saved keys stay as-is.
 const ptxt = n => String(n).replace(/\s*[(（][^)）]*[)）]/g,'').trim() || String(n);
 // Search box that filters the chips inside one group (Cities / UNESCO) in the edit view and onboarding.
-const grpSearchHTML = (k, code) => `<div class="pksearch onbcq gqw">${ico('globe',16,2.2)}<input type="search" class="gq" placeholder="Search ${k==='City'||k==='city'?'cities':'UNESCO sites'} in ${esc(cname(code))}…" autocomplete="off"></div>`;
+const grpSearchHTML = (k, code) => `<div class="pksearch onbcq gqw">${ico('globe',16,2.2)}<input type="search" class="gq" placeholder="Search ${k==='City'||k==='city'?'cities':'UNESCO sites'}" autocomplete="off"></div>`;
 function bindGrpFilter(g, after){ const inp=g.querySelector('.gq, .cq'); if(!inp) return; inp.addEventListener('input', ()=>{ const v=anorm(inp.value);
   g.querySelectorAll('.pchips .pcard').forEach(b=>{ b.hidden = !!v && !anorm(ptxt(b.dataset.p||b.dataset.x||'')).startsWith(v); }); after&&after(); }); }
 // Top 10 by real-world fame (Wikidata sitelinks + annual visitors, assets/poprank.js); list order breaks ties.
 const popRank = (code, l) => { const c=window.POPRANK||{}; return [...l].map((it,i)=>[it,i]).sort((a,b)=>((c[b[0][0]]||0)-(c[a[0][0]]||0))||a[1]-b[1]).map(x=>x[0]); };
-const topSearch = (k, code) => `<div class="csrch"><input type="search" class="gq" placeholder="Search ${k==='UNESCO'?'UNESCO sites':'national parks'} in ${esc(cname(code))}…" autocomplete="off" aria-label="Search ${k==='UNESCO'?'UNESCO sites':'national parks'}"></div>`;
+const topSearch = (k, code) => `<div class="csrch"><input type="search" class="gq" placeholder="Search ${k==='UNESCO'?'UNESCO sites':'national parks'}" autocomplete="off" aria-label="Search ${k==='UNESCO'?'UNESCO sites':'national parks'}"></div>`;
 const SHOWALL = new Set(); // code|group with 'Show all' open
 const azSort = l => [...l].sort((a,b)=>ptxt(a[0]).localeCompare(ptxt(b[0]),undefined,{sensitivity:'base'}));
 function bindTopSearch(root){ root.querySelectorAll('.pgrp').forEach(g=>{ const inp=g.querySelector('.gq'), btn=g.querySelector('.gall');
@@ -758,9 +758,9 @@ function placeCards(code, sel){
   return `<div class="pcards">${GROUPS.map(([k,lbl],gi)=>{ const l = G[k]; if(!l.length && k!=='City') return '';
     const on = ([n,x]) => x ? extraOf(code,x).has(n) : hasPlace(code,sel,n), TOP = k!=='City' && k!=='Terr' && l.length>10, rk = TOP ? popRank(code,l) : l, top10 = new Set(TOP ? rk.slice(0,10) : l);
     const more = k==='City' ? topCities(code).map(c=>c[0]).filter(n=>!l.some(x=>x[0]===n)).map(n=>[n,'']) : [], full = l.concat(more), ord = azSort(full), key = code+'|'+k, SA = SHOWALL.has(key), ALLB = more.length;
-    return `<details class="pgrp${SA?' showall':''}" data-g="${k}"${TOP?' data-top="1"':''}${gi===0?' open':''}>${(h=>ALLB&&k==='City'?h.replace('</summary>',`<button type="button" class="gall gtop" data-key="${esc(key)}" data-lbl="Show all ${cityN(code)}">${SA?'Show top 10':`Show all ${cityN(code)}`}</button></summary>`):h)(grpHead(lbl, l.filter(on).length, full.length))}<div class="pchips">${ord.map(it=>{ const [n,x]=it, TA = TOP ? (top10.has(it)?' data-top="1"':(SA?'':' hidden')) : ALLB ? (top10.has(it)?' data-top="1"':(on(it)||SA?'':' hidden')) : '', T=k==='Terr'?TERRT:TYPES[k==='City'?'City':k==='UNESCO'?'UNESCO':'Parks & nature'], NAT=k==='Nature'?' nat':''; return x
+    return `<details class="pgrp${SA?' showall':''}" data-g="${k}"${TOP?' data-top="1"':''}${gi===0?' open':''}>${(h=>ALLB&&k==='City'?h.replace('</summary>',`<button type="button" class="gall gtop" data-key="${esc(key)}" data-lbl="Show all ${cityN(code)}">${SA?'Show top 10':`Show all ${cityN(code)}`}</button></summary>`):(ALLB||TOP)&&k!=='City'?h.replace('</summary>',`<button type="button" class="gall gtop" data-key="${esc(key)}" data-lbl="Show all ${full.length}">${SA?'Show top 10':`Show all ${full.length}`}</button></summary>`):h)(grpHead(lbl, l.filter(on).length, full.length))}<div class="pchips">${ord.map(it=>{ const [n,x]=it, TA = TOP ? (top10.has(it)?' data-top="1"':(SA?'':' hidden')) : ALLB ? (top10.has(it)?' data-top="1"':(on(it)||SA?'':' hidden')) : '', T=k==='Terr'?TERRT:TYPES[k==='City'?'City':k==='UNESCO'?'UNESCO':'Parks & nature'], NAT=k==='Nature'?' nat':''; return x
       ? `<button type="button" class="pcard xch${NAT}${on(it)?' on':''}"${TA} data-x="${esc(n)}" data-k="${x}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}</button>`
-      : `<button type="button" class="pcard${NAT}${on(it)?' on':''}"${TA} data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div>${(ALLB||TOP)&&k!=='City'?`<button type="button" class="chip gall" data-key="${esc(key)}" data-lbl="Show all ${full.length} A to Z">${SA?'Show top 10':`Show all ${full.length} A to Z`}</button>`:''}${k==='City'?citySearch(code):TOP?topSearch(k,code):''}</details>`; }).join('')}</div>`;
+      : `<button type="button" class="pcard${NAT}${on(it)?' on':''}"${TA} data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div>${k==='City'?citySearch(code):TOP?topSearch(k,code):''}</details>`; }).join('')}</div>`;
 }
 // Jurisdictions (states/provinces) and US National Parks: tick-off lists, saved per user, not scored
 const extraOf = (code, k) => new Set(((S.extra||{})[code+'|'+k])||[]);
@@ -861,7 +861,7 @@ function showPassport(){
    <div class="hsub">${conts.size} of 7 continents · top explorer in ${mine.filter(x=>x.lead).length}</div>
    <div class="cbar">${cs.map(([k,n])=>`<i style="flex:${n};background:${CC[k]||'#b9b2a6'}"></i>`).join('')}</div>
    <div class="ckey">${cs.map(([k,n])=>`<span><i style="background:${CC[k]||'#b9b2a6'}"></i>${esc(k)} <em>${n}</em></span>`).join('')}</div>
-   <div class="slabel"><span>Badges</span><a href="#/badges">See all</a></div>
+   <div class="slabel"><span>Badges</span></div>
    <a class="badgerow" href="#/badges"><span class="bi">${ico('badge',22)}</span><div><b>Badge collection</b><small>UNESCO sites and US National Parks</small></div>${ico('chev',18)}</a>
    <div class="slabel"><span>Stamps</span><span class="cnt">${mine.length}</span></div>
    <div class="seg pseg">${[['year','By year'],['continent','Continent'],['az','A to Z']].map(([k,l])=>`<button type="button" data-m="${k}" class="${pMode===k?'on':''}">${l}</button>`).join('')}</div>`;
@@ -893,12 +893,15 @@ const rcAv = u => `<span class="av rcav" style="background:${avBg(u)}">${avIn(u)
 function showLeaderboard(){
   const byV = LBSORT==='vis', rows = S.users.map(u=>({u, n:SUM.leads[u.id].length, visited:allCountries().filter(c=>stats(u.id,c)).length})).sort((a,b)=>byV ? b.visited-a.visited||b.n-a.n : b.n-a.n||b.visited-a.visited);
   let html = `<h2>Rankings</h2><h3 class="lbl">Head to head</h3>${vsPicker(null)}<h3>${esc(curG().name)}</h3><div class="seg" id="lbSort"><button data-s="top" class="${byV?'':'on'}">Top explorer</button><button data-s="vis" class="${byV?'on':''}">Countries visited</button></div><div class="lb">`;
-  html += rows.map((r,i)=>`<div class="card" style="cursor:pointer" onclick="location.hash='${r.u.id===ME?'#/profile/'+ME:'#/compare/'+r.u.id}'"><div class="row"><div class="rank">${i+1}</div><div class="av" style="background:${avBg(r.u)}">${avIn(r.u,2)}</div><div class="lbn"><b>${esc(dn(r.u))}</b><div class="sub lbfl">${SUM.leads[r.u.id].slice(0,8).map(c=>circFlag(c)).join('')}</div></div><div class="score">${byV?r.visited:r.n}</div></div></div>`).join('');
+  html += rows.map((r,i)=>{ const go=r.u.id===ME?'#/profile/'+ME:'#/compare/'+r.u.id, lead=new Set(SUM.leads[r.u.id]), vc=allCountries().filter(c=>stats(r.u.id,c)).sort((a,b)=>lead.has(b)-lead.has(a)||cname(a).localeCompare(cname(b)));
+    return `<div class="card lbrow" style="cursor:pointer" data-u="${r.u.id}"><div class="row"><div class="rank">${i+1}</div><div class="av" style="background:${avBg(r.u)}">${avIn(r.u,2)}</div><div class="lbn"><a class="lbname" href="${go}" title="${r.u.id===ME?'My profile':'Head to head with '+esc(dn(r.u))}">${esc(dn(r.u))}</a><div class="sub lbfl">${SUM.leads[r.u.id].slice(0,8).map(c=>circFlag(c)).join('')}</div></div><div class="score">${byV?r.visited:r.n}</div><span class="lbchev" aria-hidden="true">›</span></div><div class="lbx" hidden><div class="lbxh">${pl(vc.length,'country','countries')} visited · top explorer in ${lead.size}</div><div class="lbxl">${vc.map(c=>`<a class="lbxc${lead.has(c)?' lead':''}" href="#/country/${c}">${circFlag(c)}<span>${esc(cname(c))}</span>${lead.has(c)?ico('crown',11,2.6):''}</a>`).join('')||'<span class="sub">No countries yet</span>'}</div></div></div>`; }).join('');
   html += `</div><h3>Closest races</h3><div class="clist">`;
   const races = allCountries().map(c=>({c,b:board(c)})).filter(x=>x.b.length>1).sort((a,b)=>(a.b[0].score-a.b[1].score)-(b.b[0].score-b.b[1].score)).slice(0,6);
-  html += races.map(({c,b})=>`<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub rc">${rcAv(user(b[0].uid))}${esc(dn(user(b[0].uid)))} ${pct(b[0].score)} vs ${rcAv(user(b[1].uid))}${esc(dn(user(b[1].uid)))} ${pct(b[1].score)}</div></div><div class="score" style="font-size:14px;color:var(--gold)">+${f1(b[0].score-b[1].score)}</div></div></div>`).join('');
+  html += races.map(({c,b})=>`<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub rc">${rcAv(user(b[0].uid))}${esc(dn(user(b[0].uid)))} ${pct(b[0].score)}<span class="rcvs">vs</span>${rcAv(user(b[1].uid))}${esc(dn(user(b[1].uid)))} ${pct(b[1].score)}</div></div><div class="score" style="font-size:14px;color:var(--gold)">+${f1(b[0].score-b[1].score)}</div></div></div>`).join('');
   openSheet(html+'</div>', 'full');
   body.querySelectorAll('#lbSort button').forEach(b=>b.onclick=()=>{ const st=body.scrollTop; LBSORT=b.dataset.s; showLeaderboard(); body.scrollTop=st; });
+  body.querySelectorAll('.lbrow').forEach(c=>{ c.onclick=e=>{ if(e.target.closest('a')) return; const x=c.querySelector('.lbx'), o=x.hidden; x.hidden=!o; c.classList.toggle('open',o); }; });
+  const lbSize=()=>body.querySelectorAll('.lbrow').forEach(c=>{ const n=c.querySelector('.lbn'), a=c.querySelector('.row>.av'); if(n&&a&&n.offsetHeight){ const h=n.offsetHeight; a.style.width=a.style.height=h+'px'; a.style.flex='0 0 '+h+'px'; } }); lbSize(); requestAnimationFrame(lbSize); if(document.fonts) document.fonts.ready.then(lbSize);
 }
 function showProfile(uid){
   const u = user(uid) || user(ME), cs = allCountries().filter(c=>stats(u.id,c)).map(c=>({c,s:stats(u.id,c),b:board(c)})).sort((a,b)=>b.s.score-a.s.score);
@@ -911,7 +914,7 @@ function showProfile(uid){
   if(u.id===ME) html += `<label>Profile picture</label><div class="avpick"><button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" alt="${k}"></button>`).join('')}</div>`;
   if(u.id===ME){ const taken = {}; S.users.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
     html += `<label>Your color</label><div class="sub">20 colors for groups of up to 20. Each member has their own.</div><div class="swatches">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${c}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}>${t?`<span>${esc(t[0])}</span>`:''}</button>`; }).join('')}</div>`; }
-  html += `<h3>Countries</h3><div class="clist">` + cs.map(({c,s,b})=>{ const lead=b[0].uid===u.id; return `<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${pl(s.trips,'trip')} · ${+s.weeks.toFixed(1)} wk · ${lead?'<span style="color:'+u.color+'">top explorer</span>':'#'+(b.findIndex(x=>x.uid===u.id)+1)+' of '+b.length}</div></div><div class="score" style="font-size:16px">${pct(s.score)}</div></div></div>`; }).join('') + `</div>`;
+  html += `<h3>Countries</h3><div class="clist">` + cs.map(({c,s,b})=>{ const lead=b[0].uid===u.id; return `<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${pl(s.trips,'trip')} · ${+s.weeks.toFixed(1)} wk · ${lead?'<span class="tecrown" title="Top explorer" aria-label="Top explorer">'+ico('crown',13,2.4)+'</span>':'#'+(b.findIndex(x=>x.uid===u.id)+1)+' of '+b.length}</div></div><div class="score" style="font-size:16px">${pct(s.score)}</div></div></div>`; }).join('') + `</div>`;
   if(u.id===ME){
     html += `<button class="btn ghost" id="resetBtn">Reset demo data</button>`;
   }
@@ -1151,15 +1154,25 @@ async function drawRecap(year){
   [[d.cs.filter(counted).length,'Countries'],[d.fresh.filter(counted).length,'New countries'],[yearBadges(year).length,'Badges']].forEach(([v,l],i)=>{ const bx=110+i*(bw+20);
     x.fillStyle=mix(coral,.88); x.beginPath(); x.roundRect(bx,by,bw,190,32); x.fill(); x.textAlign='center';
     x.fillStyle=dark(coral); x.font='700 100px Fredoka, sans-serif'; x.fillText(v,bx+bw/2,by+118); x.fillStyle=dark(coral); x.font='800 28px Nunito, sans-serif'; { let fz=28; while(x.measureText(l.toUpperCase()).width>bw-24 && --fz>14) x.font=`800 ${fz}px Nunito, sans-serif`; } x.fillText(l.toUpperCase(),bx+bw/2,by+162); x.textAlign='left'; });
-  x.fillStyle=ink; x.font='800 32px Nunito, sans-serif'; x.fillText('FLAGS COLLECTED',110,770);
+  const drawFlag=(c,im,fx,fy,fw,fh,rr)=>{ x.save(); x.beginPath(); x.roundRect(fx,fy,fw,fh,rr); x.clip();
+    if(im){ const iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height, k=Math.min(fw/iw,fh/ih), dw=iw*k, dh=ih*k; x.drawImage(im,fx+(fw-dw)/2,fy+(fh-dh)/2,dw,dh); } else { const fc=flagColors(c); fc.forEach((col,k)=>{ x.fillStyle=col; x.fillRect(fx+k*fw/3,fy,fw/3+1,fh); }); }
+    x.restore(); x.strokeStyle='#ece5d8'; x.lineWidth=3; x.beginPath(); x.roundRect(fx,fy,fw,fh,rr); x.stroke(); };
+  const more=(t,bx,byy,bw,bh)=>{ x.fillStyle='#f1eadf'; x.beginPath(); x.roundRect(bx,byy,bw,bh,14); x.fill(); x.fillStyle=soft; x.textAlign='center'; x.font='800 24px Nunito, sans-serif'; x.fillText(t,bx+bw/2,byy+bh/2+9); x.textAlign='left'; };
+  // Countries visited: one strip of small flags
+  x.fillStyle=ink; x.font='800 32px Nunito, sans-serif'; x.fillText('COUNTRIES VISITED',110,760);
   const imgs = await Promise.all(d.cs.map(c=>loadImg(flagUrl(c))));
-  const n=d.cs.length, cols=n<=4?4:n<=10?5:6, fw=Math.floor((W-220-(cols-1)*20)/cols), fh=Math.round(fw*2/3), rows=Math.min(Math.ceil(n/cols), Math.floor(262/(fh+50))||1);
-  d.cs.slice(0,cols*rows).forEach((c,i)=>{ const fx=110+(i%cols)*(fw+20), fy=795+Math.floor(i/cols)*(fh+50);
-    x.save(); x.beginPath(); x.roundRect(fx,fy,fw,fh,14); x.clip();
-    if(imgs[i]){ const im=imgs[i], iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height, k=Math.min(fw/iw,fh/ih), dw=iw*k, dh=ih*k; x.drawImage(im,fx+(fw-dw)/2,fy+(fh-dh)/2,dw,dh); } else { const fc=flagColors(c); fc.forEach((col,k)=>{ x.fillStyle=col; x.fillRect(fx+k*fw/3,fy,fw/3+1,fh); }); }
-    x.restore(); x.strokeStyle='#ece5d8'; x.lineWidth=3; x.beginPath(); x.roundRect(fx,fy,fw,fh,14); x.stroke();
-    const nm=cname(c); x.fillStyle=ink; x.textAlign='center'; x.font=`700 ${cols>=6?20:22}px Nunito, sans-serif`; let t=nm; while(x.measureText(t).width>fw+14&&t.length>3) t=t.slice(0,-2); x.fillText(t===nm?t:t.trim()+'…',fx+fw/2,fy+fh+30); x.textAlign='left'; });
-  if(!n){ x.fillStyle=soft; x.font='700 34px Nunito, sans-serif'; x.fillText('No trips logged this year yet',110,860); }
+  const n=d.cs.length;
+  { const cols=9, fw=Math.floor((W-220-(cols-1)*14)/cols), fh=Math.round(fw*2/3), cap=n>cols?cols-1:cols;
+    d.cs.slice(0,cap).forEach((c,i)=>drawFlag(c,imgs[i],110+i*(fw+14),782,fw,fh,10));
+    if(n>cols) more('+'+(n-cap),110+cap*(fw+14),782,fw,fh);
+    if(!n){ x.fillStyle=soft; x.font='700 30px Nunito, sans-serif'; x.fillText('No trips logged this year yet',110,822); } }
+  // New flags collected: first visits this year, with names
+  x.fillStyle=ink; x.font='800 32px Nunito, sans-serif'; x.fillText('NEW FLAGS COLLECTED',110,900);
+  { const fr=d.fresh, fi=fr.map(c=>imgs[d.cs.indexOf(c)]), m=fr.length, cols=6, fw=Math.floor((W-220-(cols-1)*20)/cols), fh=Math.round(fw*2/3), cap=m>cols?cols-1:cols;
+    fr.slice(0,cap).forEach((c,i)=>{ const fx=110+i*(fw+20), fy=922; drawFlag(c,fi[i],fx,fy,fw,fh,12);
+      const nm=cname(c); x.fillStyle=ink; x.textAlign='center'; x.font='700 20px Nunito, sans-serif'; let t=nm; while(x.measureText(t).width>fw+14&&t.length>3) t=t.slice(0,-2); x.fillText(t===nm?t:t.trim()+'…',fx+fw/2,fy+fh+28); x.textAlign='left'; });
+    if(m>cols) more('+'+(m-cap)+' more',110+cap*(fw+20),922,fw,fh);
+    if(!m){ x.fillStyle=soft; x.font='700 30px Nunito, sans-serif'; x.fillText('No new countries this year',110,962); } }
   { const nb=yearBadges(year), by0=1080; x.fillStyle=ink; x.font='800 32px Nunito, sans-serif'; x.fillText('BADGES COLLECTED',110,by0);
     if(!nb.length){ x.fillStyle=soft; x.font='700 30px Nunito, sans-serif'; x.fillText('No new badges this year',110,by0+62); }
     const cols=3, cw=(W-220-2*20)/3, show=nb.length>6?nb.slice(0,5):nb, icons=await Promise.all(show.map(b=>loadImg('data:image/svg+xml,'+encodeURIComponent(ico(b.i,40,2.2).replace('class="ico" ','xmlns="http://www.w3.org/2000/svg" ').replace(/currentColor/g,dark(coral)))))) ;
@@ -1173,7 +1186,7 @@ async function drawRecap(year){
 }
 async function showRecap(y){
   const yrs = recapYears(), year = +y || yrs[0] || new Date().getFullYear(), prevImg = (document.getElementById('recapImg')||{}).src || '';
-  openSheet(`<h2>Year recap</h2><div class="sub">A card of your year, sized for stories and feeds.</div><div class="vspick yrs">${yrs.map(v=>`<a class="vsp${v===year?' on':''}" style="--c:var(--jeff)" href="#/recap/${v}">${v}</a>`).join('')}</div><div class="sharewrap recapwrap"><img id="recapImg" alt="Year recap card"></div><button class="btn" id="rShare">${ico('plane',18,2.4)} Share</button><button class="btn ghost" id="rDl">Download PNG</button>`,'full');
+  openSheet(`<h2>Year recap</h2><div class="sub">A card of your year, sized for stories and feeds.</div><div class="vspick yrs">${yrs.map(v=>`<a class="vsp${v===year?' on':''}" style="--c:var(--jeff)" href="#/recap/${v}" onclick="event.preventDefault();location.replace('#/recap/${v}')">${v}</a>`).join('')}</div><div class="sharewrap recapwrap"><img id="recapImg" alt="Year recap card"></div><button class="btn" id="rShare">${ico('plane',18,2.4)} Share</button><button class="btn ghost" id="rDl">Download PNG</button>`,'full');
   if(prevImg && $('#recapImg')) $('#recapImg').src = prevImg;
   try{ await document.fonts.ready; }catch(e){}
   const cv = await drawRecap(year); if(location.hash.indexOf('#/recap')) return;
@@ -1570,3 +1583,18 @@ window.__passport = { stats, board, summary, placesOf, get S(){ return S; } };
   document.addEventListener('mouseover',e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); el?show(el):hide(); });
   document.addEventListener('touchstart',e=>{ const el=e.target.closest&&e.target.closest('[data-tip]'); if(!el) return hide(); show(el); clearTimeout(tm); tm=setTimeout(hide,1600); },{passive:true});
   addEventListener('scroll',hide,true); addEventListener('hashchange',hide); })();
+// r117 mobile: stack map controls under the header and fold Map/Streets + Flat/Globe into a gear menu
+(()=>{ const g=document.createElement('button'); g.id='mapGear'; g.type='button'; g.setAttribute('aria-label','Map settings');
+  g.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>';
+  document.body.appendChild(g);
+  const B=document.body, close=()=>B.classList.remove('gearopen');
+  g.onclick=e=>{ e.stopPropagation(); B.classList.toggle('gearopen'); lay(); };
+  document.addEventListener('click',e=>{ if(B.classList.contains('gearopen') && !e.target.closest('#baseToggle') && !e.target.closest('#mapGear')) close(); });
+  addEventListener('hashchange',close);
+  function lay(){ const t=document.getElementById('top'), ls=document.getElementById('layers'); if(!t) return;
+    const y0=Math.round(t.getBoundingClientRect().bottom)+8, lv=ls && getComputedStyle(ls).display!=='none' && ls.offsetHeight;
+    B.style.setProperty('--ly1', y0+'px'); B.style.setProperty('--ly2', (lv ? y0+ls.offsetHeight+8 : y0)+'px'); }
+  window.mapLay=lay; addEventListener('resize',lay); addEventListener('hashchange',()=>{ lay(); setTimeout(lay,60); setTimeout(lay,400); });
+  const t=document.getElementById('top'); if(t && window.ResizeObserver) new ResizeObserver(lay).observe(t); lay(); setTimeout(lay,800); setTimeout(lay,2500);
+})();
+
