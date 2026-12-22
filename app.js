@@ -386,7 +386,7 @@ function applyProj(reset){
 // Mobile world view: size the card to the world's Mercator aspect and fit lon -170..190, lat -56..78 with no empty band.
 let WORLDMODE = false;
 const WB = [[-170,-56],[190,78]];
-function mobileWorld(on, keep){
+function mobileWorld(on, keep, stay){
   if(!G) return;
   const el = $('#globe'), mob = innerWidth<600, was = WORLDMODE;
   WORLDMODE = on && mob;
@@ -396,6 +396,7 @@ function mobileWorld(on, keep){
     el.style.height=''; const lg=$('#legend');
     const lt = lg ? lg.getBoundingClientRect().top : innerHeight-120;
     el.style.bottom=Math.round(innerHeight-lt+8)+'px'; G.resize(); if(window.mapLay) mapLay();
+    if(stay) return; // keep current map position when closing a country panel
     if(keep && was) return; // r120: leaving UNESCO/Parks keeps the current view
     const my = l => Math.log(Math.tan(Math.PI/4 + l*Math.PI/360));
     if(PROJ==='globe'){ G.setMinZoom(0); fitGlobe(); return; }
@@ -578,7 +579,7 @@ function route(){
   closeMenu();
   if(H2H && h[0]!=='compare' && !(h[0]==='country')) setH2H(null);
   navState(h); document.querySelectorAll('#layers a').forEach(a=>a.classList.toggle('on', a.dataset.l===(['unesco','parks'].includes(h[0])?h[0]:'')));
-  document.body.classList.toggle('incountry', h[0]==='country' && !!h[1]); mobileWorld(!(h[0]==='country' && h[1]), !!SITES && !['unesco','parks','badges'].includes(h[0])); if(SITES && h[0]!=='unesco' && h[0]!=='parks' && h[0]!=='badges'){ SITEALL=false; setSites(null); }
+  document.body.classList.toggle('incountry', h[0]==='country' && !!h[1]); mobileWorld(!(h[0]==='country' && h[1]), !!SITES && !['unesco','parks','badges'].includes(h[0]), route.wasC && !(h[0]==='country' && h[1])); route.wasC = h[0]==='country' && !!h[1]; if(SITES && h[0]!=='unesco' && h[0]!=='parks' && h[0]!=='badges'){ SITEALL=false; setSites(null); }
   setOpen(h[0]==='country' && h[1] ? h[1] : null);
   if(h[0]==='country' && h[1]) return showCountry(h[1]);
   hideCelebrate();
