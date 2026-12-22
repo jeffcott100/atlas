@@ -5,7 +5,8 @@ const load=()=>{ try{ return JSON.parse(localStorage.getItem(RK))||{}; }catch(e)
 const store=(code,n,v)=>{ const d=load(), k=code+'|'+n; v?d[k]=v:delete d[k]; localStorage.setItem(RK,JSON.stringify(d)); };
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GR={City:['#7fb7d6','#dcecf3'],UNESCO:['#b9a6d6','#eeeaf3'],Nature:['#8fc9a0','#e3f3e6']};
-const ICO={'love':'❤️','rec':'👍','no':'👎'};
+const ICO={'love':'❤️','rec':'👍','no':'👎','neutral':'😐'};
+const norm=v=>v==='skipped'||v==='skip'?'neutral':v;
 let WHCI=null, H={};
 const typeOf=(c,n)=>H.typeOf(c,n), cname=c=>H.cname(c), iso2=c=>H.iso2(c), ptxt=n=>H.ptxt?H.ptxt(n):n, avSrc=k=>H.avSrc(k), bannerUrl=c=>H.bannerUrl?H.bannerUrl(c):'', npIcon=n=>H.npIcon?H.npIcon(n):'';
 const whcIco=n=>{ if(!WHCI){ WHCI={}; (window.WHC||[]).forEach(r=>{ WHCI[r[0]]=[r[5],r[4]]; }); } return WHCI[n]; };
@@ -26,7 +27,7 @@ function items(code,places,extras){ const out=[], seen=new Set();
 function open(o){ H=o.h||{}; const code=o.code, P=items(code,o.places,o.extras); if(!P.length) return;
   const N=P.length, cn=cname(code), fl=flagSrc(code), d=new Date(String(o.start||'').length>=7?String(o.start).slice(0,10)+'T12:00':Date.now()), dt=isNaN(d)?new Date():d;
   const mon=dt.toLocaleDateString('en-US',{month:'long',year:'numeric'}), short=dt.toLocaleDateString('en-US',{month:'short',year:'numeric'});
-  const R0=load(), R=P.map(p=>R0[code+'|'+p.n]||null); let i=0;
+  const R0=load(), R=P.map(p=>norm(R0[code+'|'+p.n])||'neutral'); let i=0;
   const me=H.me, mc=H.countries||0, mp=H.nplaces||0;
   const ak=localStorage.getItem('atlas.avatar');
   const head=cls=>`<div class="trip ${cls}">${fl?`<img class="tf" src="${fl}" alt="">`:''}<div><b>${E(cn)} · ${N} place${N===1?'':'s'}</b>${E(mon)}</div></div>`;
@@ -35,8 +36,8 @@ function open(o){ H=o.h||{}; const code=o.code, P=items(code,o.places,o.extras);
    <div class="screen"><div class="top"><button class="x" data-a="close" aria-label="Close">✕</button><h1>Rate your trip</h1><div class="prog"></div></div>
     <div class="bar"><i></i></div><div class="hints"><span class="l">◀ Don't recommend</span><span class="r">Recommend ▶</span></div>
     <div class="deck"></div>
-    <div class="acts"><button class="n" data-a="left" title="Don't recommend" aria-label="Don't recommend">👎</button><button class="s" data-a="skip" title="Skip" aria-label="Skip">Skip</button><button class="y" data-a="right" title="Recommend" aria-label="Recommend">👍</button></div>
-    <div class="lbls"><span>Don't</span><span class="s">Skip</span><span>Recommend</span></div>
+    <div class="acts"><button class="n" data-a="left" title="Don't recommend" aria-label="Don't recommend">👎</button><button class="s" data-a="neutral" title="Neutral" aria-label="Neutral">😐</button><button class="y" data-a="right" title="Recommend" aria-label="Recommend">👍</button></div>
+    <div class="lbls"><span>Don't</span><span class="s">Neutral</span><span>Recommend</span></div>
     <div class="panel" data-p="entry">${head('ptrip')}<div class="big">✅</div><h2>Trip saved!</h2><p>Swipe through your ${N} place${N===1?'':'s'} so friends<br>know what's worth it. Tap ❤️ if you loved it.</p><div class="thumbs">${P.map(p=>`<img src="${E(p.art)}" alt="">`).join('')}</div><button class="cta" data-a="start">Start swiping</button><button class="later" data-a="close">Maybe later</button></div>
     <div class="panel tall hide" data-p="done"></div></div></div>`;
   document.body.appendChild(root);
@@ -51,22 +52,22 @@ function open(o){ H=o.h||{}; const code=o.code, P=items(code,o.places,o.extras);
     if(i>=N) return finish(); if(i+1<N){ const u=mk(i+1); u.classList.add('under'); deck.append(u); } const c=mk(i); deck.append(c); drag(c); }
   const stamps=(c,dx)=>{ const s=c.querySelectorAll('.stamp'); s[0].style.opacity=Math.max(0,dx/100); s[1].style.opacity=Math.max(0,-dx/100); };
   function fly(dir){ const c=deck.querySelector('.card:not(.under)'); if(!c||c.dataset.gone) return; c.dataset.gone=1;
-    if(dir!=='skip'){ R[i]=dir==='love'?'love':dir==='right'?'rec':'no'; store(code,P[i].n,R[i]); }
+    R[i]=dir==='love'?'love':dir==='right'?'rec':dir==='left'?'no':'neutral'; store(code,P[i].n,R[i]);
     const mv=dir==='left'?'left':'right'; if(dir==='left'||dir==='right') stamps(c,mv==='right'?120:-120);
-    c.style.transition='transform .4s ease-in,opacity .4s'; c.style.transform=dir==='skip'?'translateY(-120%) scale(.9)':mv==='right'?'translate(160%,-10%) rotate(25deg)':'translate(-160%,-10%) rotate(-25deg)'; c.style.opacity=0;
+    c.style.transition='transform .4s ease-in,opacity .4s'; c.style.transform=dir==='neutral'?'translateY(-120%) scale(.9)':mv==='right'?'translate(160%,-10%) rotate(25deg)':'translate(-160%,-10%) rotate(-25deg)'; c.style.opacity=0;
     const u=deck.querySelector('.under'); if(u){ u.style.transition='transform .3s'; u.style.transform='none'; } setTimeout(()=>{ i++; render(); },380); }
   function drag(c){ let sx,sy,on=false,dx=0;
     c.addEventListener('pointerdown',e=>{ on=true; sx=e.clientX; sy=e.clientY; c.setPointerCapture(e.pointerId); c.style.transition='none'; });
     c.addEventListener('pointermove',e=>{ if(!on) return; dx=e.clientX-sx; const dy=e.clientY-sy; c.style.transform=`translate(${dx}px,${dy*.3}px) rotate(${dx/14}deg)`; stamps(c,dx); });
     const end=()=>{ if(!on) return; on=false; if(dx>90) fly('right'); else if(dx<-90) fly('left'); else { c.style.transition='transform .25s'; c.style.transform=''; stamps(c,0); } dx=0; };
     c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end); }
-  function finish(){ const cnt=v=>R.filter(x=>x===v).length, lv=cnt('love'), y=cnt('rec'), n=cnt('no'), sk=N-lv-y-n, dn=$('[data-p=done]');
+  function finish(){ const cnt=v=>R.filter(x=>x===v).length, lv=cnt('love'), y=cnt('rec'), n=cnt('no'), sk=cnt('neutral'), dn=$('[data-p=done]');
     $('.bar i').style.width='100%'; deck.innerHTML='';
-    dn.innerHTML=`${head('ptrip')}<div class="big">🎉</div><h2>Trip rated!</h2><p>Friends will see your picks.</p><div class="sum"><div><b>${lv}</b><span>❤️ loved</span></div><div><b>${y}</b><span>👍 recommended</span></div><div><b>${n}</b><span>👎 don't</span></div>${sk?`<div><b>${sk}</b><span>⏭ skipped</span></div>`:''}</div><div class="list">${P.map((p,k)=>`<button type="button" data-k="${k}" title="Tap to change"><img src="${E(p.art)}" alt="">${E(ptxt(p.n))}<em>${ICO[R[k]]||'–'}</em></button>`).join('')}</div><button class="cta" data-a="close">Done</button>`;
-    dn.querySelectorAll('.list button').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k, nx={null:'love',love:'rec',rec:'no',no:null}[R[k]]; R[k]=nx; store(code,P[k].n,nx); finish(); });
+    dn.innerHTML=`${head('ptrip')}<div class="big">🎉</div><h2>Trip rated!</h2><p>Friends will see your picks.</p><div class="sum"><div><b>${lv}</b><span>❤️ loved</span></div><div><b>${y}</b><span>👍 recommended</span></div><div><b>${n}</b><span>👎 don't</span></div><div><b>${sk}</b><span>😐 neutral</span></div></div><div class="list">${P.map((p,k)=>`<div class="row"><img src="${E(p.art)}" alt="">${E(ptxt(p.n))}<button type="button" class="ico" data-k="${k}" title="Tap to change rating" aria-label="Change rating">${ICO[R[k]]}</button></div>`).join('')}</div><button class="cta" data-a="close">Done</button>`;
+    dn.querySelectorAll('.list .ico').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k, nx={love:'rec',rec:'no',no:'neutral',neutral:'love'}[R[k]]||'love'; R[k]=nx; store(code,P[k].n,nx); b.textContent=ICO[nx]; const t=dn.querySelectorAll('.sum b'); ['love','rec','no','neutral'].forEach((v,j)=>t[j].textContent=cnt(v)); });
     dn.classList.remove('hide'); }
   root.addEventListener('click',e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const v=a.dataset.a;
     if(v==='close') close(); else if(v==='start'){ $('[data-p=entry]').classList.add('hide'); i=0; render(); } else fly(v); });
   $('.prog').textContent='1/'+N; }
-window.AtlasRate={open, get:(code,n)=>load()[code+'|'+n]||null};
+window.AtlasRate={open, get:(code,n)=>norm(load()[code+'|'+n])||null};
 })();
