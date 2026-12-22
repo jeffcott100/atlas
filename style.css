@@ -945,3 +945,29 @@ body.sites #siteKey{gap:12px;padding:6px 16px;line-height:1.2}
 #hflags .hf{width:18px!important;height:18px!important}
 #hflags .hfmore{left:calc(10*18px + 9*5px + 5px)!important;top:0}
 }
+/* Country About block + expanded site popout */
+.about{background:#fff;border:2px solid var(--line);border-radius:22px;padding:14px}
+.about p{font-size:14px;line-height:1.45;color:var(--ink);margin-bottom:12px}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.fact{background:var(--bg);border-radius:14px;padding:8px 10px;min-width:0}
+.fact small{display:block;font:900 10px Nunito;letter-spacing:1.1px;text-transform:uppercase;color:var(--soft)}
+.fact b{font-size:14px;display:block;overflow-wrap:anywhere}
+.tops{display:flex;gap:8px;margin-top:12px}
+.top3{flex:1;min-width:0;background:var(--bg);border:0;border-radius:14px;padding:8px;text-align:center;font:800 12px Nunito;color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
+.top3:hover{background:var(--line)}
+.top3 img{width:44px;height:44px;display:block;margin:0 auto 4px}
+.about .src{font:700 10.5px Nunito;color:var(--soft);margin-top:10px}
+.sxpop .maplibregl-popup-content{padding:0;border-radius:16px;overflow:hidden;width:300px;max-width:calc(100vw - 32px)}
+.sxpop .rcard{max-width:none;width:auto;min-width:0}
+.sx{padding:0 12px 12px;font-family:Nunito,sans-serif;color:var(--ink)}
+.sxtags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.sxtags span{font:800 11px Nunito;padding:3px 8px;border-radius:999px;background:var(--bg);color:var(--soft)}
+.sxtags .cultural{background:#fde6e2;color:#c2513f}.sxtags .natural{background:#dff2e1;color:#2c7a39}.sxtags .mixed{background:#fbe2a6;color:#8a6510}
+.sx p{font-size:13px;line-height:1.45;color:var(--ink);margin:0 0 10px}
+.sxl{font:900 10px Nunito;letter-spacing:1.1px;text-transform:uppercase;color:var(--soft);margin-bottom:6px}
+.nchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.nchip{display:inline-flex;align-items:center;gap:5px;background:#fff;border:2px solid var(--line);border-radius:999px;padding:3px 9px 3px 3px;font:800 12px Nunito;color:var(--ink);cursor:pointer}
+.nchip:hover{border-color:var(--soft)}
+.nchip img{width:22px;height:22px}
+.sxbtn{width:100%;margin:0;padding:10px}
+.sxbtn.done{background:#fff;color:var(--ink);border:2px solid var(--line)}
