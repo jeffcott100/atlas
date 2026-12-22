@@ -1,4 +1,4 @@
-// Trip ratings swipe deck: after a trip is saved, rate each place once (Loved / Recommend / Don't). localStorage only, never scored.
+// Trip ratings swipe deck: after a trip is saved, rate each place once (❤️ / 👍 / 😐 / 👎). localStorage only, never scored.
 (function(){
 const RK='atlas.ratings';
 const load=()=>{ try{ return JSON.parse(localStorage.getItem(RK))||{}; }catch(e){ return {}; } };
@@ -34,10 +34,9 @@ function open(o){ H=o.h||{}; const code=o.code, P=items(code,o.places,o.extras);
   const root=document.createElement('div'); root.id='rateDeck'; root.setAttribute('role','dialog'); root.setAttribute('aria-label','Rate your trip');
   root.innerHTML=`<div class="wrap"><div class="prof"><div class="me"><span class="av" style="background:${E(me&&me.color||'#f08a7e')}">${ak?`<img src="${avSrc(ak)}" alt="">`:E((me&&me.name||'M')[0])}</span><div><h2>${E(me&&me.name||'Me')}</h2><small>${mp} places · ${mc} countries</small></div></div>${head('')}</div>
    <div class="screen"><div class="top"><button class="x" data-a="close" aria-label="Close">✕</button><h1>Rate your trip</h1><div class="prog"></div></div>
-    <div class="bar"><i></i></div><div class="hints"><span class="l">◀ Don't recommend</span><span class="r">Recommend ▶</span></div>
+    <div class="bar"><i></i></div><div class="hints"><span class="l">◀ 👎</span><span class="r">👍 ▶</span></div>
     <div class="deck"></div>
-    <div class="acts"><button class="n" data-a="left" title="Don't recommend" aria-label="Don't recommend">👎</button><button class="s" data-a="neutral" title="Neutral" aria-label="Neutral">😐</button><button class="y" data-a="right" title="Recommend" aria-label="Recommend">👍</button></div>
-    <div class="lbls"><span>Don't</span><span class="s">Neutral</span><span>Recommend</span></div>
+    <div class="acts"><button class="n" data-a="left" aria-label="Thumbs down">👎</button><button class="s" data-a="neutral" aria-label="Meh">😐</button><button class="y" data-a="right" aria-label="Thumbs up">👍</button></div>
     <div class="panel" data-p="entry">${head('ptrip')}<div class="big">✅</div><h2>Trip saved!</h2><p>Swipe through your ${N} place${N===1?'':'s'} so friends<br>know what's worth it. Tap ❤️ if you loved it.</p><div class="thumbs">${P.map(p=>`<img src="${E(p.art)}" alt="">`).join('')}</div><button class="cta" data-a="start">Start swiping</button><button class="later" data-a="close">Maybe later</button></div>
     <div class="panel tall hide" data-p="done"></div></div></div>`;
   document.body.appendChild(root);
@@ -63,7 +62,7 @@ function open(o){ H=o.h||{}; const code=o.code, P=items(code,o.places,o.extras);
     c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end); }
   function finish(){ const cnt=v=>R.filter(x=>x===v).length, lv=cnt('love'), y=cnt('rec'), n=cnt('no'), sk=cnt('neutral'), dn=$('[data-p=done]');
     $('.bar i').style.width='100%'; deck.innerHTML='';
-    dn.innerHTML=`${head('ptrip')}<div class="big">🎉</div><h2>Trip rated!</h2><p>Friends will see your picks.</p><div class="sum"><div><b>${lv}</b><span>❤️ loved</span></div><div><b>${y}</b><span>👍 recommended</span></div><div><b>${n}</b><span>👎 don't</span></div><div><b>${sk}</b><span>😐 neutral</span></div></div><div class="list">${P.map((p,k)=>`<div class="row"><img src="${E(p.art)}" alt="">${E(ptxt(p.n))}<button type="button" class="ico" data-k="${k}" title="Tap to change rating" aria-label="Change rating">${ICO[R[k]]}</button></div>`).join('')}</div><button class="cta" data-a="close">Done</button>`;
+    dn.innerHTML=`${head('ptrip')}<div class="big">🎉</div><h2>Trip rated!</h2><p>Friends will see your picks.</p><div class="sum"><div><span class="em">❤️</span><b>${lv}</b></div><div><span class="em">👍</span><b>${y}</b></div><div><span class="em">👎</span><b>${n}</b></div><div><span class="em">😐</span><b>${sk}</b></div></div><div class="list">${P.map((p,k)=>`<div class="row"><img src="${E(p.art)}" alt="">${E(ptxt(p.n))}<button type="button" class="ico" data-k="${k}" title="Tap to change rating" aria-label="Change rating">${ICO[R[k]]}</button></div>`).join('')}</div><button class="cta" data-a="close">Done</button>`;
     dn.querySelectorAll('.list .ico').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k, nx={love:'rec',rec:'no',no:'neutral',neutral:'love'}[R[k]]||'love'; R[k]=nx; store(code,P[k].n,nx); b.textContent=ICO[nx]; const t=dn.querySelectorAll('.sum b'); ['love','rec','no','neutral'].forEach((v,j)=>t[j].textContent=cnt(v)); });
     dn.classList.remove('hide'); }
   root.addEventListener('click',e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const v=a.dataset.a;
