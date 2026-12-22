@@ -28,9 +28,10 @@ const avBg = u => avOf(u)?'transparent':u.color;
 let AVIMG=null; const preAv=()=>{ const k=localStorage.getItem('atlas.avatar'); AVIMG=null; if(k){ const i=new Image(); i.src=avSrc(k); AVIMG=i; } }; preAv();
 // ---------- groups (prototype, local storage) ----------
 let ALLU = S.users;
-const GDEF = [{id:'friends',name:'Friends league',members:null},{id:'family',name:'Cott family',members:['jeff','kiri','theo']},{id:'work',name:'Lisbon offsite crew',members:['jeff','bao','amara','mateo']}];
+const GDEF = [{id:'friends',name:'Explorers Club',members:null},{id:'family',name:'Cott family',members:['jeff','kiri','theo']},{id:'work',name:'Lisbon offsite crew',members:['jeff','bao','amara','mateo']}];
 let GRPS; try { GRPS = JSON.parse(localStorage.getItem('atlas.groups')); } catch(e){}
 if(!Array.isArray(GRPS) || !GRPS.length) GRPS = GDEF;
+GRPS.forEach(g=>{ if(g.id==='friends' && g.name==='Friends league') g.name='Explorers Club'; });
 let GACT = localStorage.getItem('atlas.group') || 'friends'; if(!GRPS.find(g=>g.id===GACT)) GACT='friends';
 const saveG = () => { localStorage.setItem('atlas.groups', JSON.stringify(GRPS)); localStorage.setItem('atlas.group', GACT); };
 const gMembers = g => g.members ? ALLU.filter(u=>g.members.includes(u.id)) : ALLU;
