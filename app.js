@@ -306,7 +306,7 @@ function initGlobe(){
     return {type:'Feature', properties:{code:c, fid:i}, geometry:{type:'Point', coordinates:[X/big.length,Y/big.length]}}; }).filter(Boolean);
   // Tiny territories (Gibraltar, Macau, Hong Kong...): same dot + hit zone, opening their territory card.
   const TSMALL = TERRF.map(f=>{ const g=f.geometry, ps=g.type==='Polygon'?[g.coordinates]:g.coordinates; const big=ps.reduce((a,x)=>ringArea(x[0])>ringArea(a[0])?x:a, ps[0])[0]; if(ringArea(big)>=0.5) return null; let X=0,Y=0; big.forEach(q=>{X+=q[0];Y+=q[1];}); return {type:'Feature', properties:f.properties, geometry:{type:'Point', coordinates:[X/big.length,Y/big.length]}}; }).filter(Boolean);
-  G.on('load', ()=>{ G.addSource('terr',{type:'geojson', data:{type:'FeatureCollection', features:TERRF}}); G.addLayer({id:'terrhit', type:'fill', source:'terr', paint:{'fill-color':'#000','fill-opacity':0}}); G.addSource('small',{type:'geojson', data:{type:'FeatureCollection', features:SMALL}});
+  G.on('load', ()=>{ G.addSource('terr',{type:'geojson', data:{type:'FeatureCollection', features:TERRF}}); G.addLayer({id:'terrhit', type:'fill', source:'terr', paint:{'fill-color':'#000','fill-opacity':0}}); G.addLayer({id:'terrfill', type:'fill', source:'terr', filter:['in',['get','tname'],['literal',[]]], paint:{'fill-color':TERRT.c,'fill-opacity':.6}}, 'lakes'); G.addLayer({id:'terrline', type:'line', source:'terr', filter:['in',['get','tname'],['literal',[]]], paint:{'line-color':TERRT.c,'line-width':1.6}}); G.addSource('small',{type:'geojson', data:{type:'FeatureCollection', features:SMALL}});
     G.addSource('tsmall',{type:'geojson', data:{type:'FeatureCollection', features:TSMALL}}); G.addLayer({id:'tsmalldot', type:'circle', source:'tsmall', maxzoom:6, paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,2.2,4,3.5],'circle-color':'#2d2a32','circle-opacity':.55,'circle-stroke-color':'#fff','circle-stroke-width':1}}); G.addLayer({id:'tsmallhit', type:'circle', source:'tsmall', maxzoom:6, paint:{'circle-radius':11,'circle-color':'#000','circle-opacity':0.01}});
     G.addLayer({id:'smalldot', type:'circle', source:'small', maxzoom:6, paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,2.2,4,3.5],'circle-color':'#2d2a32','circle-opacity':.55,'circle-stroke-color':'#fff','circle-stroke-width':1}});
     G.addLayer({id:'smallhit', type:'circle', source:'small', maxzoom:6, paint:{'circle-radius':11,'circle-color':'#000','circle-opacity':0.01}}); });
@@ -394,7 +394,12 @@ function mobileWorld(on){
     G.setMinZoom(Math.max(0,z-0.6)); G.jumpTo({center:[10,25], zoom:z});
   } else { el.style.height=''; el.style.bottom=''; G.resize(); }
 }
-function clearGlobeMarkers(){ GMK.forEach(m=>m.remove()); GMK=[]; }
+function clearGlobeMarkers(){ GMK.forEach(m=>m.remove()); GMK=[]; terrPaint([]); }
+// Checked territories: filled polygon (+ marker at its centroid), same treatment as visited places.
+const TALIAS = {'U.S. Virgin Islands':['United States Virgin Islands'],'Macao':['Macau','Macao SAR, China'],'Bonaire':['Caribbean Netherlands'],'Sint Eustatius':['Caribbean Netherlands'],'Saba':['Caribbean Netherlands'],'Cocos (Keeling) Islands':['Cocos Islands'],'Saint Helena, Ascension and Tristan da Cunha':['Saint Helena'],'Falkland Islands':['Falkland Islands / Malvinas'],'Hong Kong':['Hong Kong SAR, China'],'Åland Islands':['Aland','Aland Islands']};
+const tnorm = x => anorm(String(x)).replace(/[^a-z]/g,'');
+const terrFeat = (code, n) => { const keys=[n,...(TALIAS[n]||[])].map(tnorm); return TERRF.filter(f=>f.properties.code===code && keys.some(k=>{ const t=tnorm(f.properties.tname); return t===k || (k.length>5 && (t.includes(k)||k.includes(t))); })); };
+function terrPaint(names){ if(!G||!G.getLayer||!G.getLayer('terrfill')) return; const f=['in',['get','tname'],['literal',names]]; G.setFilter('terrfill',f); G.setFilter('terrline',f); }
 function centroid(code){
   const f = BYCODE[code]; if(!f) return null;
   let polys = f.geometry.type==='Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
@@ -799,8 +804,16 @@ function drawCountryMap(code, b){
     const names = [...new Set([].concat(p.city, unescoList(code), p.nature.filter(x=>!al.includes(x)), [...sel].filter(x=>!al.includes(x))))];
     const nps = code==='USA' ? (window.US_NP_GEO||[]).map(r=>({n:r[0], g:[r[2],r[3]], me:npSel.has(r[0])||sel.has(r[0])})) : [];
     const items = names.map(n=>({n, g:geoOf(code,n), t:typeOf(code,n), me:hasPlace(code,sel,n)})).concat(nps.filter(x=>!names.includes(x.n)).map(x=>({...x, t:'Parks & nature'})));
-    items.sort((a,c)=>a.me-c.me).forEach(({n,g,t,me})=>{
-      if(!g) return; const T = TYPES[t];
+    const tsel = (TERRLIST[code]||[]).filter(n=>hasPlace(code,sel,n)), tn=[];
+    tsel.forEach(n=>{ const fs=terrFeat(code,n); fs.forEach(f=>tn.push(f.properties.tname)); if(mapFilter.off.has('Terr')) return;
+      let g=null; if(fs.length){ const ps=fs.flatMap(f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates), big=ps.reduce((a,x)=>ringArea(x[0])>ringArea(a[0])?x:a)[0]; let X=0,Y=0; big.forEach(q=>{X+=q[0];Y+=q[1];}); g=[Y/big.length,X/big.length]; } else g=geoOf(code,n);
+      if(!g) return; const el=document.createElement('div'); el.className='pmk v'; el.style.setProperty('--c',TERRT.c);
+      const pp=new maplibregl.Popup({closeButton:false, offset:8, maxWidth:'240px', className:'rpop'}).setHTML(`<div class="rcard spop"><span class="sbadge" style="background:${TERRT.c}">🏝️</span><div><b>${esc(n)}</b><small>Territory · ✓ ${PLAYER?esc(dn(user(PLAYER))):'You'} explored</small></div></div>`);
+      const mk=new maplibregl.Marker({element:el}).setLngLat([g[1],g[0]]).setPopup(pp).addTo(G); GMK.push(mk);
+      if(!matchMedia('(hover: none)').matches){ el.addEventListener('mouseenter',()=>{ if(!pp.isOpen()) mk.togglePopup(); }); el.addEventListener('mouseleave',()=>{ if(pp.isOpen()) mk.togglePopup(); }); } });
+    terrPaint(tn);
+    items.filter(x=>!tsel.includes(x.n)).sort((a,c)=>a.me-c.me).forEach(({n,g,t,me})=>{
+      if(!g) return; const T = TYPES[t]; if(!T) return;
       if(mapFilter.off.has(t) || !me) return;
       const el = document.createElement('div'); el.className='pmk '+(me?'v':''); el.style.setProperty('--c',T.c);
       const SV=PLAYER||ME, who=badgeOwners([code],n).filter(u=>u.id!==SV).map(u=>u.id===ME?'Me':u.name).join(', ');
