@@ -646,7 +646,9 @@ function showCountry(code){
 // ---------- inline Lived / Trips editor in the country panel ----------
 // Lived = check + months/years. Trips = count + how long each. Same record shape as before (one lived record, N trip records),
 // so stats()/SCORE3 read it unchanged. Untouched data is never rewritten; places stay on the trip records they were saved on.
+let TRIP_ORDER=null; // {code, ids}: row order frozen during an inline edit re-render; sorted by date otherwise
 function timeState(code){ const mine=S.trips.filter(t=>t.user===ME&&t.country===code).sort((a,b)=>String(a.start).localeCompare(String(b.start))), lv=mine.reduce((a,t)=>a+(+t.lived||0),0), trs=mine.filter(t=>!t.lived);
+  if(TRIP_ORDER&&TRIP_ORDER.code===code){ const o=TRIP_ORDER.ids, ix=t=>{ const i=o.indexOf(t.id); return i<0?1e9:i; }; trs.sort((a,b)=>ix(a)-ix(b)); } // keep on-screen order while editing
   const rows=trs.map(t=>{ const w=+t.weeks||0, inMo=w>=4.3&&Math.abs(w/4.35-Math.round(w/4.35))<0.05; return {id:t.id, n:inMo?Math.round(w/4.35):+(w||1).toFixed(1), u:inMo?'m':'w', y:t.year||(t.start?+String(t.start).slice(0,4):'')}; });
   return {lvOn:lv>0, lv:lv?(lv%12===0?lv/12:lv):1, lu:lv&&lv%12!==0?'m':'y', rows}; }
 const s2sel=(cls,l,v)=>`<select class="pku ${cls}">${l.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('')}</select>`;
@@ -666,17 +668,17 @@ function bindTimeEdit(root, code){ const q=s=>root.querySelector(s), part=q('.on
     if(P.lvOn!==P0.lvOn || (P.lvOn && (P.lv!==P0.lv||P.lu!==P0.lu))){ const mo=Math.max(1,Math.round(P.lu==='y'?P.lv*12:P.lv));
       if(P.lvOn){ const keep=lvRecs[0]; lvRecs = [keep?{...keep,lived:mo}:{id:id+'l',user:ME,country:code,start,...(yr?{year:yr}:{}),weeks:0,lived:mo,places:[]}]; } else lvRecs=[]; }
     const byId=Object.fromEntries(mine.map(t=>[t.id,t]));
-    const trRecs=rows.map((r,i)=>{ const old=byId[r.id]; let t=old?{...old,weeks:r.w}:{id:id+'t'+i,user:ME,country:code,start:r.y?r.y+'-01-01':new Date().toISOString().slice(0,10),weeks:r.w,places:[]};
+    const trRecs=rows.map((r,i)=>{ const old=byId[r.id]; let t=old?{...old,weeks:r.w}:{id:r.id||id+'t'+i,user:ME,country:code,start:r.y?r.y+'-01-01':new Date().toISOString().slice(0,10),weeks:r.w,places:[]};
       if(r.y){ if(String(t.start).slice(0,4)!==String(r.y)) t.start=r.y+'-01-01'; t.year=r.y; } else delete t.year; return t; });
     const recs=lvRecs.concat(trRecs).sort((a,b)=>String(a.start).localeCompare(String(b.start)));
     const kept=new Set(recs.map(t=>t.id)), lost=[...new Set(mine.filter(t=>!kept.has(t.id)).flatMap(t=>t.places||[]))]; // never drop places from removed records
     if(lost.length){ recs[0]={...recs[0], places:[...new Set([...(recs[0].places||[]),...lost])]}; }
     S.trips = S.trips.filter(t=>!(t.user===ME && t.country===code)).concat(recs); save(); refresh();
-    const after=board(code)[0], top=sheet.scrollTop; showCountry(code); sheet.scrollTop=top;
+    const after=board(code)[0], top=sheet.scrollTop; TRIP_ORDER={code, ids:trRecs.map(t=>t.id)}; try{ showCountry(code); } finally { TRIP_ORDER=null; } sheet.scrollTop=top;
     if(after && after.uid===ME && (!before || before.uid!==ME)) toast(`👑 You are now the top explorer of ${cname(code)}!`); };
   root.querySelectorAll('.tedit input, .tedit select').forEach(x=>x.addEventListener('change',apply));
   root.querySelectorAll('.trx').forEach(b=>b.onclick=()=>{ b.closest('.trow').remove(); apply(); });
-  const add=q('.tradd'); if(add) add.onclick=()=>{ const box=q('.trows'); box.insertAdjacentHTML('beforeend', tripRowHTML({n:1,u:'w',y:new Date().getFullYear()}, box.children.length)); apply(); }; }
+  const add=q('.tradd'); if(add) add.onclick=()=>{ const box=q('.trows'); box.insertAdjacentHTML('beforeend', tripRowHTML({id:'c'+Date.now().toString(36)+'n',n:1,u:'w',y:new Date().getFullYear()}, box.children.length)); apply(); }; }
 // Cities: top 10 by population (GeoNames cities15000, lazy-loaded per country) + search for any other city/town/landmark
 const CITYDATA = {};
 const top100 = code => (CITYDATA[code]||[]).filter(c=>!/^(Queens|Brooklyn|Manhattan|The Bronx|Bronx|Staten Island)$/.test(c[0])).slice(0,100);
