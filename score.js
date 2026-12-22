@@ -45,21 +45,23 @@ window.SCORE3 = (function(){
   function score(code, ctx){
     const [n,t1,t2,t3] = catalog(code, ctx), R = ranks(code), RI = {}; R.slice(0,n).forEach((c,i)=>RI[c]=i+1);
     const ic = rx(ICONS,code), mj = rx(MAJOR,code), gen1 = !ICONS[code] && ctx.p.site && ctx.p.site[0];
-    // Population-proportional cities: the city mass is shared out by each top-list city's share of the listed cities' population.
-    const POP = ctx.cityPop || {}, popTot = R.slice(0,n).reduce((a,c)=>a+(POP[c]||0),0);
+    // Population-proportional cities: visited cities fill the cities category max (the full city mass) by population share,
+    // largest city biggest, cascading down. All top-list cities ticked = exactly the category max.
+    const POP = ctx.cityPop || {}, TOPN = R.slice(0,n), popOK = TOPN.length && TOPN.every(c=>POP[c]>0), popTot = popOK ? TOPN.reduce((a,c)=>a+POP[c],0) : 0;
     let cmass=0; for(let k=1;k<=n;k++) cmass+=cw(k);
-    const cwt = (x, rankW) => (popTot && POP[x]) ? cmass*Math.min(POP[x],popTot)/popTot : rankW;
+    const cwt = (x, rankW) => popTot ? cmass*(POP[x]||0)/popTot : rankW;
     let cityGot = 0; const cnt = {1:0,2:0,3:0}, icons = [], PK = ctx.parkSet||new Set(); let pk = 0;
     ctx.all.forEach(x=>{
       const q = norm(x), isIcon = (ic && ic.test(q)) || x===gen1, curated = (ctx.p.city||[]).includes(x);
       if(PK.has(x) && !isIcon){ pk++; return; }              // national parks: own line, never crowded out by the major-site cap
       if(isIcon && !curated){ cnt[1]++; icons.push(x); return; }      // e.g. Versailles: the palace, not the commune
       if(RI[x]) { cityGot += cwt(x, cw(RI[x])); return; }
-      if(ctx.isCity(x)) { cityGot += Math.min(cw(1), cwt(x, cw(n))); return; }               // a real city outside the top list: tail weight
+      if(ctx.isCity(x)) { cityGot += popTot ? cmass*(POP[x]||0)/popTot : cw(n); return; }  // outside the top list: its own population share (total capped at the max)             
       if(isIcon){ cnt[1]++; icons.push(x); }
       else if(ctx.majorSet.has(x) || (mj && mj.test(q))) cnt[2]++;
       else cnt[3]++;
     });
+    cityGot = Math.min(cityGot, cmass);
     const v1=Math.min(cnt[1],t1), v2=Math.min(cnt[2],t2), v3=Math.min(cnt[3],t3);
     let cm=0; for(let k=1;k<=n;k++) cm+=cw(k);
     const mass = cm + TW[1]*t1 + TW[2]*t2 + TW[3]*t3, parkGot = TW[2]*pk, siteGot = TW[1]*v1+TW[2]*v2+TW[3]*v3+parkGot, got = cityGot+siteGot;

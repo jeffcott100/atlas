@@ -156,7 +156,7 @@ ${hills(470, 90, tint(b,.4))}${marks[k]}${hills(560, 60, tint(a,.3))}${hills(650
 const rw = (list, seen) => { let n=0, d=0; list.forEach((x,i)=>{ d+=1/Math.sqrt(i+1); if(seen.has(x)) n+=1/Math.sqrt(i+1); }); return d?n/d*100:0; };
 function stats(uid, code){
   const ts = S.trips.filter(t=>t.user===uid && t.country===code);
-  if(!ts.length) return null;
+  if(!ts.length && !(uid===ME && (extraOf(code,'np').size || extraOf(code,'nat').size))) return null;
   const p = placesOf(code), size = p.size||'medium', iconic = p.iconic||[], all = new Set();
   ts.forEach(t=>(t.places||[]).forEach(x=>all.add(x)));
   const al=aliasOf(code); [...all].forEach(x=>{ if(al[x]){ all.delete(x); all.add(al[x]); } });
@@ -404,6 +404,7 @@ function refresh(){
   $('#wonCount').textContent = SUM.leads[ME].length; renderHdr();
   $('#contCount').textContent = SUM.contested.filter(c=>stats(ME,c)).length;
   renderLegend();
+  if(POP && POP.isOpen && POP.isOpen() && POP._code && !String(POP._code).startsWith('T:')) POP.setHTML(resultsHTML(POP._code, !!POP.getElement().querySelector('.rview')));
 }
 // Header: countries visited, flag strip, Top explorer focus toggle.
 let LEADF = false, FLAGX = false;
@@ -419,7 +420,7 @@ function renderHdr(){
 function firstDates(){ const d={}; S.trips.filter(t=>t.user===ME).forEach(t=>{ if(!d[t.country]||t.start<d[t.country]) d[t.country]=t.start; }); return d; }
 function lastDates(){ const d={}; S.trips.filter(t=>t.user===ME).forEach(t=>{ const v=t.end||t.start; if(v&&(!d[t.country]||v>d[t.country])) d[t.country]=v; }); return d; }
 function setLeadF(on){ LEADF = on; renderHdr(); if(G && G.getLayer && G.getLayer('cfill')) applyBase(); placeLabels(); }
-// Header stat popovers: flags behind Visited / Top explorer / Shared.
+// Header stat popovers: flags behind Visited / Top explorer / In common.
 function statPop(kind, btn){
   let pp=$('#statPop'); if(pp && pp.dataset.k===kind){ closeStatPop(); return; } closeStatPop();
   const fd=firstDates(), mine=allCountries().filter(c=>stats(ME,c)).sort((a,b)=>String(fd[a]).localeCompare(String(fd[b])));
@@ -427,7 +428,7 @@ function statPop(kind, btn){
   const list = kind==='vis' ? byRecent : kind==='won' ? mine.filter(c=>SUM.leads[ME].includes(c)) : SUM.contested.filter(c=>stats(ME,c)).sort((a,b)=>cname(a).localeCompare(cname(b)));
   const MS = c => (stats(ME,c)||{}).score||0; if(kind==='won') list.sort((a,b)=>MS(b)-MS(a));
   const fy = firstYears(), oth = c => board(c).map(x=>user(x.uid)).filter(u=>u&&u.id!==ME);
-  const T={vis:['Visited','Countries I have been to, most recent visit first'],won:['Top explorer','Countries where I am the top explorer'],cont:['Shared','Countries I have been to that at least one other group member also explored']}[kind];
+  const T={vis:['Visited','Countries I have been to, most recent visit first'],won:['Top explorer','Countries where I am the top explorer'],cont:['In common','Countries I have been to that at least one other group member also explored']}[kind];
   pp=document.createElement('div'); pp.id='statPop'; pp.dataset.k=kind;
   pp.innerHTML=`<div class="sph"><b>${T[0]} <em>${list.length}</em></b><button aria-label="Close">✕</button></div><small>${T[1]}</small><div class="spl">${list.map(c=>`<a href="#/country/${c}" title="${esc(cname(c))}">${flagImg(c,22)}<span>${esc(cname(c))}</span>${kind==='won'?`<i class="spv">${pct(MS(c))}</i>`:kind==='vis'?`<i class="spv">${ld[c]?String(ld[c]).slice(0,4):''}</i>`:`<i class="spav">${oth(c).map(u=>`<span class="av" title="${esc(u.name)}" style="background:${avBg(u)}">${avIn(u)}</span>`).join('')}</i>`}</a>`).join('')||'<div class="sub">None yet</div>'}</div>`;
   document.body.appendChild(pp); const r=btn.getBoundingClientRect(); pp.style.top=Math.round(r.bottom+8)+'px'; { const w=pp.offsetWidth, vw=document.documentElement.clientWidth; pp.style.left=Math.max(8,Math.min(Math.round(r.right-w),vw-w-8))+'px'; }
@@ -637,7 +638,7 @@ const topSearch = (k, code) => `<div class="csrch"><input type="search" class="g
 const SHOWALL = new Set(); // code|group with 'Show all' open
 const azSort = l => [...l].sort((a,b)=>ptxt(a[0]).localeCompare(ptxt(b[0]),undefined,{sensitivity:'base'}));
 function bindTopSearch(root){ root.querySelectorAll('.pgrp').forEach(g=>{ const inp=g.querySelector('.gq'), btn=g.querySelector('.gall');
-  const apply=()=>{ const v=inp?anorm(inp.value.trim()):'', all=g.classList.contains('showall'); g.querySelectorAll('.pchips .pcard').forEach(b=>{ const t=b.dataset.top==='1'||b.classList.contains('on'); b.hidden = v ? !anorm(ptxt(b.dataset.p||b.dataset.x||'')).startsWith(v) : !(t||all); }); };
+  const apply=()=>{ const v=inp?anorm(inp.value.trim()):'', all=g.classList.contains('showall'); g.querySelectorAll('.pchips .pcard').forEach(b=>{ const t=b.dataset.top==='1'||(b.classList.contains('on')&&!g.dataset.top); b.hidden = v ? !anorm(ptxt(b.dataset.p||b.dataset.x||'')).startsWith(v) : !(t||all); }); };
   if(inp) inp.oninput=apply;
   if(btn) btn.onclick=()=>{ const on=!g.classList.contains('showall'), key=btn.dataset.key; g.classList.toggle('showall',on); on?SHOWALL.add(key):SHOWALL.delete(key); btn.textContent=on?'Show top 10':btn.dataset.lbl; apply(); }; }); }
 const grpHead = (lbl, n, tot, cls='') => `<summary><span class="gl">${lbl}</span><span class="gc ${cls}">${n}/${tot}</span></summary>`;
@@ -661,8 +662,8 @@ function placeCards(code, sel){
   const p = placesOf(code), G = siteGroupItems(code, sel);
   return `<div class="pcards">${GROUPS.map(([k,lbl],gi)=>{ const l = G[k]; if(!l.length && k!=='City') return '';
     const on = ([n,x]) => x ? extraOf(code,x).has(n) : hasPlace(code,sel,n), TOP = k!=='City' && l.length>10, rk = TOP ? popRank(code,l) : l, top10 = new Set(TOP ? rk.slice(0,10) : l);
-    const more = k==='City' ? top100(code).map(c=>c[0]).filter(n=>!l.some(x=>x[0]===n)).map(n=>[n,'']) : [], full = l.concat(more), ord = azSort(full), key = code+'|'+k, SA = SHOWALL.has(key), ALLB = TOP || more.length;
-    return `<details class="pgrp${SA?' showall':''}" data-g="${k}"${TOP?' data-top="1"':''}${gi===0?' open':''}>${grpHead(lbl, l.filter(on).length, k==='City'?100:l.length)}<div class="pchips">${ord.map(it=>{ const [n,x]=it, TA = ALLB ? (top10.has(it)?' data-top="1"':(on(it)||SA?'':' hidden')) : '', T=TYPES[k==='City'?'City':k==='UNESCO'?'UNESCO':'Parks & nature'], NAT=k==='Nature'?' nat':''; return x
+    const more = k==='City' ? top100(code).map(c=>c[0]).filter(n=>!l.some(x=>x[0]===n)).map(n=>[n,'']) : [], full = l.concat(more), ord = azSort(full), key = code+'|'+k, SA = SHOWALL.has(key), ALLB = more.length;
+    return `<details class="pgrp${SA?' showall':''}" data-g="${k}"${TOP?' data-top="1"':''}${gi===0?' open':''}>${grpHead(lbl, l.filter(on).length, k==='City'?100:l.length)}<div class="pchips">${ord.map(it=>{ const [n,x]=it, TA = TOP ? (top10.has(it)?' data-top="1"':' hidden') : ALLB ? (top10.has(it)?' data-top="1"':(on(it)||SA?'':' hidden')) : '', T=TYPES[k==='City'?'City':k==='UNESCO'?'UNESCO':'Parks & nature'], NAT=k==='Nature'?' nat':''; return x
       ? `<button type="button" class="pcard xch${NAT}${on(it)?' on':''}"${TA} data-x="${esc(n)}" data-k="${x}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}</button>`
       : `<button type="button" class="pcard${NAT}${on(it)?' on':''}"${TA} data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div>${ALLB?`<button type="button" class="chip gall" data-key="${esc(key)}" data-lbl="Show all ${full.length} A to Z">${SA?'Show top 10':`Show all ${full.length} A to Z`}</button>`:''}${k==='City'?citySearch(code):TOP?topSearch(k,code):''}</details>`; }).join('')}</div>`;
 }
