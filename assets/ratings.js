@@ -10,9 +10,9 @@ const norm=v=>v==='skipped'||v==='skip'?'neutral':v;
 let WHCI=null, H={};
 const typeOf=(c,n)=>H.typeOf(c,n), cname=c=>H.cname(c), iso2=c=>H.iso2(c), ptxt=n=>H.ptxt?H.ptxt(n):n, avSrc=k=>H.avSrc(k), bannerUrl=c=>H.bannerUrl?H.bannerUrl(c):'', npIcon=n=>H.npIcon?H.npIcon(n):'';
 const whcIco=n=>{ if(!WHCI){ WHCI={}; (window.WHC||[]).forEach(r=>{ WHCI[r[0]]=[r[5],r[4]]; }); } return WHCI[n]; };
-function artOf(code,n,grp){ const b=(window.PLACE_BADGES||{})[n]; if(b) return 'assets/badges/'+b+'.svg';
-  const w=whcIco(n); if(w&&w[0]) return 'assets/badges/'+w[0]+'.svg';
-  if(grp==='Nature'&&typeof npIcon==='function'){ const i=npIcon(n); if(i) return 'assets/badges/'+i+'.svg'; }
+function artOf(code,n,grp){ const b=(window.PLACE_BADGES||{})[n]; if(b) return 'assets/badges/'+b+'.webp';
+  const w=whcIco(n); if(w&&w[0]) return 'assets/badges/'+w[0]+'.webp';
+  if(grp==='Nature'&&typeof npIcon==='function'){ const i=npIcon(n); if(i) return 'assets/badges/'+i+'.webp'; }
   const bu=typeof bannerUrl==='function'?bannerUrl(code):''; return bu || flagSrc(code); }
 const flagSrc=code=>{ const a=iso2(code); return a?'assets/flags-circle/'+a+'.svg':''; };
 // Build cards: trip places (cities / UNESCO / nature) + parks & natural sites ticked with the trip.
