@@ -460,7 +460,7 @@ h3 .cnt{font:800 12px Nunito,sans-serif;font-style:normal;color:var(--soft);back
 .avo{border:2px solid transparent;border-radius:16px;padding:2px;background:none;cursor:pointer;aspect-ratio:1}
 .avo img,.avo .av{width:100%;height:100%;border-radius:12px;display:flex}
 .avo.on{border-color:var(--jeff)}
-.swa{width:16px!important;height:16px!important;border-radius:5px!important;background:none!important}
+.swa{width:16px!important;height:16px!important;border-radius:5px!important}
 /* back controls, layer switcher, head-to-head map */
 .back{border:none;background:#fff;color:var(--ink,#222);font:800 13px Nunito,sans-serif;padding:8px 13px;border-radius:999px;box-shadow:0 2px 8px rgba(80,60,30,.14);cursor:pointer}
 .sheet .back{position:absolute;left:12px;top:10px;z-index:3}
