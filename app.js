@@ -477,6 +477,7 @@ function openSitePop(n, ll){ const sp = SITEPOP, x = siteRows()[n]; if(!sp || !x
   const bt = el.querySelector('.sxbtn'); if(bt) bt.onclick=e=>{ e.stopPropagation(); const on = !badgeEarned(ME)[x.k].has(n); setBadge({n, codes:x.codes, cat:x.k==='un'?x.cat:undefined}, on); toast(on?`✓ ${shortName(n)} added`:`${shortName(n)} removed`); if(SITES) setSites(SITES); openSitePop(n, ll); }; }
 function siteOpen(n){ const x = siteRows()[n]; if(!x) return; const go = () => { G.flyTo({center:[x.lon,x.lat], zoom:Math.max(G.getZoom(),4.5), duration:900}); setTimeout(()=>openSitePop(n), 950); };
   const want = x.k==='np' ? 'parks' : 'unesco'; if(SITES!==want){ location.hash = '#/'+want; setTimeout(go, 400); } else go(); }
+window.siteOpen = siteOpen; addEventListener('hashchange',()=>{ if(SITEPOP && !/^#\/(unesco|parks)/.test(location.hash)) SITEPOP.remove(); });
 function topSitesOf(code){ const off = whcOf(code); if(!off.length) return []; const al = aliasOf(code), p = placesOf(code), byCur = {}; Object.entries(al).forEach(([o,c])=>byCur[c]=o);
   const ord = []; p.site.concat(p.nature).forEach(c=>{ const o = off.includes(c) ? c : byCur[c]; if(o && !ord.includes(o)) ord.push(o); });
   off.filter(o=>!ord.includes(o)).sort((a,b)=>!!PLACE_BADGES[b]-!!PLACE_BADGES[a]).forEach(o=>ord.push(o)); return ord.slice(0,3).map(o=>[o, al[o]]); }
