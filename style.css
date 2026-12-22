@@ -923,3 +923,5 @@ details.mgd .mgrid{padding-bottom:12px}
 .chero .lead.shav .lav{width:28px;height:28px;font-size:13px}
 details.pfold>summary{list-style:none;margin:8px 0}details.pfold>summary::-webkit-details-marker{display:none}
 details.pfold[open]>summary .bchev{transform:rotate(90deg)}details.pfold[open]>.sgrid{margin:4px 0 12px}
+#atip{position:fixed;z-index:9999;display:none;pointer-events:none;background:#2d2a32;color:#fff;font-size:12px;font-weight:600;padding:4px 8px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.pgrp .gall{margin:6px 0 2px}

@@ -45,9 +45,10 @@ window.SCORE3 = (function(){
   function score(code, ctx){
     const [n,t1,t2,t3] = catalog(code, ctx), R = ranks(code), RI = {}; R.slice(0,n).forEach((c,i)=>RI[c]=i+1);
     const ic = rx(ICONS,code), mj = rx(MAJOR,code), gen1 = !ICONS[code] && ctx.p.site && ctx.p.site[0];
-    let cityGot = 0; const cnt = {1:0,2:0,3:0}, icons = [];
+    let cityGot = 0; const cnt = {1:0,2:0,3:0}, icons = [], PK = ctx.parkSet||new Set(); let pk = 0;
     ctx.all.forEach(x=>{
       const q = norm(x), isIcon = (ic && ic.test(q)) || x===gen1, curated = (ctx.p.city||[]).includes(x);
+      if(PK.has(x) && !isIcon){ pk++; return; }              // national parks: own line, never crowded out by the major-site cap
       if(isIcon && !curated){ cnt[1]++; icons.push(x); return; }      // e.g. Versailles: the palace, not the commune
       if(RI[x]) { cityGot += cw(RI[x]); return; }
       if(ctx.isCity(x)) { cityGot += cw(n); return; }               // a real city outside the top list: tail weight
@@ -57,13 +58,13 @@ window.SCORE3 = (function(){
     });
     const v1=Math.min(cnt[1],t1), v2=Math.min(cnt[2],t2), v3=Math.min(cnt[3],t3);
     let cm=0; for(let k=1;k<=n;k++) cm+=cw(k);
-    const mass = cm + TW[1]*t1 + TW[2]*t2 + TW[3]*t3, siteGot = TW[1]*v1+TW[2]*v2+TW[3]*v3, got = cityGot+siteGot;
+    const mass = cm + TW[1]*t1 + TW[2]*t2 + TW[3]*t3, parkGot = TW[2]*pk, siteGot = TW[1]*v1+TW[2]*v2+TW[3]*v3+parkGot, got = cityGot+siteGot;
     const B = Math.min(1, got/mass), br = 104*Math.pow(B,0.8);
     const days = ctx.weeks*7 + ctx.livedMo*30.4, yrs = ctx.livedMo/12, sB = Math.min(1,3*B);
     const dDays = 6*(1-Math.exp(-days/40))*sB, dTrips = 14*(1-Math.exp(-ctx.trips/4))*sB;
     const lived = (1-Math.exp(-yrs/6))*Math.min(25,85*B);
     const icon = 6*(1-Math.exp(-v1/0.7))*(1-Math.min(1,yrs/3));
-    const parts = {cities: got? br*cityGot/got : 0, sites: (got? br*siteGot/got : 0)+icon, depth:dDays, freq:dTrips, born:0, lived, icon};
+    const parts = {cities: got? br*cityGot/got : 0, sites: (got? br*(siteGot-parkGot)/got : 0)+icon, parks: got? br*parkGot/got : 0, depth:dDays, freq:dTrips, born:0, lived, icon};
     return {B, parts, score: Math.min(100, br+dDays+dTrips+lived+icon), tiers:{t1,t2,t3,v1,v2,v3,n}, icons};
   }
   return {score, cw, CAT, ICONS};
