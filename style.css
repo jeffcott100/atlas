@@ -976,7 +976,7 @@ body.sites #siteKey{gap:12px;padding:6px 16px;line-height:1.2}
 .sxfl{display:inline-flex;gap:3px;margin-right:5px;vertical-align:-1px}.sxfl .fimg{height:11px!important;width:auto!important;max-height:none!important;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
 
 .chero .lead.toppill{background:#fbe3a4;color:#5a4410;padding-left:10px;gap:5px;white-space:normal}
-.pgrp .gl{flex:0 1 auto}.pgrp .gc{margin-right:auto}.pgrp summary .gtop{margin-left:0;align-self:center;line-height:1.2}
+.pgrp .gl{flex:0 1 auto}.pgrp .gc{margin-right:auto}.pgrp summary .gtop{margin:0;align-self:center;line-height:1.2}
 .tedtrips .trows{display:flex;flex-direction:column;gap:8px}
 .trow{display:flex;align-items:center;gap:6px;font:700 13px Nunito,sans-serif;color:var(--soft)}
 .trow .tnum{flex:none;width:22px;height:22px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font:800 11.5px Nunito,sans-serif;color:var(--soft)}
