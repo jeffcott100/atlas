@@ -935,3 +935,13 @@ body.sites #siteKey{gap:12px;padding:6px 16px;line-height:1.2}
 @media (min-width:900px){ body.sites #siteKey{padding:8px 16px} }
 @media (max-width:599px){ body.sites #siteKey{flex-wrap:wrap;justify-content:center;gap:6px 10px;padding:6px 12px;width:max-content;max-width:calc(100vw - 24px);border-radius:20px;white-space:nowrap} }
 #hint{animation:hintfade 1s ease 4s forwards;pointer-events:none}@keyframes hintfade{to{opacity:0;visibility:hidden}}
+/* round flag chips: equal size + spacing */
+#hflags,#hflags.open{grid-template-columns:repeat(10,22px)!important;grid-auto-rows:22px!important;gap:6px!important;height:22px!important}
+#hflags .hf{width:22px!important;height:22px!important;border-radius:50%;overflow:hidden!important;box-shadow:0 0 0 1px rgba(0,0,0,.12);background:#fff}
+#hflags .fimg,#hflags .hf .fimg{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;border-radius:0}
+#hflags .hfmore{left:calc(10*22px + 9*6px + 6px)!important;top:2px;min-width:30px}
+@media (max-width:599px){
+#hflags,#hflags.open{grid-template-columns:repeat(10,18px)!important;grid-auto-rows:18px!important;gap:5px!important;height:18px!important}
+#hflags .hf{width:18px!important;height:18px!important}
+#hflags .hfmore{left:calc(10*18px + 9*5px + 5px)!important;top:0}
+}
