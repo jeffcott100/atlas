@@ -44,8 +44,8 @@ function open(o){ H=o.h||{}; const code=o.code, P=items(code,o.places,o.extras);
   const close=()=>{ root.remove(); document.removeEventListener('keydown',key); };
   const key=e=>{ if(e.key==='Escape') close(); else if(!$('[data-p=entry]').classList.contains('hide')||!$('[data-p=done]').classList.contains('hide')) return; else if(e.key==='ArrowLeft') fly('left'); else if(e.key==='ArrowRight') fly('right'); };
   document.addEventListener('keydown',key);
-  function mk(k){ const p=P[k], c=document.createElement('div'), g=GR[p.grp];
-    c.className='card'; c.innerHTML=`<div class="stamp y">👍</div><div class="stamp n">👎</div><div class="stamp l">❤️</div><div class="ph" style="background:linear-gradient(160deg,${g[0]},${g[1]})"><span class="kind">${E(p.kind)}</span><button class="heart ${R[k]==='love'?'on':''}" title="Loved it" aria-label="Loved it">❤️</button><img class="art" src="${E(p.art)}" alt=""></div><div class="bd">${fl?`<img class="flag" src="${fl}" alt="">`:''}<div class="nm"><h3>${E(ptxt(p.n))}</h3><div class="when">${E(cn)}</div></div><span class="date">${E(short)}</span></div>`;
+  function mk(k){ const p=P[k], c=document.createElement('div'), g=GR[p.grp]||GR.City;
+    c.className='card'; c.innerHTML=`<div class="stamp y">👍</div><div class="stamp n">👎</div><div class="stamp l">❤️</div><div class="ph" style="background:linear-gradient(160deg,${g[0]},${g[1]})"><span class="kind">${E(p.kind)}</span><button class="heart ${R[k]==='love'?'on':''}" title="Loved it" aria-label="Loved it">❤️</button><img class="art" src="${E(p.art)}" alt=""></div><div class="bd">${fl?`<img class="flag" src="${fl}" alt="">`:''}<div class="nm"><h3 title="${E(ptxt(p.n))}">${E(ptxt(p.n))}</h3><div class="when">${E(cn)}</div></div><span class="date">${E(short)}</span></div>`;
     const h=c.querySelector('.heart'); h.addEventListener('pointerdown',e=>e.stopPropagation()); h.onclick=e=>{ e.stopPropagation(); h.classList.add('on'); fly('love'); }; return c; }
   function render(){ deck.innerHTML=''; $('.prog').textContent=Math.min(i+1,N)+'/'+N; $('.bar i').style.width=(i/N*100)+'%';
     if(i>=N) return finish(); if(i+1<N){ const u=mk(i+1); u.classList.add('under'); deck.append(u); } const c=mk(i); deck.append(c); drag(c); }
@@ -60,10 +60,10 @@ function open(o){ H=o.h||{}; const code=o.code, P=items(code,o.places,o.extras);
     c.addEventListener('pointermove',e=>{ if(!on) return; dx=e.clientX-sx; const dy=e.clientY-sy; c.style.transform=`translate(${dx}px,${dy*.3}px) rotate(${dx/14}deg)`; stamps(c,dx); });
     const end=()=>{ if(!on) return; on=false; if(dx>90) fly('right'); else if(dx<-90) fly('left'); else { c.style.transition='transform .25s'; c.style.transform=''; stamps(c,0); } dx=0; };
     c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end); }
-  function finish(){ const cnt=v=>R.filter(x=>x===v).length, lv=cnt('love'), y=cnt('rec'), n=cnt('no'), sk=cnt('neutral'), dn=$('[data-p=done]');
+  function finish(){ const dn=$('[data-p=done]');
     $('.bar i').style.width='100%'; deck.innerHTML='';
-    dn.innerHTML=`${head('ptrip')}<div class="big">🎉</div><h2>Trip rated!</h2><p>Friends will see your picks.</p><div class="sum"><div><span class="em">❤️</span><b>${lv}</b></div><div><span class="em">👍</span><b>${y}</b></div><div><span class="em">👎</span><b>${n}</b></div><div><span class="em">😐</span><b>${sk}</b></div></div><div class="list">${P.map((p,k)=>`<div class="row"><img src="${E(p.art)}" alt="">${E(ptxt(p.n))}<button type="button" class="ico" data-k="${k}" title="Tap to change rating" aria-label="Change rating">${ICO[R[k]]}</button></div>`).join('')}</div><button class="cta" data-a="close">Done</button>`;
-    dn.querySelectorAll('.list .ico').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k, nx={love:'rec',rec:'no',no:'neutral',neutral:'love'}[R[k]]||'love'; R[k]=nx; store(code,P[k].n,nx); b.textContent=ICO[nx]; const t=dn.querySelectorAll('.sum b'); ['love','rec','no','neutral'].forEach((v,j)=>t[j].textContent=cnt(v)); });
+    dn.innerHTML=`${head('ptrip')}<div class="big">🎉</div><h2>Trip rated!</h2><p>Friends will see your picks.</p><div class="list">${P.map((p,k)=>`<div class="row"><img src="${E(p.art)}" alt="">${E(ptxt(p.n))}<button type="button" class="ico" data-k="${k}" title="Tap to change rating" aria-label="Change rating">${ICO[R[k]]}</button></div>`).join('')}</div><button class="cta" data-a="close">Done</button>`;
+    dn.querySelectorAll('.list .ico').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k, nx={love:'rec',rec:'no',no:'neutral',neutral:'love'}[R[k]]||'love'; R[k]=nx; store(code,P[k].n,nx); b.textContent=ICO[nx]; });
     dn.classList.remove('hide'); }
   root.addEventListener('click',e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const v=a.dataset.a;
     if(v==='close') close(); else if(v==='start'){ $('[data-p=entry]').classList.add('hide'); i=0; render(); } else fly(v); });
