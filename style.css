@@ -1107,3 +1107,5 @@ body.sites #siteKey{flex-direction:column!important;align-items:center!important
 .sheet #sheetBody,.sheet.full #sheetBody{padding-top:0}
 .sheet:has(.sheethead > .back) .mehead{margin-top:0}
 @media(min-width:900px){.sheet .sheethead,.sheet.full .sheethead{top:-20px;margin:-20px -24px 6px;padding:12px 12px 8px}}
+.lbgh{display:flex;align-items:center;flex-wrap:wrap;gap:8px 0}
+.lbxcr{display:inline-flex;vertical-align:-2px;color:var(--gold);margin:0 3px}
