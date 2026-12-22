@@ -901,7 +901,7 @@ details.mgd>summary em{margin-left:auto;margin-right:10px}
 details.mgd .mgrid{padding-bottom:12px}
 /* spacing fixes: hint below layer pills; Me header clear of floating Back */
 @media (min-width:900px){ #hint{top:calc(116px + env(safe-area-inset-top))} }
-.sheet:has(> .back) .mehead{margin-top:30px}
+.sheet:has(.sheethead > .back) .mehead{margin-top:30px}
 
 .chero .prow{align-items:center}
 .chero .prow .lead.lived{flex:none;white-space:nowrap}
@@ -1097,3 +1097,13 @@ body.sites #siteKey{flex-direction:column!important;align-items:center!important
 .gsw button span{flex:1}
 .gsw button.on{background:color-mix(in srgb,var(--jeff) 12%,#fff)}
 .gsw button.on svg,.gsw button b{color:var(--jeff)}
+
+/* sticky header: Back + X stay reachable while panel scrolls */
+.sheet .sheethead{position:sticky;top:-16px;height:0;z-index:30;margin:-16px -20px 0;pointer-events:none}
+.sheet .sheethead::before{content:"";position:absolute;left:0;right:0;top:0;height:56px;background:linear-gradient(var(--bg) 70%,transparent);pointer-events:none}
+.sheet .sheethead > *{pointer-events:auto}
+.sheet .sheethead .close,.sheet .sheethead .back{position:absolute;top:10px;z-index:3}
+.sheet.full .sheethead{top:calc(-14px - env(safe-area-inset-top));margin-top:calc(-14px - env(safe-area-inset-top))}
+.sheet.full .sheethead .close,.sheet.full .sheethead .back{top:calc(12px + env(safe-area-inset-top))}
+.sheet.full .sheethead::before{height:calc(60px + env(safe-area-inset-top))}
+@media(min-width:900px){.sheet .sheethead,.sheet.full .sheethead{top:-20px;margin:-20px -24px 0}.sheet .sheethead .close,.sheet.full .sheethead .close,.sheet .sheethead .back,.sheet.full .sheethead .back{top:12px}.sheet.full .sheethead::before{height:56px}}
