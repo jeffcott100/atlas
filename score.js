@@ -45,13 +45,17 @@ window.SCORE3 = (function(){
   function score(code, ctx){
     const [n,t1,t2,t3] = catalog(code, ctx), R = ranks(code), RI = {}; R.slice(0,n).forEach((c,i)=>RI[c]=i+1);
     const ic = rx(ICONS,code), mj = rx(MAJOR,code), gen1 = !ICONS[code] && ctx.p.site && ctx.p.site[0];
+    // Population-proportional cities: the city mass is shared out by each top-list city's share of the listed cities' population.
+    const POP = ctx.cityPop || {}, popTot = R.slice(0,n).reduce((a,c)=>a+(POP[c]||0),0);
+    let cmass=0; for(let k=1;k<=n;k++) cmass+=cw(k);
+    const cwt = (x, rankW) => (popTot && POP[x]) ? cmass*Math.min(POP[x],popTot)/popTot : rankW;
     let cityGot = 0; const cnt = {1:0,2:0,3:0}, icons = [], PK = ctx.parkSet||new Set(); let pk = 0;
     ctx.all.forEach(x=>{
       const q = norm(x), isIcon = (ic && ic.test(q)) || x===gen1, curated = (ctx.p.city||[]).includes(x);
       if(PK.has(x) && !isIcon){ pk++; return; }              // national parks: own line, never crowded out by the major-site cap
       if(isIcon && !curated){ cnt[1]++; icons.push(x); return; }      // e.g. Versailles: the palace, not the commune
-      if(RI[x]) { cityGot += cw(RI[x]); return; }
-      if(ctx.isCity(x)) { cityGot += cw(n); return; }               // a real city outside the top list: tail weight
+      if(RI[x]) { cityGot += cwt(x, cw(RI[x])); return; }
+      if(ctx.isCity(x)) { cityGot += Math.min(cw(1), cwt(x, cw(n))); return; }               // a real city outside the top list: tail weight
       if(isIcon){ cnt[1]++; icons.push(x); }
       else if(ctx.majorSet.has(x) || (mj && mj.test(q))) cnt[2]++;
       else cnt[3]++;

@@ -173,7 +173,7 @@ function stats(uid, code){
   const mineX = uid===ME, np = new Set(mineX ? [...extraOf(code,'np')] : []); // tick lists belong to the signed-in user only if(code==='USA') (window.US_NP_GEO||[]).forEach(r=>{ majorSet.add(r[0]); if(all.has(r[0])) np.add(r[0]); });
   parks = np.size; np.forEach(x=>{ sc.add(x); majorSet.add(x); }); const parkTotal = code==='USA' ? (window.US_NP||[]).length||(window.US_NP_GEO||[]).length : (((window.NAT_PARKS||{})[code]||{}).list||[]).length;
   if(mineX) extraOf(code,'nat').forEach(x=>{ sc.add(x); majorSet.add(x); });
-  const r = SCORE3.score(code, {p, siteList, all:sc, majorSet, parkSet:np, isCity:x=>p.city.includes(x)||!!(S.cgeo||{})[code+'|'+x]||top100(code).some(c=>c[0]===x), weeks, livedMo, trips: ts.filter(t=>!t.lived).length});
+  const r = SCORE3.score(code, {p, siteList, all:sc, majorSet, parkSet:np, cityPop:Object.fromEntries(top100(code).map(c=>[c[0],+c[3]||0])), isCity:x=>p.city.includes(x)||!!(S.cgeo||{})[code+'|'+x]||top100(code).some(c=>c[0]===x), weeks, livedMo, trips: ts.filter(t=>!t.lived).length});
   return { uid, code, trips: ts.length, weeks, livedMo, parks, parkTotal, seenCity, seenSite, seenNat, offList, iconicSeen, cityCount:100,
     siteCount:siteList.length, seen:[...all], parts:r.parts, B:r.B, tiers:r.tiers, score:r.score };
 }
