@@ -986,3 +986,11 @@ body.sites #siteKey{gap:12px;padding:6px 16px;line-height:1.2}
 
 .vspick{flex-wrap:wrap;overflow-x:visible}
 #mapBack{display:none!important}
+/* ranks: stable rows across toggle, race/h2h avatars, profile flag */
+.lb .lbn{flex:1;min-width:0}
+.lb .lbn .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb .score{min-width:34px;text-align:right}
+.lb .card .row{min-height:44px}
+.av.rcav{display:inline-flex;width:18px;height:18px;border-radius:6px;font-size:10px;vertical-align:-4px;margin-right:4px}
+.hhn .av.rcav{width:22px;height:22px;font-size:11px;vertical-align:-5px;margin-right:5px}
+.pname .pflag{height:16px;width:auto;border-radius:2px;margin-left:8px;vertical-align:1px;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
