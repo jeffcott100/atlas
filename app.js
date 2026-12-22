@@ -410,7 +410,7 @@ function refresh(){
 // Header: countries visited, flag strip, Top explorer focus toggle.
 let LEADF = false, FLAGX = false;
 // Circle-designed flags (HatScripts circle-flags, MIT) for the header row; falls back to cover-cropped flag.
-const circFlag = c => { const a = iso2(c); return a ? `<img class="fimg" src="assets/flags-circle/${a}.svg" data-fb="https://flagcdn.com/w160/${a}.png" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${esc(c)}">` : flagImg(c,18); };
+const circFlag = c => { const a = iso2(c); return a && a!=="me" ? `<img class="fimg" src="assets/flags-circle/${a}.svg" data-fb="https://flagcdn.com/w160/${a}.png" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${esc(c)}">` : flagImg(c,18); };
 function renderHdr(){
   const fd = firstDates(), mine = allCountries().filter(c=>stats(ME,c)).sort((a,b)=>{ const bn=(user(ME)||{}).born||'US'; return (b===bn)-(a===bn) || String(fd[a]).localeCompare(String(fd[b])) || cname(a).localeCompare(cname(b)); }), led = SUM.leads[ME];
   $('#visCount').textContent = mine.filter(counted).length;

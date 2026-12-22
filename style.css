@@ -971,3 +971,4 @@ body.sites #siteKey{gap:12px;padding:6px 16px;line-height:1.2}
 .nchip img{width:22px;height:22px}
 .sxbtn{width:100%;margin:0;padding:10px}
 .sxbtn.done{background:#fff;color:var(--ink);border:2px solid var(--line)}
+#hflags.open::before{inset:-6px -46px -6px -8px!important;height:auto!important}
