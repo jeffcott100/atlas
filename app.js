@@ -404,6 +404,7 @@ function refresh(){
   SUM = summary();
   if(G && G.getSource('countries')) G.getSource('countries').setData(countryFC());
   $('#wonCount').textContent = SUM.leads[ME].length; renderHdr();
+  $('#contCount').textContent = SUM.contested.filter(c=>stats(ME,c)).length;
   renderLegend();
   if(POP && POP.isOpen && POP.isOpen() && POP._code && !String(POP._code).startsWith('T:')) POP.setHTML(resultsHTML(POP._code, !!POP.getElement().querySelector('.rview')));
 }
@@ -423,7 +424,7 @@ function renderHdr(){
 function firstDates(){ const d={}; S.trips.filter(t=>t.user===ME).forEach(t=>{ if(!d[t.country]||t.start<d[t.country]) d[t.country]=t.start; }); return d; }
 function lastDates(){ const d={}; S.trips.filter(t=>t.user===ME).forEach(t=>{ const v=t.end||t.start; if(v&&(!d[t.country]||v>d[t.country])) d[t.country]=v; }); return d; }
 function setLeadF(on){ LEADF = on; renderHdr(); if(G && G.getLayer && G.getLayer('cfill')) applyBase(); placeLabels(); }
-// Header stat popovers: flags behind Visited / Top explorer.
+// Header stat popovers: flags behind Visited / Shared / Top explorer.
 function statPop(kind, btn){
   let pp=$('#statPop'); if(pp && pp.dataset.k===kind){ closeStatPop(); return; } closeStatPop();
   const fd=firstDates(), mine=allCountries().filter(c=>stats(ME,c)).sort((a,b)=>String(fd[a]).localeCompare(String(fd[b])));
@@ -431,7 +432,7 @@ function statPop(kind, btn){
   const list = kind==='vis' ? byRecent : kind==='won' ? mine.filter(c=>SUM.leads[ME].includes(c)) : SUM.contested.filter(c=>stats(ME,c)).sort((a,b)=>cname(a).localeCompare(cname(b)));
   const MS = c => (stats(ME,c)||{}).score||0; if(kind==='won') list.sort((a,b)=>MS(b)-MS(a));
   const fy = firstYears(), oth = c => board(c).map(x=>user(x.uid)).filter(u=>u&&u.id!==ME);
-  const T={vis:['Visited','Countries I have been to, most recent visit first'],won:['Top explorer','Countries where I am the top explorer']}[kind];
+  const T={vis:['Visited','Countries I have been to, most recent visit first'],won:['Top explorer','Countries where I am the top explorer'],cont:['Shared','Countries I have been to that at least one other group member also explored']}[kind];
   pp=document.createElement('div'); pp.id='statPop'; pp.dataset.k=kind;
   pp.innerHTML=`<div class="sph"><b>${T[0]} <em>${list.length}</em></b><button aria-label="Close">✕</button></div><small>${T[1]}</small><div class="spl">${list.map(c=>`<a href="#/country/${c}" title="${esc(cname(c))}">${flagImg(c,22)}<span>${esc(cname(c))}</span>${kind==='won'?`<i class="spv">${pct(MS(c))}</i>`:kind==='vis'?`<i class="spv">${ld[c]?String(ld[c]).slice(0,4):''}</i>`:`<i class="spav">${oth(c).map(u=>`<span class="av" title="${esc(u.name)}" style="background:${avBg(u)}">${avIn(u)}</span>`).join('')}</i>`}</a>`).join('')||'<div class="sub">None yet</div>'}</div>`;
   document.body.appendChild(pp); const r=btn.getBoundingClientRect(); pp.style.top=Math.round(r.bottom+8)+'px'; { const w=pp.offsetWidth, vw=document.documentElement.clientWidth; pp.style.left=Math.max(8,Math.min(Math.round(r.right-w),vw-w-8))+'px'; }
@@ -441,6 +442,7 @@ function statPop(kind, btn){
 function closeStatPop(){ const pp=$('#statPop'); if(!pp) return; if(pp.dataset.k==='won') setLeadF(false); pp.remove(); document.querySelectorAll('.counters .pill').forEach(b=>b.classList.remove('open')); }
 $('#wonPill').onclick = () => statPop('won', $('#wonPill'));
 $('#visPill').onclick = () => statPop('vis', $('#visPill'));
+$('#contPill').onclick = () => statPop('cont', $('#contPill'));
 document.addEventListener('click', e=>{ if(!e.target.closest('#statPop') && !e.target.closest('.counters .pill')) closeStatPop(); });
 addEventListener('hashchange', closeStatPop);
 // UNESCO / National Parks plotted on the home map (bundled data, no API key).
