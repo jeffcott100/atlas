@@ -932,6 +932,6 @@ details.pfold[open]>summary .bchev{transform:rotate(90deg)}details.pfold[open]>.
 body.sites #siteKey{gap:12px;padding:6px 16px;line-height:1.2}
 #siteKey .sk{margin:0;align-items:center}
 #siteKey>span,#siteKey>a{display:inline-flex;align-items:center}
-@media (min-width:900px){ body.sites #siteKey{padding:31px 16px 8px} }
+@media (min-width:900px){ body.sites #siteKey{padding:8px 16px} }
 @media (max-width:599px){ body.sites #siteKey{flex-wrap:wrap;justify-content:center;gap:6px 10px;padding:6px 12px;width:max-content;max-width:calc(100vw - 24px);border-radius:20px;white-space:nowrap} }
 #hint{animation:hintfade 1s ease 4s forwards;pointer-events:none}@keyframes hintfade{to{opacity:0;visibility:hidden}}
