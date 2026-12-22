@@ -473,7 +473,7 @@ function siteFC(kind){
 }
 // ---------- site info (baked from UNESCO WHC + Wikipedia/NPS, assets/info.json) ----------
 let INFO = null;
-fetch('assets/info.json?v=3').then(r=>r.json()).then(d=>{ INFO=d; if(/^#\/country\//.test(location.hash)) route(); }).catch(()=>{});
+fetch('assets/info.json?v=4').then(r=>r.json()).then(d=>{ INFO=d; if(/^#\/country\//.test(location.hash)) route(); }).catch(()=>{});
 function siteRows(){ if(siteRows.r) return siteRows.r; const r = {};
   (window.WHC||[]).forEach(x=>{ r[x[0]]={n:x[0], codes:x[1], lat:x[2], lon:x[3], cat:x[4], ico:placeBadge(x[0],x[5]), where:x[6], k:'un'}; });
   (window.US_NP_GEO||[]).forEach((x,i)=>{ if(!r[x[0]]) r[x[0]]={n:x[0], codes:['USA'], lat:x[2], lon:x[3], ico:npIcon(x[0]), where:stFull(NP_ST[i]).replace(/ · /g,', ')+(/Samoa|Virgin/.test(stFull(NP_ST[i]))?'':', United States'), k:'np'}; });
