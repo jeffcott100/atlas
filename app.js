@@ -20,8 +20,8 @@ const pl = (n,w,ws) => `${n} ${n===1?w:(ws||w+'s')}`;
 const durLabel = w => { w=+w||0; if(Math.round(w)<4){ const v=Math.max(0,Math.round(w)); return {v:String(v), l:v===1?'week':'weeks'}; } const m=Math.max(1,Math.round(w/4*2)/2); return {v:String(m), l:m===1?'month':'months'}; };
 const livedLabel = m => m>=12 ? `${+(m/12).toFixed(m%12?1:0)} yr${m===12?'':'s'}` : `${m} mo`;
 const AVATARS=['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12','p13','p14','p15','p16','p17','p18','p19','p20'];
-const avSrc=k=>'assets/avatars/'+k+(/^p\d+$/.test(k)?'.webp':'.svg');
-const avOf = u => u.id===ME ? (localStorage.getItem('atlas.avatar')||'') : ((SEED_USERS.find(s=>s.id===u.id)||{}).avatar||'');
+const avSrc=k=>k==='custom'?(localStorage.getItem('atlas.avatarImg')||''):'assets/avatars/'+k+(/^p\d+$/.test(k)?'.webp':'.svg');
+const avOf = u => u.id===ME ? ((k=>k==='custom'&&!localStorage.getItem('atlas.avatarImg')?'':k)(localStorage.getItem('atlas.avatar')||'')) : ((SEED_USERS.find(s=>s.id===u.id)||{}).avatar||'');
 const bornFlag = u => u&&u.born ? `<span class="avflag" title="Born in ${esc(cname(u.born))}">${flagImg(u.born,14)}</span>` : '';
 const avIn = (u,fm=1) => { const a=avOf(u); return (a?`<img class="avi" src="${avSrc(a)}" alt="">`:esc(u.name[0]))+(fm===2?bornCirc(u):fm?bornFlag(u):''); };
 const bornCirc = u => u&&u.born ? `<span class="avflag avcirc" title="Born in ${esc(cname(u.born))}">${circFlag(u.born)}</span>` : '';
@@ -217,7 +217,8 @@ const VU = () => PLAYER||ME; // person the country panel is showing
 const RO = () => !!PLAYER && PLAYER!==ME; // viewing a friend: read only
 function viewBar(){ let v=document.getElementById('viewBar'); if(!v){ v=document.createElement('div'); v.id='viewBar'; document.body.appendChild(v); }
   document.body.classList.toggle('viewing', RO()); if(!RO()){ v.hidden=true; return; } const u=user(PLAYER); v.hidden=false; v.style.setProperty('--c',u.color);
-  v.innerHTML=`<span class="vdot"></span><span>Viewing <b>${esc(dn(u))}</b>'s map</span><button id="vbBack">← Back to my map</button>`; $('#vbBack').onclick=()=>{ setPlayer(null); if(/^#\/(country|profile)/.test(location.hash)) location.hash='#/'; }; }
+  v.innerHTML=`<span class="vdot"></span><span>Viewing <b>${esc(dn(u))}</b>'s map</span><button id="vbBack">← Back to my map</button>`; $('#vbBack').onclick=()=>{ PEPOCH++; setPlayer(null); if(!/^#\/?(unesco|parks)?$/.test(location.hash)) location.hash='#/'; }; }
+let PEPOCH = 0; // r120: bumped by "Back to my map" so older history entries can't bring a friend's view back
 let SCR=[0,100]; // live score range (score v3 sits ~4-35), refreshed from features
 function scoreRange(){ try{ const v=[]; FEATURES.forEach(f=>{ const c=codeOf(f); if(SUM.status[c]){ const b=board(c); b.forEach(x=>{ if(x.score>0) v.push(x.score); }); } }); if(v.length){ const lo=Math.min(...v), hi=Math.max(...v); SCR = hi-lo<1 ? [lo-1,hi+1] : [lo,hi]; } }catch(e){} return SCR; }
 const ramp = key => { const [lo,hi]=scoreRange(), m=lo+(hi-lo)*.5; return ['interpolate',['linear'],['get',key],lo,.22,m,.6,hi,1]; }; // rescaled to actual range: lowest score pale, highest full depth
@@ -368,32 +369,38 @@ function placeLabels(){
     if(ok){ boxes.push(bx); x.el.style.transform=`translate(${Math.round(p.x-w/2)}px,${Math.round(p.y-h/2)}px)`; } });
 }
 // Flat (mercator) vs Globe (3D rotatable) projection
+// r120: initial globe zoom sized so the globe fills the card with a small side margin
+function globeZoom(){ const el=$('#globe'), w=el.clientWidth||innerWidth, h=el.clientHeight||innerHeight, d=Math.max(120, Math.min(w-(w<600?24:48), h-(w<600?40:56))); return Math.log2(d*Math.PI/512)+0.096; }
+function fitGlobe(){ G.jumpTo({center:[12,25], zoom:globeZoom()});
+  try{ const el=$('#globe'), w=el.clientWidth, h=el.clientHeight, want=Math.min(w-(w<600?24:48), h-(w<600?40:56))/2;
+    for(let it=0; it<2; it++){ const c=G.project([12,25]); let mx=-1e9; for(let k=0;k<=900;k++){ const y=G.project([12,25-k*0.1]).y; if(y>mx) mx=y; } const r=mx-c.y; if(!(r>10)) break; G.jumpTo({zoom:G.getZoom()+Math.log2(want/r)}); } }catch(e){} }
 function applyProj(reset){
   if(!G) return; const mob = innerWidth<600, globe = PROJ==='globe';
   G.setProjection({type: globe ? 'globe' : 'mercator'});
   if(!reset || OPEN) return;
-  if(globe){ G.setMinZoom(0); G.jumpTo({center:[12,25], zoom: mob ? 0.35 : 1.6}); }
+  if(globe){ G.setMinZoom(0); fitGlobe(); }
   else if(WORLDMODE) mobileWorld(true);
   else { G.setMinZoom(mob?0:0.8); G.jumpTo({center:[12,28], zoom: mob?0.15:1.15}); }
 }
 // Mobile world view: size the card to the world's Mercator aspect and fit lon -170..190, lat -56..78 with no empty band.
 let WORLDMODE = false;
 const WB = [[-170,-56],[190,78]];
-function mobileWorld(on){
+function mobileWorld(on, keep){
   if(!G) return;
-  const el = $('#globe'), mob = innerWidth<600;
+  const el = $('#globe'), mob = innerWidth<600, was = WORLDMODE;
   WORLDMODE = on && mob;
   const lg=$('#legend'); if(lg && !(on&&mob)){ lg.style.top=''; lg.style.bottom=''; }
   if(!mob){ el.style.height=''; el.style.bottom=''; return; }
   if(on){
     el.style.height=''; const lg=$('#legend');
     const lt = lg ? lg.getBoundingClientRect().top : innerHeight-120;
-    el.style.bottom=Math.round(innerHeight-lt+8)+'px'; G.resize();
+    el.style.bottom=Math.round(innerHeight-lt+8)+'px'; G.resize(); if(window.mapLay) mapLay();
+    if(keep && was) return; // r120: leaving UNESCO/Parks keeps the current view
     const my = l => Math.log(Math.tan(Math.PI/4 + l*Math.PI/360));
-    if(PROJ==='globe'){ G.setMinZoom(0); G.jumpTo({center:[12,25], zoom:0.35}); return; }
+    if(PROJ==='globe'){ G.setMinZoom(0); fitGlobe(); return; }
     const f=(my(78)-my(-56))/(2*Math.PI), z=Math.max(1.3,Math.log2(el.clientHeight/(512*f)));
     G.setMinZoom(Math.max(0,z-0.6)); G.jumpTo({center:[10,25], zoom:z});
-  } else { el.style.height=''; el.style.bottom=''; G.resize(); }
+  } else { el.style.height=''; el.style.bottom=''; G.resize(); if(window.mapLay) mapLay(); }
 }
 function clearGlobeMarkers(){ GMK.forEach(m=>m.remove()); GMK=[]; terrPaint([]); }
 // Checked territories: filled polygon (+ marker at its centroid), same treatment as visited places.
@@ -422,10 +429,11 @@ const circFlag = c => { const a = iso2(c); return a ? `<img class="fimg" src="as
 function renderHdr(){
   const fd = firstDates(), mine = allCountries().filter(c=>stats(ME,c)).sort((a,b)=>{ const bn=(user(ME)||{}).born||'US'; return (b===bn)-(a===bn) || String(fd[a]).localeCompare(String(fd[b])) || cname(a).localeCompare(cname(b)); }), led = SUM.leads[ME];
   $('#visCount').textContent = mine.filter(counted).length;
-  const hf=$('#hflags'), more=mine.length-10; hf.classList.toggle('open', FLAGX && more>0);
-  hf.innerHTML = mine.map((c,i)=>`<a href="#/country/${c}" class="hf${i>=10?' extra':''}" data-tip="${esc(cname(c))}" aria-label="${esc(cname(c))}" style="grid-row:${Math.floor(i/10)+1};grid-column:${i%10+1}">${circFlag(c)}</a>`).join('') + (more>0?`<button type="button" class="hfmore" aria-expanded="${FLAGX}">${FLAGX?'−':'+'+more}</button>`:'');
-  { const rows=Math.ceil(Math.min(mine.length, FLAGX?mine.length:10)/10), rh=innerWidth<600?13:16, g=innerWidth<600?4:5; hf.style.setProperty('--fh',(rows*rh+(rows-1)*g+12)+'px'); }
+  const FN=innerWidth<600?5:10, hf=$('#hflags'), more=mine.length-FN; hf.classList.toggle('open', FLAGX && more>0);
+  hf.innerHTML = mine.map((c,i)=>`<a href="#/country/${c}" class="hf${i>=FN?' extra':''}" data-tip="${esc(cname(c))}" aria-label="${esc(cname(c))}" style="grid-row:${Math.floor(i/FN)+1};grid-column:${i%FN+1}">${circFlag(c)}</a>`).join('') + (more>0?`<button type="button" class="hfmore" aria-expanded="${FLAGX}">${FLAGX?'−':'+'+more}</button>`:'');
+  { const rows=Math.ceil(Math.min(mine.length, FLAGX?mine.length:FN)/FN), rh=innerWidth<600?13:16, g=innerWidth<600?4:5; hf.style.setProperty('--fh',(rows*rh+(rows-1)*g+12)+'px'); }
   const mb=hf.querySelector('.hfmore'); if(mb) mb.onclick=e=>{ e.preventDefault(); e.stopPropagation(); FLAGX=!FLAGX; renderHdr(); };
+  if(window.mapLay) mapLay();
   $('#wonPill').classList.toggle('on', LEADF); $('#wonPill').setAttribute('aria-pressed', LEADF);
 }
 function firstDates(){ const d={}; S.trips.filter(t=>t.user===ME).forEach(t=>{ if(!d[t.country]||t.start<d[t.country]) d[t.country]=t.start; }); return d; }
@@ -499,8 +507,9 @@ function aboutHTML(code){ const c = INFO && INFO.c[code]; if(!c) return ''; cons
 function setSites(kind){
   if(!G || !G.isStyleLoaded || !G.getLayer('cfill')){ if(G) G.once('load',()=>{ SITES=null; setSites(kind); }); SITES=kind; return; }
   const was = SITES; SITES = kind||null;
+  if(!SITES) PREVVIEW=null;
   if(SITES==='parks' && was!=='parks'){ PREVVIEW = {center:G.getCenter(), zoom:G.getZoom()}; G.fitBounds([[-124.8,24.4],[-66.9,49.4]], {padding:innerWidth<700?{top:70,bottom:90,left:12,right:12}:{top:80,bottom:80,left:40,right:40}, duration:900}); }
-  else if(was==='parks' && SITES!=='parks' && PREVVIEW){ G.flyTo({center:PREVVIEW.center, zoom:PREVVIEW.zoom, duration:900}); PREVVIEW=null; }
+  else if(was==='parks' && SITES && SITES!=='parks' && PREVVIEW){ G.flyTo({center:PREVVIEW.center, zoom:PREVVIEW.zoom, duration:900}); PREVVIEW=null; }
   const col = SITES==='parks' ? TYPES['Parks & nature'].c : TYPES.UNESCO.c;
   if(G.getLayer('sitept')){ G.setPaintProperty('sitept','circle-color',['case',['==',['get','me'],1],col,'#ffffff']); G.setPaintProperty('sitept','circle-stroke-color',['case',['==',['get','me'],1],'#ffffff',col]); }
   if(!G.getSource('sites')){
@@ -515,13 +524,13 @@ function setSites(kind){
     G.on('mouseleave','sitept',()=>{ SITEHOV=0; if(matchMedia('(hover: none)').matches) return; G.getCanvas().style.cursor=''; if(!sp._pin) sp.remove(); });
   }
   const FC = SITES ? siteFC(SITES) : null; G.getSource('sites').setData(SITES ? {type:'FeatureCollection', features:FC.features.filter(f=>(SITEALL&&!RO())||f.properties.me)} : {type:'FeatureCollection',features:[]});
-  if(SITES){ const n=FC.features, me=n.filter(f=>f.properties.me).length; $('#siteKey').innerHTML=`${PLAYER?`<span class="skwho" style="--c:${user(PLAYER).color}">Showing ${PLAYER===ME?'my':esc(dn(user(PLAYER)))+"'s"} sites</span>`:''}<span><i class="on" style="background:${col}"></i>Explored ${me}</span><span><i style="border-color:${col}"></i>Not yet ${n.length-me}</span><span class="seg sk"><button data-v="0"${SITEALL?'':' class="on"'}>Visited</button><button data-v="1"${SITEALL?' class="on"':''}>All</button></span><a href="#/badges">Badges ›</a>`;
+  if(SITES){ const n=FC.features, me=n.filter(f=>f.properties.me).length; const shown=(SITEALL&&!RO())?n.length:me, who=PLAYER&&PLAYER!==ME?esc(dn(user(PLAYER)))+"'s ":''; $('#siteKey').innerHTML=`<div class="skr skr1"><span class="skshow${PLAYER&&PLAYER!==ME?' skwho':''}"${PLAYER&&PLAYER!==ME?` style="--c:${user(PLAYER).color}"`:''}>Showing ${shown} ${who}site${shown===1?'':'s'}</span><span class="seg sk"><button data-v="0"${SITEALL?'':' class="on"'}>Visited</button><button data-v="1"${SITEALL?' class="on"':''}>All</button></span></div><div class="skr skr2"><span><i class="on" style="background:${col}"></i>Explored ${me}</span><span><i style="border-color:${col}"></i>Not yet ${n.length-me}</span><a href="#/badges">Badges ›</a></div>`;
     $('#siteKey').querySelectorAll('.sk button').forEach(b=>b.onclick=()=>{ SITEALL=b.dataset.v==='1'; setSites(SITES); }); }
   document.body.classList.toggle('sites', !!SITES);
   applyBase(); buildLabels();
 }
-function setPlayer(uid, fromPop){ closePop(); const np = uid && (fromPop || uid!==PLAYER) ? uid : null; if(!fromPop && np!==PLAYER){ const d=(history.state&&history.state.d)||0; history.pushState({d:d+1, player:np}, '', location.hash||'#/'); }
-  if(H2H && np && !fromPop){ setH2H(null); if(/^#\/compare/.test(location.hash)) history.replaceState({d:(history.state&&history.state.d)||0, player:np}, '', '#/'); }
+function setPlayer(uid, fromPop){ closePop(); const np = uid && (fromPop || uid!==PLAYER) ? uid : null; if(!fromPop && np!==PLAYER){ const d=(history.state&&history.state.d)||0; history.pushState({d:d+1, player:np, pe:PEPOCH}, '', location.hash||'#/'); }
+  if(H2H && np && !fromPop){ setH2H(null); if(/^#\/compare/.test(location.hash)) history.replaceState({d:(history.state&&history.state.d)||0, player:np, pe:PEPOCH}, '', '#/'); }
   PLAYER = np; updateBack(); renderLegend(); viewBar(); if(SITES) setSites(SITES); else if(G && G.getLayer && G.getLayer('cfill')) applyBase(); buildLabels(); const m=location.hash.match(/^#\/country\/([A-Z0-9_-]+)/i); if(m) showCountry(m[1]); }
 function renderLegend(){
   const lg = $('#legend'); if(!lg) return;
@@ -533,7 +542,8 @@ function renderLegend(){
   const u = user(PLAYER), cs = allCountries().filter(c=>stats(PLAYER,c)), tot = cs.reduce((a,c)=>a+stats(PLAYER,c).score,0);
   card.hidden=false; card.style.setProperty('--c',u.color);
   card.innerHTML = `<div class="av" style="background:${avBg(u)}">${avIn(u)}</div><div class="pci">${OPEN?(()=>{ const m=stats(PLAYER,OPEN); return `<b>${esc(dn(u))} <em>${m?f1(m.score)+'%':'–'}</em></b><div class="sub">in ${esc(cname(OPEN))}</div>`; })():`<b>${esc(dn(u))} <em>${Math.round(tot)} pts</em></b><div class="sub">${pl(cs.filter(counted).length,'country','countries')} · #1 in ${SUM.leads[PLAYER].length}</div>`}</div><button aria-label="Show all">✕</button>`;
-  card.querySelector('button').onclick=()=>setPlayer(null);
+  card.querySelector('button').onclick=e=>{ e.stopPropagation(); setPlayer(null); };
+  card.setAttribute('role','link'); card.title='Open '+dn(u)+'\'s profile'; card.onclick=e=>{ if(e.target.closest('button')) return; location.hash='#/profile/'+u.id; };
   const lt = lg.getBoundingClientRect().top; if(lt>0) card.style.bottom = Math.round(innerHeight - lt + 10)+'px';
 }
 
@@ -557,17 +567,17 @@ $('#sheetClose').onclick = () => location.hash = '#/';
   const ls=document.createElement('div'); ls.id='layers'; ls.innerHTML='<a href="#/" data-l="">🌍 Countries</a><a href="#/unesco" data-l="unesco">🏛️ UNESCO</a><a href="#/parks" data-l="parks">🏞️ US National Parks</a>'; document.body.appendChild(ls); })();
 function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.remove('hidden'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.add('hidden'),2200); }
 
-function navState(){ const st=history.state; if(!st || st.d==null){ history.replaceState({d:navState.last==null?0:navState.last+1, player:PLAYER}, '', location.hash||'#/'); } navState.last=history.state.d; updateBack(); }
+function navState(){ const st=history.state; if(!st || st.d==null){ history.replaceState({d:navState.last==null?0:navState.last+1, player:PLAYER, pe:PEPOCH}, '', location.hash||'#/'); } navState.last=history.state.d; updateBack(); }
 function updateBack(){ const hh=location.hash.replace(/^#\/?/,''); const root=(!hh||hh==='unesco'||hh==='parks') && !(typeof H2H!=='undefined'&&H2H); document.body.classList.toggle('canback', !root); }
 function goBack(){ if(((history.state&&history.state.d)||0)>0) history.back(); else location.hash='#/'; }
-addEventListener('popstate', e=>{ const st=e.state; if(st && st.d!=null){ navState.last=st.d; const pl=st.player||null; if(pl!==PLAYER) setPlayer(pl, true); updateBack(); } });
+addEventListener('popstate', e=>{ const st=e.state; if(st && st.d!=null){ navState.last=st.d; const pl=(st.pe||0)===PEPOCH?(st.player||null):null; if(pl!==PLAYER) setPlayer(pl, true); updateBack(); } });
 function route(){
   const h = location.hash.replace(/^#\/?/,'').split('/');
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on', a.dataset.r === (h[0]||'home') ));
   closeMenu();
   if(H2H && h[0]!=='compare' && !(h[0]==='country')) setH2H(null);
   navState(h); document.querySelectorAll('#layers a').forEach(a=>a.classList.toggle('on', a.dataset.l===(['unesco','parks'].includes(h[0])?h[0]:'')));
-  document.body.classList.toggle('incountry', h[0]==='country' && !!h[1]); mobileWorld(!(h[0]==='country' && h[1])); if(SITES && h[0]!=='unesco' && h[0]!=='parks' && h[0]!=='badges'){ SITEALL=false; setSites(null); }
+  document.body.classList.toggle('incountry', h[0]==='country' && !!h[1]); mobileWorld(!(h[0]==='country' && h[1]), !!SITES && !['unesco','parks','badges'].includes(h[0])); if(SITES && h[0]!=='unesco' && h[0]!=='parks' && h[0]!=='badges'){ SITEALL=false; setSites(null); }
   setOpen(h[0]==='country' && h[1] ? h[1] : null);
   if(h[0]==='country' && h[1]) return showCountry(h[1]);
   hideCelebrate();
@@ -893,7 +903,7 @@ let LBSORT = 'top';
 const rcAv = u => `<span class="av rcav" style="background:${avBg(u)}">${avIn(u)}</span>`;
 function showLeaderboard(){
   const byV = LBSORT==='vis', rows = S.users.map(u=>({u, n:SUM.leads[u.id].length, visited:allCountries().filter(c=>stats(u.id,c)).length})).sort((a,b)=>byV ? b.visited-a.visited||b.n-a.n : b.n-a.n||b.visited-a.visited);
-  let html = `<h2>Rankings</h2><h3 class="lbl">Head to head</h3>${vsPicker(null)}<h3>${esc(curG().name)}</h3><div class="seg" id="lbSort"><button data-s="top" class="${byV?'':'on'}">Top explorer</button><button data-s="vis" class="${byV?'on':''}">Countries visited</button></div><div class="lb">`;
+  let html = `<h2>Rankings</h2><h3 class="lbl">Head to head</h3>${vsPicker(null)}<h3 class="lbgh"><button type="button" class="gpill" id="lbGrp" aria-haspopup="listbox" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.6c3 0 6 1.9 6 5.4"/></svg><span>${esc(curG().name)}</span><svg class="gcar" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="gsw" id="lbGsw" role="listbox" hidden>${GRPS.map(g=>`<button type="button" role="option" data-g="${esc(g.id)}" class="${g.id===GACT?'on':''}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.6c3 0 6 1.9 6 5.4"/></svg><span>${esc(g.name)}</span>${g.id===GACT?'<b>✓</b>':''}</button>`).join('')}</div><div class="seg" id="lbSort"><button data-s="top" class="${byV?'':'on'}">Top explorer</button><button data-s="vis" class="${byV?'on':''}">Countries visited</button></div><div class="lb">`;
   html += rows.map((r,i)=>{ const go=r.u.id===ME?'#/profile/'+ME:'#/compare/'+r.u.id, lead=new Set(SUM.leads[r.u.id]), vc=allCountries().filter(c=>stats(r.u.id,c)).sort((a,b)=>lead.has(b)-lead.has(a)||cname(a).localeCompare(cname(b)));
     return `<div class="card lbrow" style="cursor:pointer" data-u="${r.u.id}"><div class="row"><div class="rank">${i+1}</div><div class="av" style="background:${avBg(r.u)}">${avIn(r.u,2)}</div><div class="lbn"><a class="lbname" href="${go}" title="${r.u.id===ME?'My profile':'Head to head with '+esc(dn(r.u))}">${esc(dn(r.u))}</a><div class="sub lbfl">${SUM.leads[r.u.id].slice(0,8).map(c=>circFlag(c)).join('')}</div></div><div class="score">${byV?r.visited:r.n}</div><span class="lbchev" aria-hidden="true">›</span></div><div class="lbx" hidden><div class="lbxh">${pl(vc.length,'country','countries')} visited · top explorer in ${lead.size}</div><div class="lbxl">${vc.map(c=>`<a class="lbxc${lead.has(c)?' lead':''}" href="#/country/${c}">${circFlag(c)}<span>${esc(cname(c))}</span>${lead.has(c)?ico('crown',11,2.6):''}</a>`).join('')||'<span class="sub">No countries yet</span>'}</div></div></div>`; }).join('');
   html += `</div><h3>Closest races</h3><div class="clist">`;
@@ -901,6 +911,8 @@ function showLeaderboard(){
   html += races.map(({c,b})=>`<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub rc">${rcAv(user(b[0].uid))}${esc(dn(user(b[0].uid)))} ${pct(b[0].score)}<span class="rcvs">vs</span>${rcAv(user(b[1].uid))}${esc(dn(user(b[1].uid)))} ${pct(b[1].score)}</div></div><div class="score" style="font-size:14px;color:var(--gold)">+${f1(b[0].score-b[1].score)}</div></div></div>`).join('');
   openSheet(html+'</div>', 'full');
   body.querySelectorAll('#lbSort button').forEach(b=>b.onclick=()=>{ const st=body.scrollTop; LBSORT=b.dataset.s; showLeaderboard(); body.scrollTop=st; });
+  { const gp=body.querySelector('#lbGrp'), sw=body.querySelector('#lbGsw'); if(gp&&sw){ gp.onclick=e=>{ e.stopPropagation(); sw.hidden=!sw.hidden; gp.setAttribute('aria-expanded',!sw.hidden); };
+    sw.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const st=body.scrollTop; if(b.dataset.g!==GACT){ GACT=b.dataset.g; saveG(); applyGroup(); if(PLAYER && !user(PLAYER)) PLAYER=null; refresh(); renderLegend(); toast('Comparing with '+curG().name); } showLeaderboard(); body.scrollTop=st; }); } }
   body.querySelectorAll('.lbrow').forEach(c=>{ c.onclick=e=>{ if(e.target.closest('a')) return; const x=c.querySelector('.lbx'), o=x.hidden; x.hidden=!o; c.classList.toggle('open',o); }; });
   const lbSize=()=>body.querySelectorAll('.lbrow').forEach(c=>{ const n=c.querySelector('.lbn'), a=c.querySelector('.row>.av'); if(n&&a&&n.offsetHeight){ const h=n.offsetHeight; a.style.width=a.style.height=h+'px'; a.style.flex='0 0 '+h+'px'; } }); lbSize(); requestAnimationFrame(lbSize); if(document.fonts) document.fonts.ready.then(lbSize);
 }
@@ -912,7 +924,7 @@ function showProfile(uid){
    <div class="stat stat3"><div><b>${SUM.leads[u.id].length}</b><small>Top explorer</small></div><div><b>${cs.filter(x=>counted(x.c)).length}</b><small>Visited</small></div><div><b>${new Set(cs.map(x=>continentOf(x.c))).size}</b><small>Continents</small></div></div>`;
   if(u.id===ME) html += `<button class="btn" onclick="location.hash='#/recap'">${ico('cal',18,2.4)} My year recap</button>` + statsHTML() + milestonesHTML() + wishHTML();
   if(u.id===ME) html += `<label for="bornSel">Birth country</label><select id="bornSel" class="bornsel"><option value="">Not set</option>${countryOptions(u.born||'').replace(/ selected/g,'').replace(u.born?`value="${u.born}"`:'@@',`value="${u.born}" selected`)}</select>`;
-  if(u.id===ME) html += `<label>Profile picture</label><div class="avpick"><button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" alt="${k}"></button>`).join('')}</div>`;
+  if(u.id===ME) html += `<label>Profile picture</label><div class="avpick"><button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${localStorage.getItem('atlas.avatarImg')?`<button class="avo${avOf(u)==='custom'?' on':''}" data-a="custom"><img src="${avSrc('custom')}" alt="My photo"></button>`:''}<label class="avo avup" title="Upload your own photo"><input type="file" accept="image/*" id="avFile" hidden><span>${ico('plus',18,2.6)}<small>Photo</small></span></label>${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" alt="${k}"></button>`).join('')}</div>`;
   if(u.id===ME){ const taken = {}; S.users.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
     html += `<label>Your color</label><div class="sub">20 colors for groups of up to 20. Each member has their own.</div><div class="swatches">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${c}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}>${t?`<span>${esc(t[0])}</span>`:''}</button>`; }).join('')}</div>`; }
   html += `<h3>Countries</h3><div class="clist">` + cs.map(({c,s,b})=>{ const lead=b[0].uid===u.id; return `<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${pl(s.trips,'trip')} · ${+s.weeks.toFixed(1)} wk · ${lead?'<span class="tecrown" title="Top explorer" aria-label="Top explorer">'+ico('crown',13,2.4)+'</span>':'#'+(b.findIndex(x=>x.uid===u.id)+1)+' of '+b.length}</div></div><div class="score" style="font-size:16px">${pct(s.score)}</div></div></div>`; }).join('') + `</div>`;
@@ -923,7 +935,13 @@ function showProfile(uid){
   const vm=$('#viewMap'); if(vm) vm.onclick=()=>{ location.hash='#/'; setPlayer(u.id); };
   body.querySelectorAll('[data-unwish]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); WISH=WISH.filter(x=>x!==b.dataset.unwish); saveWish(); showProfile(ME); });
   const bsl=$('#bornSel'); if(bsl) bsl.onchange=()=>{ const me=ALLU.find(x=>x.id===ME); me.born=bsl.value||undefined; save(); refresh(); route(); toast(me.born?'Birth country set':'Birth country cleared'); };
-  document.querySelectorAll('.avo').forEach(b=>b.onclick=()=>{ b.dataset.a?localStorage.setItem('atlas.avatar',b.dataset.a):localStorage.removeItem('atlas.avatar'); preAv(); refresh(); route(); });
+  { const af=$('#avFile'); if(af) af.onchange=()=>{ const f=af.files&&af.files[0]; if(!f) return; const url=URL.createObjectURL(f), im=new Image();
+      im.onload=()=>{ const S2=256, cv=document.createElement('canvas'); cv.width=cv.height=S2; const x=cv.getContext('2d'), w=im.naturalWidth, h=im.naturalHeight, m=Math.min(w,h);
+        x.beginPath(); x.arc(S2/2,S2/2,S2/2,0,Math.PI*2); x.closePath(); x.clip(); x.drawImage(im,(w-m)/2,(h-m)/2,m,m,0,0,S2,S2); URL.revokeObjectURL(url);
+        try{ localStorage.setItem('atlas.avatarImg', cv.toDataURL('image/png')); localStorage.setItem('atlas.avatar','custom'); }catch(e){ toast('That photo is too large to save'); return; }
+        preAv(); refresh(); route(); toast('Profile picture updated'); };
+      im.onerror=()=>{ URL.revokeObjectURL(url); toast('Could not read that image'); }; im.src=url; }; }
+  document.querySelectorAll('button.avo').forEach(b=>b.onclick=()=>{ b.dataset.a?localStorage.setItem('atlas.avatar',b.dataset.a):localStorage.removeItem('atlas.avatar'); preAv(); refresh(); route(); });
   document.querySelectorAll('.sw:not([disabled])').forEach(b=>b.onclick=()=>{ user(ME).color = b.dataset.c; document.documentElement.style.setProperty('--jeff', b.dataset.c); save(); refresh(); const st=$('#sheet')?$('#sheet').scrollTop:0; showProfile(ME); if($('#sheet')) $('#sheet').scrollTop=st; });
   const rb = $('#resetBtn'); if(rb) rb.onclick = () => { if(confirm('Reset all trips to the demo data?')){ S = seed(); ALLU = S.users; applyGroup(); save(); refresh(); showProfile(ME); toast('Demo data restored'); } };
 }
@@ -1078,37 +1096,33 @@ function milestones(){
   return [
     ['plane','First stamp','Visit your first country', n>=1, fr(n,1),'Countries'],
     ['pin','Getting going','Visit 5 countries', n>=5, fr(n,5),'Countries'],
-    ['globe','Globetrotter','Visit 10 countries', n>=10, fr(n,10),'Countries'],
     ['crown','Jet setter','Visit 25 countries', n>=25, fr(n,25),'Countries'],
     ['book','Half century','Visit 50 countries', n>=50, fr(n,50),'Countries'],
     ['trophy','Centurion','Visit 100 countries', n>=100, fr(n,100),'Countries'],
-    ['trophy','Explorer 75','Visit 75 countries', n>=75, fr(n,75),'Countries'],
     ['trophy','Explorer 150','Visit 150 countries', n>=150, fr(n,150),'Countries'],
+    ['globe','World complete','Visit all 195 countries', n>=195, fr(n,195),'Countries'],
     ['globe','Continental sweep','Visit every country on a continent', fullC(ctC)>=1, frb(ctC),'Continents'],
-    ['tree','Park completionist','Visit every national park in a country', fullC(npC)>=1, frb(npC),'Heritage & nature'],
-    ['badge','Heritage completionist','Visit every UNESCO site in a country', fullC(unC)>=1, frb(unC),'Heritage & nature'],
-    ['badge','Heritage master','Complete the UNESCO list of 3 countries', fullC(unC)>=3, fr(fullC(unC),3),'Heritage & nature'],
-    ['badge','Heritage 50','Visit 50 UNESCO sites', un>=50, fr(un,50),'Heritage & nature'],
-    ['tree','Ranger 50','Visit 50 national parks', parks>=50, fr(parks,50),'Heritage & nature'],
-    ['pin','Island hopper','Visit every territory of a country', fullC(trC)>=1, frb(trC),'Life & travel'],
     ['swords','Three continents','Set foot on 3 continents', conts.size>=3, fr(conts.size,3),'Continents'],
     ['globe','Five continents','Set foot on 5 continents', conts.size>=5, fr(conts.size,5),'Continents'],
     ['trophy','Every continent','Reach all 6 inhabited continents', conts.size>=6, fr(conts.size,6),'Continents'],
     C('Europe','city'), C('Asia','pin'), C('Africa','mtn'), C('North America','star'), C('South America','tree'), C('Oceania','globe'),
     ['star','Polar explorer','Set foot on Antarctica', conts.has('Antarctica'), conts.has('Antarctica')?'1/1':'0/1','Continents'],
-    ['badge','Heritage','Visit your first UNESCO site', un>=1||has('UNESCO'), fr(Math.max(un,has('UNESCO')?1:0),1),'Heritage & nature'],
-    ['badge','Heritage hunter','Visit 10 UNESCO sites', un>=10, fr(un,10),'Heritage & nature'],
-    ['badge','Heritage legend','Visit 25 UNESCO sites', un>=25, fr(un,25),'Heritage & nature'],
-    ['tree','Into the wild','Visit your first national park', parks>=1, fr(parks,1),'Heritage & nature'],
-    ['tree','Park ranger','Visit 10 national parks', parks>=10, fr(parks,10),'Heritage & nature'],
-    ['tree','Trailblazer','Visit 25 national parks', parks>=25, fr(parks,25),'Heritage & nature'],
+    ['badge','Heritage','Visit your first UNESCO site', un>=1||has('UNESCO'), fr(Math.max(un,has('UNESCO')?1:0),1),'Heritage'],
+    ['badge','Heritage hunter','Visit 10 UNESCO sites', un>=10, fr(un,10),'Heritage'],
+    ['badge','Heritage legend','Visit 25 UNESCO sites', un>=25, fr(un,25),'Heritage'],
+    ['badge','Heritage 50','Visit 50 UNESCO sites', un>=50, fr(un,50),'Heritage'],
+    ['badge','Heritage completionist','Visit every UNESCO site in a country', fullC(unC)>=1, frb(unC),'Heritage'],
+    ['badge','Heritage trio','Complete the UNESCO list of 3 countries', fullC(unC)>=3, fr(fullC(unC),3),'Heritage'],
+    ['tree','Into the wild','Visit your first national park', parks>=1, fr(parks,1),'Nature'],
+    ['tree','Park ranger','Visit 10 national parks', parks>=10, fr(parks,10),'Nature'],
+    ['tree','Trailblazer','Visit 25 national parks', parks>=25, fr(parks,25),'Nature'],
+    ['tree','Ranger 50','Visit 50 national parks', parks>=50, fr(parks,50),'Nature'],
+    ['tree','All 63','Visit all 63 US national parks', E.np.size>=63, fr(E.np.size,63),'Nature'],
+    ['tree','Park completionist','Visit every national park in a country', fullC(npC)>=1, frb(npC),'Nature'],
     ['city','City hopper','Explore 20 cities', cities>=20, fr(cities,20),'Life & travel'],
     ['user','Life abroad','Live outside your birth country', lived.size>=1, fr(lived.size,1),'Life & travel'],
-    ['user','Nomad','Live in 3 countries outside your birth country', lived.size>=3, fr(lived.size,3),'Life & travel'],
-    ['plane','Homecoming', born?'Go back to '+cname(born)+', where you were born':'Set your birth country, then visit it', !!born && cs.includes(born), born&&cs.includes(born)?'1/1':'0/1','Life & travel'],
+    ['user','Nomad','Live in 5 countries outside your birth country', lived.size>=5, fr(lived.size,5),'Life & travel'],
     ['cal','Regular','Make 5 trips to one country', cs.some(c=>stats(ME,c).trips>=5), fr(Math.max(0,...cs.map(c=>stats(ME,c).trips)),5),'Life & travel'],
-    ['star','Number one','Be #1 in a country', SUM.leads[ME].length>=1, fr(SUM.leads[ME].length,1),'Life & travel'],
-    ['crown','Dominator','Be #1 in 10 countries', SUM.leads[ME].length>=10, fr(SUM.leads[ME].length,10),'Life & travel'],
   ].map(([i,t,d,on,pr,g])=>({i,t,d,on,pr,g}));
 }
 function milestonesHTML(){
@@ -1593,9 +1607,10 @@ window.__passport = { stats, board, summary, placesOf, get S(){ return S; } };
   document.addEventListener('click',e=>{ if(B.classList.contains('gearopen') && !e.target.closest('#baseToggle') && !e.target.closest('#mapGear')) close(); });
   addEventListener('hashchange',close);
   function lay(){ const t=document.getElementById('top'), ls=document.getElementById('layers'); if(!t) return;
-    const y0=Math.round(t.getBoundingClientRect().bottom)+8, lv=ls && getComputedStyle(ls).display!=='none' && ls.offsetHeight;
+    const gl=document.getElementById('globe'), y0=Math.max(Math.round(t.getBoundingClientRect().bottom)+8, innerWidth<600&&gl&&!B.classList.contains('incountry')?Math.round(gl.getBoundingClientRect().top)+10:0), lv=ls && getComputedStyle(ls).display!=='none' && ls.offsetHeight;
+    if(gl) B.style.setProperty('--mapb', Math.round(innerHeight-gl.getBoundingClientRect().bottom)+'px');
     B.style.setProperty('--ly1', y0+'px'); B.style.setProperty('--ly2', (lv ? y0+ls.offsetHeight+8 : y0)+'px'); }
-  window.mapLay=lay; addEventListener('resize',lay); addEventListener('hashchange',()=>{ lay(); setTimeout(lay,60); setTimeout(lay,400); });
+  window.mapLay=lay; addEventListener('resize',lay); let wasMob=innerWidth<600; addEventListener('resize',()=>{ const m=innerWidth<600; if(m!==wasMob){ wasMob=m; try{ renderHdr(); }catch(e){} } }); addEventListener('hashchange',()=>{ lay(); setTimeout(lay,60); setTimeout(lay,400); });
   const t=document.getElementById('top'); if(t && window.ResizeObserver) new ResizeObserver(lay).observe(t); lay(); setTimeout(lay,800); setTimeout(lay,2500);
 })();
 
