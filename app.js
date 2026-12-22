@@ -592,7 +592,7 @@ function breakdownCard(s, rank, leaderScore){
   const u = user(s.uid), lead = rank===0;
   return `<div class="card" style="border-color:${lead?u.color:'transparent'};${s.uid===ME?'background:'+mix(u.color,.93):''}">
     <div class="row"><div class="av" style="background:${avBg(u)}">${avIn(u)}</div>
-      <div><b>${esc(dn(u))}</b>${lead?` <span class="crown" style="background:${u.color}">${ico('crown',12,2.4)} Top explorer</span>`:`<div class="sub">${pct(leaderScore-s.score)} behind</div>`}</div>
+      <div><b>${esc(dn(u))}</b>${lead?` <span class="crown" style="background:${u.color};margin-left:8px">${ico('crown',12,2.4)} Top explorer</span>`:`<div class="sub">${pct(leaderScore-s.score)} behind</div>`}</div>
       <div class="score">${pct(s.score)}</div></div>
     <div class="bar"><b style="width:${s.score}%;background:${u.color}"></b></div>
     <details class="bdx"><summary>Score breakdown</summary><div class="bd">
@@ -639,31 +639,37 @@ function showCountry(code){
 // ---------- inline Lived / Trips editor in the country panel ----------
 // Lived = check + months/years. Trips = count + how long each. Same record shape as before (one lived record, N trip records),
 // so stats()/SCORE3 read it unchanged. Untouched data is never rewritten; places stay on the trip records they were saved on.
-function timeState(code){ const mine=S.trips.filter(t=>t.user===ME&&t.country===code), lv=mine.reduce((a,t)=>a+(+t.lived||0),0), trs=mine.filter(t=>!t.lived), wk=trs.reduce((a,t)=>a+(+t.weeks||0),0), each=trs.length?wk/trs.length:1, inMo=each>=4.3&&Math.abs(each/4.35-Math.round(each/4.35))<0.05;
-  return {lvOn:lv>0, lv:lv?(lv%12===0?lv/12:lv):1, lu:lv&&lv%12!==0?'m':'y', tn:trs.length, te:trs.length?(inMo?Math.round(each/4.35):+each.toFixed(1)):1, tu:inMo?'m':'w'}; }
-function timeEditHTML(code){ const P=timeState(code), s2=(cls,l,v)=>`<select class="pku ${cls}">${l.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('')}</select>`;
+function timeState(code){ const mine=S.trips.filter(t=>t.user===ME&&t.country===code).sort((a,b)=>String(a.start).localeCompare(String(b.start))), lv=mine.reduce((a,t)=>a+(+t.lived||0),0), trs=mine.filter(t=>!t.lived);
+  const rows=trs.map(t=>{ const w=+t.weeks||0, inMo=w>=4.3&&Math.abs(w/4.35-Math.round(w/4.35))<0.05; return {id:t.id, n:inMo?Math.round(w/4.35):+(w||1).toFixed(1), u:inMo?'m':'w', y:t.year||(t.start?+String(t.start).slice(0,4):'')}; });
+  return {lvOn:lv>0, lv:lv?(lv%12===0?lv/12:lv):1, lu:lv&&lv%12!==0?'m':'y', rows}; }
+const s2sel=(cls,l,v)=>`<select class="pku ${cls}">${l.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('')}</select>`;
+const tripRowHTML=(r,i)=>`<div class="trow" data-id="${esc(r.id||'')}"><span class="tnum">${i+1}</span><input type="number" class="pkn trv" min="0.1" step="any" value="${r.n}" inputmode="decimal" aria-label="Trip length">${s2sel('tru',[['w','weeks'],['m','months']],r.u)}<input type="number" class="pkn try" min="1900" max="2100" placeholder="Year" value="${r.y||''}" inputmode="numeric" aria-label="Year (optional)"><button type="button" class="trx" aria-label="Remove trip">×</button></div>`;
+function timeEditHTML(code){ const P=timeState(code);
   return `<h3 class="lbl">Lived here</h3><div class="card tedit"><div class="onbpart${P.lvOn?' on':''}" data-k="lv"><label class="onbsw"><input type="checkbox" class="sw"${P.lvOn?' checked':''}><span>🏠 <b>I lived here</b></span></label>
-    <div class="onbf"><span>for</span><input type="number" class="pkn lvn" min="1" value="${P.lv}" inputmode="numeric" aria-label="How long lived">${s2('lvu',[['m','months'],['y','years']],P.lu)}</div></div></div>
-   <h3 class="lbl">Trips</h3><div class="card tedit"><div class="onbf tef"><span>✈️</span><input type="number" class="pkn trn" min="0" value="${P.tn}" inputmode="numeric" aria-label="Number of trips"><span>trips, about</span><input type="number" class="pkn trv" min="0.1" step="any" value="${P.te}" inputmode="decimal" aria-label="How long each trip">${s2('tru',[['w','weeks'],['m','months']],P.tu)}<span>each</span></div></div>
-   <div class="sub onbwarn" id="tWarn" hidden>Mark Lived here or at least 1 trip.</div>`; }
+    <div class="onbf"><span>for</span><input type="number" class="pkn lvn" min="1" value="${P.lv}" inputmode="numeric" aria-label="How long lived">${s2sel('lvu',[['m','months'],['y','years']],P.lu)}</div></div></div>
+   <h3 class="lbl">Trips</h3><div class="card tedit tedtrips"><div class="trows">${P.rows.map(tripRowHTML).join('')}</div><button type="button" class="chip tradd">+ Add trip</button></div>`; }
 function bindTimeEdit(root, code){ const q=s=>root.querySelector(s), part=q('.onbpart[data-k=lv]'); if(!part) return;
   const apply = () => { const P0=timeState(code), lvOn=q('[data-k=lv] .sw').checked; part.classList.toggle('on',lvOn);
-    const P={lvOn, lv:Math.max(1,+q('.lvn').value||1), lu:q('.lvu').value, tn:Math.max(0,Math.round(+q('.trn').value||0)), te:Math.max(0.1,+q('.trv').value||1), tu:q('.tru').value};
-    if(!P.lvOn && !P.tn){ q('#tWarn').hidden=false; return; } q('#tWarn').hidden=true;
+    const P={lvOn, lv:Math.max(1,+q('.lvn').value||1), lu:q('.lvu').value};
+    const rows=[...root.querySelectorAll('.trow')].map(r=>{ const n=Math.max(0.1,+r.querySelector('.trv').value||1), u=r.querySelector('.tru').value, y=Math.round(+r.querySelector('.try').value||0); return {id:r.dataset.id, w:+(u==='m'?n*4.35:n).toFixed(2), y:y>=1900&&y<=2100?y:0}; });
+    if(!P.lvOn && !rows.length){ const top=sheet.scrollTop; showCountry(code); sheet.scrollTop=top; return; }
     const mine=S.trips.filter(t=>t.user===ME&&t.country===code).sort((a,b)=>String(a.start).localeCompare(String(b.start))), before=board(code)[0];
     const start=mine.length?mine[0].start:new Date().toISOString().slice(0,10), yr=mine.length&&mine[0].year, id='c'+Date.now().toString(36);
-    let lvRecs=mine.filter(t=>t.lived), trRecs=mine.filter(t=>!t.lived);
+    let lvRecs=mine.filter(t=>t.lived);
     if(P.lvOn!==P0.lvOn || (P.lvOn && (P.lv!==P0.lv||P.lu!==P0.lu))){ const mo=Math.max(1,Math.round(P.lu==='y'?P.lv*12:P.lv));
       if(P.lvOn){ const keep=lvRecs[0]; lvRecs = [keep?{...keep,lived:mo}:{id:id+'l',user:ME,country:code,start,...(yr?{year:yr}:{}),weeks:0,lived:mo,places:[]}]; } else lvRecs=[]; }
-    if(P.tn!==P0.tn || P.te!==P0.te || P.tu!==P0.tu){ const w=+(P.tu==='m'?P.te*4.35:P.te).toFixed(2), last=trRecs.length?trRecs[trRecs.length-1].start:start;
-      const dur=P.te!==P0.te||P.tu!==P0.tu, avg=trRecs.length?+(trRecs.reduce((a,t)=>a+(+t.weeks||0),0)/trRecs.length).toFixed(2):w, keep=trRecs.slice(0,P.tn).map(t=>dur?{...t,weeks:w}:{...t}); for(let i=keep.length;i<P.tn;i++) keep.push({id:id+'t'+i,user:ME,country:code,start:last,...(yr&&!trRecs.length?{year:yr}:{}),weeks:dur?w:avg,places:[]}); trRecs=keep; }
+    const byId=Object.fromEntries(mine.map(t=>[t.id,t]));
+    const trRecs=rows.map((r,i)=>{ const old=byId[r.id]; let t=old?{...old,weeks:r.w}:{id:id+'t'+i,user:ME,country:code,start:r.y?r.y+'-01-01':new Date().toISOString().slice(0,10),weeks:r.w,places:[]};
+      if(r.y){ if(String(t.start).slice(0,4)!==String(r.y)) t.start=r.y+'-01-01'; t.year=r.y; } else delete t.year; return t; });
     const recs=lvRecs.concat(trRecs).sort((a,b)=>String(a.start).localeCompare(String(b.start)));
     const kept=new Set(recs.map(t=>t.id)), lost=[...new Set(mine.filter(t=>!kept.has(t.id)).flatMap(t=>t.places||[]))]; // never drop places from removed records
     if(lost.length){ recs[0]={...recs[0], places:[...new Set([...(recs[0].places||[]),...lost])]}; }
     S.trips = S.trips.filter(t=>!(t.user===ME && t.country===code)).concat(recs); save(); refresh();
     const after=board(code)[0], top=sheet.scrollTop; showCountry(code); sheet.scrollTop=top;
     if(after && after.uid===ME && (!before || before.uid!==ME)) toast(`👑 You are now the top explorer of ${cname(code)}!`); };
-  root.querySelectorAll('.tedit input, .tedit select').forEach(x=>x.addEventListener('change',apply)); }
+  root.querySelectorAll('.tedit input, .tedit select').forEach(x=>x.addEventListener('change',apply));
+  root.querySelectorAll('.trx').forEach(b=>b.onclick=()=>{ b.closest('.trow').remove(); apply(); });
+  const add=q('.tradd'); if(add) add.onclick=()=>{ const box=q('.trows'); box.insertAdjacentHTML('beforeend', tripRowHTML({n:1,u:'w',y:new Date().getFullYear()}, box.children.length)); apply(); }; }
 // Cities: top 10 by population (GeoNames cities15000, lazy-loaded per country) + search for any other city/town/landmark
 const CITYDATA = {};
 const top100 = code => (CITYDATA[code]||[]).filter(c=>!/^(Queens|Brooklyn|Manhattan|The Bronx|Bronx|Staten Island)$/.test(c[0])).slice(0,100);
