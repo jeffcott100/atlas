@@ -1583,7 +1583,7 @@ $('#menu').addEventListener('click', e=>{ if(e.target.closest('a')) closeMenu();
 
 // ---------- boot ----------
 document.documentElement.style.setProperty('--jeff', user(ME).color);
-fetch('assets/countries50m.json?v=2').then(r=>r.json()).then(d=>{
+fetch('assets/countries50m.json?v=3').then(r=>r.json()).then(d=>{
   const polys = g => g.type==='Polygon' ? [g.coordinates] : g.coordinates;
   d.features.forEach(f=>{ const g=f.geometry; if(!g) return; if(g.type==='Polygon') g.coordinates=g.coordinates.slice(0,1); else if(g.type==='MultiPolygon') g.coordinates=g.coordinates.map(p=>p.slice(0,1)); }); // drop interior rings: small lakes are holes; only the 29 major lakes draw as water
   { const A=d.features.find(f=>codeOf(f)==='ATA'); if(A&&A.geometry.type==='MultiPolygon') A.geometry.coordinates=A.geometry.coordinates.map(p=>{ const r=p[0]; if(!r.some(q=>q[1]<-89)) return p; // r122: clean strip: coast west->east, lon unwrapped -180..180, lat kept inside Mercator, closed along -85
