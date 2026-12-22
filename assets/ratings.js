@@ -45,14 +45,14 @@ function open(o){ H=o.h||{}; const code=o.code, P=items(code,o.places,o.extras);
   const key=e=>{ if(e.key==='Escape') close(); else if(!$('[data-p=entry]').classList.contains('hide')||!$('[data-p=done]').classList.contains('hide')) return; else if(e.key==='ArrowLeft') fly('left'); else if(e.key==='ArrowRight') fly('right'); };
   document.addEventListener('keydown',key);
   function mk(k){ const p=P[k], c=document.createElement('div'), g=GR[p.grp];
-    c.className='card'; c.innerHTML=`<div class="stamp y">RECOMMEND 👍</div><div class="stamp n">NOPE 👎</div><div class="ph" style="background:linear-gradient(160deg,${g[0]},${g[1]})"><span class="kind">${E(p.kind)}</span><button class="heart ${R[k]==='love'?'on':''}" title="Loved it" aria-label="Loved it">❤️</button><img class="art" src="${E(p.art)}" alt=""></div><div class="bd">${fl?`<img class="flag" src="${fl}" alt="">`:''}<div class="nm"><h3>${E(ptxt(p.n))}</h3><div class="when">${E(cn)}</div></div><span class="date">${E(short)}</span></div>`;
+    c.className='card'; c.innerHTML=`<div class="stamp y">👍</div><div class="stamp n">👎</div><div class="stamp l">❤️</div><div class="ph" style="background:linear-gradient(160deg,${g[0]},${g[1]})"><span class="kind">${E(p.kind)}</span><button class="heart ${R[k]==='love'?'on':''}" title="Loved it" aria-label="Loved it">❤️</button><img class="art" src="${E(p.art)}" alt=""></div><div class="bd">${fl?`<img class="flag" src="${fl}" alt="">`:''}<div class="nm"><h3>${E(ptxt(p.n))}</h3><div class="when">${E(cn)}</div></div><span class="date">${E(short)}</span></div>`;
     const h=c.querySelector('.heart'); h.addEventListener('pointerdown',e=>e.stopPropagation()); h.onclick=e=>{ e.stopPropagation(); h.classList.add('on'); fly('love'); }; return c; }
   function render(){ deck.innerHTML=''; $('.prog').textContent=Math.min(i+1,N)+'/'+N; $('.bar i').style.width=(i/N*100)+'%';
     if(i>=N) return finish(); if(i+1<N){ const u=mk(i+1); u.classList.add('under'); deck.append(u); } const c=mk(i); deck.append(c); drag(c); }
   const stamps=(c,dx)=>{ const s=c.querySelectorAll('.stamp'); s[0].style.opacity=Math.max(0,dx/100); s[1].style.opacity=Math.max(0,-dx/100); };
   function fly(dir){ const c=deck.querySelector('.card:not(.under)'); if(!c||c.dataset.gone) return; c.dataset.gone=1;
     R[i]=dir==='love'?'love':dir==='right'?'rec':dir==='left'?'no':'neutral'; store(code,P[i].n,R[i]);
-    const mv=dir==='left'?'left':'right'; if(dir==='left'||dir==='right') stamps(c,mv==='right'?120:-120);
+    const mv=dir==='left'?'left':'right'; if(dir==='left'||dir==='right') stamps(c,mv==='right'?120:-120); else if(dir==='love') c.querySelector('.stamp.l').style.opacity=1;
     c.style.transition='transform .4s ease-in,opacity .4s'; c.style.transform=dir==='neutral'?'translateY(-120%) scale(.9)':mv==='right'?'translate(160%,-10%) rotate(25deg)':'translate(-160%,-10%) rotate(-25deg)'; c.style.opacity=0;
     const u=deck.querySelector('.under'); if(u){ u.style.transition='transform .3s'; u.style.transform='none'; } setTimeout(()=>{ i++; render(); },380); }
   function drag(c){ let sx,sy,on=false,dx=0;
