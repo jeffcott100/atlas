@@ -492,7 +492,7 @@ window.siteOpen = siteOpen; addEventListener('hashchange',()=>{ if(SITEPOP && !/
 function topSitesOf(code){ const off = whcOf(code); if(!off.length) return []; const al = aliasOf(code), p = placesOf(code), byCur = {}; Object.entries(al).forEach(([o,c])=>byCur[c]=o);
   const ord = []; p.site.concat(p.nature).forEach(c=>{ const o = off.includes(c) ? c : byCur[c]; if(o && !ord.includes(o)) ord.push(o); });
   off.filter(o=>!ord.includes(o)).sort((a,b)=>!!PLACE_BADGES[b]-!!PLACE_BADGES[a]).forEach(o=>ord.push(o)); return ord.slice(0,3).map(o=>[o, al[o]]); }
-const fmtPop = n => n>=1e9 ? (n/1e9).toFixed(2).replace(/0$/,'')+' billion' : n>=1e6 ? (n/1e6).toFixed(n>=1e8?0:1).replace(/\.0$/,'')+' million' : n.toLocaleString('en-US');
+const fmtPop = n => n>=1e9 ? (n/1e9).toFixed(2).replace(/0$/,'')+' billion' : n>=1e6 ? (n/1e6).toFixed(n>=1e8?0:1).replace(/\.0$/,'')+' million' : Math.round(n/1e3)+'K';
 function aboutHTML(code){ const c = INFO && INFO.c[code]; if(!c) return ''; const [intro, cap, pop, lang, cur, side] = c, n = whcOf(code).length, tops = topSitesOf(code);
   const fact = (l,v) => v ? `<div class="fact"><small>${l}</small><b>${esc(v)}</b></div>` : '';
   return `<h3 class="lbl">About ${esc(cname(code))}</h3><div class="about"><div class="facts">${fact('Capital',cap)}${fact('Population',pop?fmtPop(pop):'')}${fact('Language',lang)}${fact('Currency',cur)}${fact('UNESCO sites',String(n))}${fact('Drives on',side==='L'?'Left':side==='R'?'Right':'')}</div><div class="src">Sources: REST Countries · Wikidata · UNESCO WHC</div></div>`; }
