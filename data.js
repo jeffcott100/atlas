@@ -65,12 +65,12 @@ window.genericPlaces = function(code){ return {size:'medium',city:[],site:[],nat
 
 window.SEED_USERS = [
   {id:'jeff', name:'Jeff', color:'#f08a7e'},
-  {id:'ingrid', avatar:'p3', name:'Ingrid', color:'#8a63d2'},
-  {id:'mateo', avatar:'plane', name:'Mateo', color:'#3b82d6'},
-  {id:'kiri', avatar:'p5', name:'Kiri', color:'#3fa66a'},
-  {id:'bao', avatar:'p4', name:'Bao', color:'#f2a541'},
-  {id:'amara', avatar:'p11', name:'Amara', color:'#d6559b'},
-  {id:'theo', avatar:'compass', name:'Theo', color:'#36a9c9'},
+  {id:'ingrid', avatar:'p3', name:'Ingrid', color:'#8a63d2', born:'SWE'},
+  {id:'mateo', avatar:'plane', name:'Mateo', color:'#3b82d6', born:'ARG'},
+  {id:'kiri', avatar:'p5', name:'Kiri', color:'#3fa66a', born:'NZL'},
+  {id:'bao', avatar:'p4', name:'Bao', color:'#f2a541', born:'VNM'},
+  {id:'amara', avatar:'p11', name:'Amara', color:'#d6559b', born:'ZAF'},
+  {id:'theo', avatar:'compass', name:'Theo', color:'#36a9c9', born:'DEU'},
 ];
 // [user, country, startDate, weeks, places[], {lived:months}?]  lived = Lived here (excluded from weeks)
 window.SEED_TRIPS = [

@@ -1164,3 +1164,10 @@ body.sites #siteKey{flex-direction:column!important;align-items:center!important
 .rhead>.fimg{position:static;transform:none;margin:0;align-self:center;display:block;flex:none;width:30px!important;height:auto!important;max-height:22px!important;object-fit:contain}
 .rhead>div{min-width:0;flex:1}
 .card .row>.fimg{position:static;transform:none;margin:0;align-self:center;display:block;flex:none}
+/* Leader callouts: crown always in site gold */
+.chero .lead.most svg,.lead.toppill svg,.lcr svg,.crown svg,.lbxcr svg,.lbxc.lead svg,.bpct svg{color:var(--gold);stroke:var(--gold)}
+.pkborn{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px;font-weight:800;font-size:14px}
+.pkborn em{font-style:normal;font-weight:700;font-size:12px;color:var(--soft)}
+.pkborn select{width:100%;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:#fff;font:inherit;font-weight:700}
+.pkborn select.bad{border-color:var(--jeff)}
+.lbborn{display:inline-flex;vertical-align:-3px;margin-left:6px}.lbborn img,.lbborn svg{width:16px;height:16px}
