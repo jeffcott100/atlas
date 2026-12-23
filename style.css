@@ -1235,6 +1235,6 @@ body.lbsheet #sheetBack{display:none!important}
 /* trips list: identical columns for lived + trip rows */
 .tedtrips .trow,.tedtrips .lvrow{gap:6px}
 .tedtrips .trow .trv,.tedtrips .lvrow .lvn{flex:0 0 60px;width:60px;min-width:0;box-sizing:border-box}
-.tedtrips .trow .pku,.tedtrips .lvrow .pku{flex:0 0 100px;width:100px;min-width:0;box-sizing:border-box}
+.tedtrips .trow .pku,.tedtrips .lvrow .pku,.tedtrips .trow .adw,.tedtrips .lvrow .adw{flex:0 0 104px;width:104px;min-width:0;max-width:104px;box-sizing:border-box}.tedtrips .adw>*{max-width:100%}
 .tedtrips .trow .try,.tedtrips .lvrow .lvy{flex:0 0 78px;width:78px;min-width:0;box-sizing:border-box}
-@media (max-width:420px){.tedtrips .trow .trv,.tedtrips .lvrow .lvn{flex-basis:54px;width:54px}.tedtrips .trow .pku,.tedtrips .lvrow .pku{flex-basis:92px;width:92px}.tedtrips .trow .try,.tedtrips .lvrow .lvy{flex-basis:70px;width:70px}}
+@media (max-width:420px){.tedtrips .trow .trv,.tedtrips .lvrow .lvn{flex-basis:54px;width:54px}.tedtrips .trow .pku,.tedtrips .lvrow .pku,.tedtrips .trow .adw,.tedtrips .lvrow .adw{flex-basis:96px;width:96px;max-width:96px}.tedtrips .trow .try,.tedtrips .lvrow .lvy{flex-basis:70px;width:70px}}
