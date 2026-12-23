@@ -1224,3 +1224,9 @@ body.lbsheet #sheetBack{display:none!important}
 .lvrow .trx{margin-left:auto;flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:#fff;color:var(--soft);font:800 16px Nunito,sans-serif;line-height:1;cursor:pointer}
 .tedtrips .traddrow{display:flex;gap:8px;margin-top:10px}
 .tedtrips .traddrow .chip{flex:1;margin-top:0;text-align:center}
+/* r-atlas-edits: per-collection top %, search under bar, letter groups, popup alignment */
+.pgroup h3 .bcpct{display:inline-flex;align-items:center;gap:4px;align-self:center;padding:2px 8px;border-radius:999px;background:var(--goldsoft);font-family:Nunito;font-size:12px;font-weight:800;color:var(--ink)}
+.pgroup h3 .bcpct svg{color:var(--gold);stroke:var(--gold)}
+.pgroup .bbar + .bsearch{margin:12px 0 12px}
+.rcard.spop{align-items:center}
+.spop small{display:flex;align-items:center;flex-wrap:wrap;line-height:1.2}
