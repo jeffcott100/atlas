@@ -9,7 +9,7 @@ h = re.sub(r'(<link rel="stylesheet" href="assets/ratings\.css\?v=[^"]+">)', r'\
 h = re.sub(r'(<body[^>]*>)', r'\1\n<div class="mockbanner">MOCKUP · nothing is saved</div>\n<script>if(!/^#\\/onb/.test(location.hash)) history.replaceState(null,"","#/onb/1");</script>', h, 1)
 loader = ('<script>/* mockup loader: run the real app.js with the onboarding mockup spliced into its closure */\n'
   "addEventListener('DOMContentLoaded',()=>Promise.all(['app.js?v=%s','mockup/onboarding.js?v=%s'].map(u=>fetch(u).then(r=>r.text()))).then(([a,m])=>{ const i=a.lastIndexOf('})();'); const s=document.createElement('script'); s.text=a.slice(0,i)+'\\n'+m+'\\n'+a.slice(i); document.body.appendChild(s); }));\n</script>") % (v, v)
-h, n = re.subn(r'<script defer src="app\.js\?v=[^"]+"></script>', loader, h)
+h, n = re.subn(r'<script defer src="app\.js\?v=[^"]+"></script>', lambda _m: loader, h)
 assert n == 1
 (root/'onboarding-mockup.html').write_text(h)
 print('mockup built', v)
