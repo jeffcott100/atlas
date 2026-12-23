@@ -1238,3 +1238,19 @@ body.lbsheet #sheetBack{display:none!important}
 .tedtrips .trow .pku,.tedtrips .lvrow .pku,.tedtrips .trow .adw,.tedtrips .lvrow .adw{flex:0 0 104px;width:104px;min-width:0;max-width:104px;box-sizing:border-box}.tedtrips .adw>*{max-width:100%}
 .tedtrips .trow .try,.tedtrips .lvrow .lvy{flex:0 0 78px;width:78px;min-width:0;box-sizing:border-box}
 @media (max-width:420px){.tedtrips .trow .trv,.tedtrips .lvrow .lvn{flex-basis:54px;width:54px}.tedtrips .trow .pku,.tedtrips .lvrow .pku,.tedtrips .trow .adw,.tedtrips .lvrow .adw{flex-basis:96px;width:96px;max-width:96px}.tedtrips .trow .try,.tedtrips .lvrow .lvy{flex-basis:70px;width:70px}}
+
+/* Rankings: overlapping circle flag strips, profile-color active buttons */
+.lb .lbn .lbfl{gap:0;flex-wrap:nowrap;overflow:hidden}
+.lbfl .fimg[hidden],.lbfl .lbmore[hidden]{display:none!important}
+.lbfl .fimg{box-shadow:0 0 0 1.5px #fff;position:relative}
+.lbfl .fimg+.fimg{margin-left:-5px}
+.lbfl .lbmore{margin-left:4px;flex:none}
+#lbSort button.on{background:var(--jeff);color:#fff}
+/* crown before text: one centered flex line */
+.rhead small:has(.lcr){display:flex;align-items:center;line-height:16px}
+.rhead small .lcr{display:inline-flex;align-items:center;vertical-align:0;height:16px;margin-right:4px}
+.rhead small .lcr svg,.lbxcr svg,.lbxc.lead svg{display:block}
+.lbxh{display:flex;align-items:center}
+.lbxcr{vertical-align:0;align-items:center}
+.lbxc{align-items:center}
+.lbxcr svg,.lbxc.lead svg,.crown svg,.lead.toppill svg,.lead.most svg{display:block;position:relative;top:1px} /* centered flex box sits 1px above the x-height center */
