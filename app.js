@@ -297,7 +297,7 @@ function applyBase(){
   G.setPaintProperty('cfill','fill-opacity', fillPaint());
   G.setPaintProperty('cfill','fill-color', fillColor());
   if(G.getLayer('lakes')) G.setPaintProperty('lakes','fill-opacity', st ? 0 : 1);
-  G.setPaintProperty('cline','line-width', OPEN ? ['case',['==',['get','code'],OPEN],2,['interpolate',['linear'],['zoom'],1,.6,5,1.2]] : ['interpolate',['linear'],['zoom'],1,.6,5,1.4]);
+  G.setPaintProperty('cline','line-width', OPEN ? ['interpolate',['linear'],['zoom'],1,['case',['==',['get','code'],OPEN],2,.6],5,['case',['==',['get','code'],OPEN],2,1.2]] : ['interpolate',['linear'],['zoom'],1,.6,5,1.4]);
   G.setPaintProperty('cline','line-opacity', OPEN ? 0 : st ? .8 : 1);
   G.setFilter('wline',['in',['get','code'],['literal',[]]]); G.setPaintProperty('wline','line-color', '#e0554f');
   G.setPaintProperty('cline','line-color', st ? '#9aa1ab' : '#ffffff');
