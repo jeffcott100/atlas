@@ -65,3 +65,6 @@ window.NAT_PARKS = {
   AUS:{label:'Commonwealth national parks', list:['Booderee','Christmas Island','Kakadu','Norfolk Island','Pulu Keeling','Uluṟu-Kata Tjuṯa']},
   // No official national park list used (fallback to UNESCO Natural/Mixed sites): EGY (protectorates), MAR, GRC. LIE has neither national parks nor UNESCO sites.
 };
+
+// Same park under a local and an English name: registry entry -> curated English name (app renames + merges saved ticks)
+window.PARK_EN={CZE:{'České Švýcarsko':'Bohemian Switzerland'},GBR:{'Snowdonia (Eryri)':'Snowdonia'},DEU:{'Bayerischer Wald':'Bavarian Forest','Sächsische Schweiz':'Saxon Switzerland'},NLD:{'De Hoge Veluwe':'Hoge Veluwe'},NZL:{'Aoraki/Mount Cook':'Aoraki'},MNE:{'Skadar Lake':'Lake Skadar'},MEX:{'Tulum':'Tulum NP'}};
