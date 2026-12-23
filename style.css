@@ -1197,7 +1197,7 @@ body.sites #siteKey{flex-direction:column!important;align-items:center!important
 #dockLb .rhead small .lcr{flex:none;margin-right:4px}
 /* Rankings: group picker + Chat on top, Chat inverted so it stands out */
 .lbgh.lbtop{justify-content:space-between;gap:8px;margin:4px 0 12px}
-.lbgh .lbchat{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff!important;border:0;border-radius:999px;padding:8px 14px;font:700 15px Fredoka,sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.lbgh .lbchat{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff!important;border:0;border-radius:999px;padding:8px 14px;font:700 15px Fredoka,sans-serif;text-decoration:none;box-shadow:none}
 .lbgh .lbchat svg{color:#fff;stroke:#fff}
 .lbh2h{margin-top:22px}
 .stat.stat3{grid-template-columns:repeat(2,1fr)}
