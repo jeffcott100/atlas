@@ -794,6 +794,11 @@ const TERRLIST = {USA:['Puerto Rico','Guam','U.S. Virgin Islands','American Samo
   AUS:['Norfolk Island','Christmas Island','Cocos (Keeling) Islands','Heard Island and McDonald Islands','Ashmore and Cartier Islands','Coral Sea Islands'],
   NZL:['Cook Islands','Niue','Tokelau','Ross Dependency'], CHN:['Hong Kong','Macao'], ESP:['Canary Islands','Ceuta','Melilla'], PRT:['Azores','Madeira'], FIN:['Åland Islands']};
 const TERRT = {c:'#0e9bb0'};
+// Each territory has its own postcard illustration (assets/territories/<slug>.webp), same style as country banners. Never the parent's.
+const terrSlug = n => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const isTerrPlace = (code, n) => (TERRLIST[code]||[]).includes(n);
+const terrArt = n => 'assets/territories/'+terrSlug(n)+'.webp';
+const terrBanner = (code, n) => `<div class="banner"><img src="${terrArt(n)}" alt="${esc(n)} illustration"></div>`;
 // Territory page (#/country/<parent>/t/<name>): own map zoom + trips. Trips are parent-country trips tagged with the territory place, so scoring is unchanged.
 let TOPEN = null;
 const terrName = (code, tname) => (TERRLIST[code]||[]).find(n=>n===tname || terrFeat(code,n).some(f=>f.properties.tname===tname)) || tname;
@@ -806,7 +811,7 @@ function showTerr(code, n){
   const tile = (ic,v,l) => `<div class="tile"><div class="ic">${ico(ic,18)}</div><b>${v}</b><small>${l}</small></div>`;
   const fl = /^[a-z]{2}$/.test(ta2) ? `<img class="fimg" src="https://flagcdn.com/w160/${ta2}.png" data-fb="${esc(flagSvg(code))}" onerror="this.onerror=null;this.src=this.dataset.fb" style="width:48px;height:auto" alt="">` : flagImg(code,48);
   const rows = ts.map(t=>{ const w=+t.weeks||1, inMo=w>=4.3&&Math.abs(w/4.35-Math.round(w/4.35))<0.05; return {id:t.id, n:inMo?Math.round(w/4.35):+w.toFixed(1), u:inMo?'m':'w', y:t.year||(t.start?+String(t.start).slice(0,4):'')}; });
-  let html = `<div class="chero">${banner(code)}<div class="info"><div class="fwrow">${fl}</div><div class="nrow"><h2>${esc(n)}</h2></div></div></div>`;
+  let html = `<div class="chero">${terrBanner(code, terrName(code, n))}<div class="info"><div class="fwrow">${fl}</div><div class="nrow"><h2>${esc(n)}</h2></div></div></div>`;
   html += `<div class="tiles t3" style="grid-template-columns:repeat(2,1fr)">${tile('plane', ts.length, ts.length===1?'Trip':'Trips')}${tile('globe', flagImg(code,22), esc(cname(code)))}</div>`;
   html += `<div class="tnote">${ico('globe',15,2.2)}<span>${esc(n)} is a territory of ${theName(code)}. Trips here count toward ${theName(code)}.</span></div>`;
   html += `<h3 class="lbl">Trips</h3><div class="card tedit tedtrips"><div class="trows">${rows.map(tripRowHTML).join('')}</div><div class="traddrow"><button type="button" class="chip tradd">+ Add trip</button></div></div>`;
@@ -1446,19 +1451,37 @@ function countryEdit(code){
 const RQK='atlas.rateq', today=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const rqLoad=()=>{ try{ return JSON.parse(localStorage.getItem(RQK))||[]; }catch(e){ return []; } }, rqSave=q=>localStorage.setItem(RQK,JSON.stringify(q));
 function rqLive(){ if(!window.AtlasRate) return []; return rqLoad().filter(x=>!AtlasRate.get(x.c,x.n) && (x.k ? extraOf(x.c,x.k).has(x.n) : hasPlace(x.c, myPlaces(x.c, ME), x.n))); }
-function rateNew(code, n, k){ if(!window.AtlasRate || AtlasRate.get(code,n)) return; const q=rqLoad(); if(!q.some(x=>x.c===code&&x.n===n)) { q.push({c:code,n,k:k||'',d:today()}); rqSave(q); } rateBadge(); }
-function rateDue(){ const t=today(); return rqLive().filter(x=>x.d<t); }
+// 'Ask me to rate' setting: 'each' (default) opens one deck of every unrated place right after logging; 'daily' asks once at the start of the day for what was logged before today.
+const RMK='atlas.rateMode', rateMode=()=>localStorage.getItem(RMK)==='daily'?'daily':'each';
+const rqAdd=(code,n,k)=>{ if(!window.AtlasRate || !n || AtlasRate.get(code,n)) return; const q=rqLoad(); if(!q.some(x=>x.c===code&&x.n===n)){ q.push({c:code,n,k:k||'',d:today()}); rqSave(q); } };
+let RATET=null; const rateSoon=ms=>{ clearTimeout(RATET); RATET=setTimeout(()=>{ if(document.getElementById('rateDeck')||document.getElementById('onb')) return rateBadge(); openRateQueue(); }, ms); };
+function rateNew(code, n, k){ rqAdd(code,n,k); if(rateMode()==='each') rateSoon(2500); rateBadge(); }
+function rateDue(){ if(rateMode()==='each') return rqLive(); const t=today(); return rqLive().filter(x=>x.d<t); }
 function rateBadge(){ let b=document.getElementById('rateBadge'); const due=(typeof RO==='function'&&RO())?[]:rateDue();
   if(!due.length || document.getElementById('rateDeck') || document.getElementById('onb')){ if(b) b.remove(); return; }
   if(!b){ b=document.createElement('button'); b.type='button'; b.id='rateBadge'; b.onclick=openRateQueue; document.body.appendChild(b); }
   b.innerHTML=`<span class="rbs">⭐</span>${due.length} place${due.length===1?'':'s'} to rate`; }
-function openRateQueue(){ const due=rateDue(); if(!due.length) return rateBadge(); const code=due[0].c, grp=due.filter(x=>x.c===code);
-  rqSave(rqLoad().filter(x=>!(x.c===code && grp.some(g=>g.n===x.n))));
+const rateSym = t => { const k=t==='City'?'City':t==='UNESCO'?'UNESCO':'National park', c=(TYPES[t]||TYPES['Parks & nature']).c; return 'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="${c}"/><g transform="translate(5.5 5.5) scale(.54)" color="#fff">${SYM[k]}</g></svg>`); };
+// The place's own art: territory illustration, city badge, UNESCO / park badge. Never the parent country's banner.
+function rateArt(code, n){ if(isTerrPlace(code,n)) return terrArt(n);
+  const ci=(window.CITYIMG||{})[code+'|'+n], t=typeOf(code,n); if(t==='City'&&ci) return 'assets/citybadges/'+ci;
+  const R=siteRows(), off=Object.keys(aliasOf(code)).find(o=>aliasOf(code)[o]===n), r=R[n]||(off&&R[off]); if(r&&r.ico) return badgeSrc(r.ico);
+  const pb=(window.PLACE_BADGES||{})[n]; if(pb) return badgeSrc(pb); if(ci) return 'assets/citybadges/'+ci;
+  if(code==='USA'&&isNatPark(code,n)) return badgeSrc(npIcon(n));
+  return rateSym(t); }
+const rateH = () => ({typeOf, cname, iso2, bannerUrl, ptxt, npIcon, avSrc, art:rateArt, isTerr:isTerrPlace, me:user(ME), countries:allCountries().filter(c=>stats(ME,c)).length, nplaces:S.trips.filter(t=>t.user===ME).reduce((a,t)=>a+(t.places||[]).length,0)});
+// One deck with every place waiting to be rated, across all countries.
+function openRateQueue(){ clearTimeout(RATET); const due=rateDue(); if(!due.length) return rateBadge();
+  rqSave(rqLoad().filter(x=>!due.some(g=>g.c===x.c&&g.n===x.n)));
   const b=document.getElementById('rateBadge'); if(b) b.remove();
-  AtlasRate.open({code, places:grp.filter(x=>!x.k).map(x=>x.n), extras:grp.filter(x=>x.k).map(x=>[x.n,x.k]), mode:'place', onClose:()=>{ rateDue().length ? openRateQueue() : rateBadge(); }, h:{typeOf, cname, iso2, bannerUrl, ptxt, npIcon, avSrc, me:user(ME), countries:allCountries().filter(c=>stats(ME,c)).length, nplaces:S.trips.filter(t=>t.user===ME).reduce((a,t)=>a+(t.places||[]).length,0)}}); }
+  const cs=[...new Set(due.map(x=>x.c))], groups=cs.map(c=>{ const g=due.filter(x=>x.c===c); return {code:c, places:g.filter(x=>!x.k).map(x=>x.n), extras:g.filter(x=>x.k).map(x=>[x.n,x.k])}; });
+  AtlasRate.open({groups, mode:'place', onClose:()=>rateBadge(), h:rateH()}); }
 function flushRate(){}
-addEventListener('hashchange',()=>setTimeout(rateBadge,300)); setTimeout(rateBadge,2500); setInterval(rateBadge,60000);
-function rateAfterSave(code, places, start){ if(!window.AtlasRate) return; const ex=[]; ['np','nat'].forEach(k=>extraOf(code,k).forEach(n=>ex.push([n,k]))); setTimeout(()=>AtlasRate.open({code, places, extras:ex, start, h:{typeOf, cname, iso2, bannerUrl, ptxt, npIcon, avSrc, me:user(ME), countries:allCountries().filter(c=>stats(ME,c)).length, nplaces:S.trips.filter(t=>t.user===ME).reduce((a,t)=>a+(t.places||[]).length,0)}}), 60); }
+// Once a day: at the start of the day, open the deck for everything logged before today.
+function rateDaily(){ if(rateMode()!=='daily' || document.getElementById('onb') || document.getElementById('rateDeck')) return; const t=today(); if(localStorage.getItem('atlas.rateAsked')===t || !rateDue().length) return; localStorage.setItem('atlas.rateAsked',t); openRateQueue(); }
+addEventListener('hashchange',()=>setTimeout(rateBadge,300)); setTimeout(rateBadge,2500); setTimeout(rateDaily,3000); setInterval(()=>{ rateBadge(); rateDaily(); },60000);
+function rateAfterSave(code, places, start){ if(!window.AtlasRate) return; (places||[]).forEach(n=>rqAdd(code,n)); ['np','nat'].forEach(k=>extraOf(code,k).forEach(n=>rqAdd(code,n,k)));
+  if(rateMode()==='each') rateSoon(60); else rateBadge(); }
 // ---------- add trip ----------
 let addMode = 'manual';
 function countryOptions(sel){
@@ -1686,11 +1709,13 @@ function showSettings(){
   const me=user(ME), un=localStorage.getItem('pp_user')||'jeff.atlas', em=localStorage.getItem('pp_email')||'traveler@example.com';
   openSheet(`<h2>Settings</h2><div class="sub">Your account.</div>
    <h3 class="lbl">Profile</h3><button class="btn ghost" onclick="location.hash='#/profile'">${ico('user',18,2.4)} Profile picture and color</button>
+   <h3 class="lbl">Ratings</h3><label for="setRate">Ask me to rate</label><select id="setRate"><option value="each"${rateMode()==='each'?' selected':''}>After each place I log</option><option value="daily"${rateMode()==='daily'?' selected':''}>Once a day</option></select>
    <h3 class="lbl">Account</h3><label for="setUser">Username</label><input id="setUser" value="${esc(un)}" autocomplete="username">
    <label for="setEmail">Email</label><input id="setEmail" type="email" value="${esc(em)}" autocomplete="email">
    <label for="setPw">Password</label><input id="setPw" type="password" placeholder="New password" autocomplete="new-password">
    <button class="btn" id="setSave">Save changes</button><button class="btn ghost" id="setOut">Sign out</button>`,'full');
   $('#setSave').onclick=()=>{ localStorage.setItem('pp_user',$('#setUser').value.trim()); localStorage.setItem('pp_email',$('#setEmail').value.trim()); $('#setPw').value=''; toast('Account updated'); };
+  $('#setRate').onchange=e=>{ localStorage.setItem(RMK,e.target.value); toast(e.target.value==='daily'?'You will be asked once a day':'You will be asked after each place'); rateBadge(); };
   $('#setOut').onclick=()=>toast('Sign out is not available in the prototype');
 }
 function openMenu(){ $('#menu').classList.remove('hidden'); $('#menuBg').classList.remove('hidden'); drawMenu(); }
