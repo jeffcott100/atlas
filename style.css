@@ -1143,3 +1143,11 @@ body.sites #siteKey{flex-direction:column!important;align-items:center!important
 .sheet:has(.chero) .sheethead{padding-right:4px;padding-top:4px;padding-bottom:4px;min-height:42px}
 .sheet.full:has(.chero) .sheethead{padding-top:calc(4px + env(safe-area-inset-top))}
 @media(min-width:900px){.sheet:has(.chero) .sheethead,.sheet.full:has(.chero) .sheethead{padding:4px 4px 4px 12px}}
+
+/* Add a trip > Places visited: same layout as the country panel lists (no centred flag-card styles) */
+#addBody .fcard.fpl{text-align:left;cursor:auto;padding:14px 0 0;background:none;border:none;box-shadow:none}
+#addBody .fcard.fpl>label:first-child{padding-left:4px}
+#addBody .fpl .pcards b{display:revert;font-size:inherit;margin:0;white-space:normal}
+#addBody .fpl input[type=search]{background:#fff}
+#addBody .fpl .pgrp .gl{white-space:nowrap}#addBody .fpl .pgrp summary{padding-left:12px;padding-right:10px;gap:6px}
+@media(max-width:420px){#addBody .fpl .pgrp summary{padding-left:10px;padding-right:8px;gap:5px;font-size:14px}}

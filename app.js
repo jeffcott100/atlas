@@ -716,11 +716,11 @@ function cityChips(code, sel, names){
   const R = (window.CITYRANK||{})[code]||[], want = Math.min(10, cityN(code)); for(const n of R){ if(base.length>=want) break; if(!base.includes(n)) base.push(n); } return base;
 }
 const citySearch = code => `<div class="csrch"><input type="search" class="cq" placeholder="Search cities" aria-label="Search cities" autocomplete="off"><div class="cres"></div></div>`;
-function bindCitySearch(root, code){
+function bindCitySearch(root, code, tog=togglePlace){
   const g=root.querySelector('.pgrp[data-g="City"]'); if(!g) return; const q=g.querySelector('.cq'), res=g.querySelector('.cres'); if(!q) return;
   const pick = n => { const cc=top100(code).find(c=>c[0]===n); if(cc){ S.cgeo[code+'|'+n]=[cc[1],cc[2]]; save(); } let el=[...g.querySelectorAll('.pcard')].find(x=>x.dataset.p===n);
-    if(!el){ const T=TYPES.City; g.querySelector('.pchips').insertAdjacentHTML('beforeend',`<button type="button" class="pcard" data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}</button>`); el=g.querySelector('.pchips').lastElementChild; el.onclick=()=>togglePlace(root, code, el); }
-    if(!el.classList.contains('on')) togglePlace(root, code, el); q.value=''; res.innerHTML=''; };
+    if(!el){ const T=TYPES.City; g.querySelector('.pchips').insertAdjacentHTML('beforeend',`<button type="button" class="pcard" data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}</button>`); el=g.querySelector('.pchips').lastElementChild; el.onclick=()=>tog(root, code, el); }
+    if(!el.classList.contains('on')) tog(root, code, el); q.value=''; res.innerHTML=''; };
   q.oninput = () => { const v=q.value.trim().toLowerCase(); if(!v){ res.innerHTML=''; return; }
     const norm = x => x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(), nv=norm(v);
     const hits=top100(code).filter(c=>norm(c[0]).startsWith(nv)).slice(0,8);
@@ -1369,12 +1369,14 @@ function manualForm(pre, prefill){
    <div class="fcard"><label for="fWeeks" id="fLenL">How long</label><div class="frow"><input type="number" id="fWeeks" min="0.1" step="0.5" value="${(prefill&&prefill.weeks)||1}" inputmode="decimal"><select id="fUnit"></select></div>
     <label class="fcheck"><input type="checkbox" id="fLived"><span class="box">✓</span><span><b>Lived here</b><small>Count it as time living in the country, in months or years</small></span></label></div>
    <div class="fcard"><label for="fYear">Year you first went <small style="font-weight:600;color:var(--soft)">optional</small></label><select id="fYear">${yrOpts(prefill&&(prefill.year||(prefill.start&&String(prefill.start).slice(0,4)))||null).replace('>Year you first went<','>Not set<')}</select></div>
-   <div class="fcard"><label>Places visited</label><div id="fPlaces"></div></div>
+   <div class="fcard fpl"><label>Places visited</label><div id="fPlaces"></div></div>
    <button class="btn" id="fSave">Save trip</button><div id="fPreview" class="sub" style="margin-top:10px;text-align:center"></div>`;
   const draw = () => {
     const c = $('#fCountry').value, p = placesOf(c);
     $('#fPlaces').innerHTML = placeCards(c, new Set(prefill&&prefill.places||[]));
-    $('#fPlaces').querySelectorAll('.pcard').forEach(ch=>ch.onclick=()=>{ ch.classList.toggle('on'); ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop'); });
+    const tg = ch => { ch.classList.toggle('on'); ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop'); };
+    $('#fPlaces').querySelectorAll('.pcard').forEach(ch=>ch.onclick=()=>tg(ch));
+    bindCitySearch($('#fPlaces'), c, (r,cc,el)=>tg(el)); bindTopSearch($('#fPlaces'));
     if(!PLACES[c]) $('#fPlaces').insertAdjacentHTML('beforeend','<div class="sub" style="width:100%">Placeholder list for this country (real lists coming).</div>');
   };
   const lv = () => $('#fLived').checked;
