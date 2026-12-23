@@ -49,3 +49,16 @@ a.card{display:block;color:inherit;text-decoration:none}
 .mkqr{text-align:center}.mkqr img{width:240px;height:240px;margin:16px auto 4px;display:block;background:#fff;border-radius:12px}
 .mkcbtn{display:flex;justify-content:center;text-decoration:none;margin-top:10px}
 .mkinvbtn{margin:10px 0}
+.mkstrip{margin:0 0 14px}.mksth{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px}.mksth h3{margin:0}.mksth a{font:800 13px Nunito;color:var(--jeff);text-decoration:none}
+.mkrow{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.mkrow::-webkit-scrollbar{display:none}
+.mkmini{flex:0 0 172px;scroll-snap-align:start;display:flex!important;flex-direction:column;align-items:flex-start;gap:3px;margin:0!important;padding:12px!important;min-width:0}
+.mkmini b{font-size:14.5px;line-height:1.2;margin-top:6px;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mkmini .sub{font-size:12px;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mkpct{font:600 15px Fredoka;color:var(--jeff)}
+.mkwhy1{display:flex;align-items:center;gap:6px;font:700 11.5px/1.25 Nunito;color:var(--soft);min-height:28px;width:100%}.mkwhy1 .mkstack .av{width:20px;height:20px;font-size:9px}
+.mkacts{display:flex;gap:6px;margin-top:6px;width:100%}.mkmini .mkacts button{flex:1;margin:0;padding:5px 0;text-align:center}
+.mkvotes .mkacts{width:auto;margin:0 0 0 auto}.mkvotes .mkacts .mkwish{margin:0}
+.mkbeen{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font:800 12px Nunito;color:var(--ink);cursor:pointer}
+.mkwish{cursor:pointer}.mkwish.on{border-color:var(--jeff);color:var(--jeff)}
+.mkfrs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-decoration:none;color:inherit;margin:2px 0 10px}.mkfrs em{font:800 12px Nunito;color:var(--jeff);font-style:normal;margin-left:auto}
+.mkfr1{position:relative;display:inline-flex}.mkfr1 .av{width:28px;height:28px;font-size:12px}.mkfr1 i{position:absolute;right:-6px;bottom:-5px;font-size:12px;font-style:normal;line-height:1;background:#fff;border-radius:50%;padding:1px}
+.mkpacts{margin:12px 0 4px}.mkpacts button{flex:1}
