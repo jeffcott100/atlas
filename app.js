@@ -461,7 +461,7 @@ let LEADF = false, FLAGX = false;
 // Circle-designed flags (HatScripts circle-flags, MIT) for the header row; falls back to cover-cropped flag.
 const circFlag = c => { const a = iso2(c); return a ? `<img class="fimg" src="assets/flags-circle/${a}.svg" data-fb="https://flagcdn.com/w160/${a}.png" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${esc(c)}">` : flagImg(c,18); };
 function renderHdr(){
-  const fd = firstDates(), mine = allCountries().filter(c=>counted(c)&&stats(ME,c)).sort((a,b)=>{ const bn=(user(ME)||{}).born||'US'; return (b===bn)-(a===bn) || String(fd[a]).localeCompare(String(fd[b])) || cname(a).localeCompare(cname(b)); }), led = SUM.leads[ME];
+  const fd = firstDates(), mine = allCountries().filter(c=>counted(c)&&stats(ME,c)).sort((a,b)=>{ const bn=(user(ME)||{}).born||'USA'; return (b===bn)-(a===bn) || String(fd[a]).localeCompare(String(fd[b])) || cname(a).localeCompare(cname(b)); }), led = SUM.leads[ME];
   $('#visCount').textContent = mine.filter(counted).length;
   const FN=innerWidth<600?5:10, hf=$('#hflags'), more=mine.length-FN; hf.classList.toggle('open', FLAGX && more>0);
   hf.innerHTML = mine.map((c,i)=>`<a href="#/country/${c}" class="hf${i>=FN?' extra':''}" data-tip="${esc(cname(c))}" aria-label="${esc(cname(c))}" style="grid-row:${Math.floor(i/FN)+1};grid-column:${i%FN+1}">${circFlag(c)}</a>`).join('') + (more>0?`<button type="button" class="hfmore" aria-expanded="${FLAGX}">${FLAGX?'−':'+'+more}</button>`:'');

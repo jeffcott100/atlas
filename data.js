@@ -64,7 +64,7 @@ window.PLACES = {
 window.genericPlaces = function(code){ return {size:'medium',city:[],site:[],nature:[]}; };
 
 window.SEED_USERS = [
-  {id:'jeff', name:'Jeff', color:'#f08a7e'},
+  {id:'jeff', name:'Jeff', color:'#f08a7e', born:'USA'},
   {id:'ingrid', avatar:'p3', name:'Ingrid', color:'#8a63d2', born:'SWE'},
   {id:'mateo', avatar:'plane', name:'Mateo', color:'#3b82d6', born:'ARG'},
   {id:'kiri', avatar:'p5', name:'Kiri', color:'#3fa66a', born:'NZL'},
