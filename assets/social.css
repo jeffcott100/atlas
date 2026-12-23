@@ -62,3 +62,12 @@ a.card{display:block;color:inherit;text-decoration:none}
 .mkfrs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-decoration:none;color:inherit;margin:2px 0 10px}.mkfrs em{font:800 12px Nunito;color:var(--jeff);font-style:normal;margin-left:auto}
 .mkfr1{position:relative;display:inline-flex}.mkfr1 .av{width:28px;height:28px;font-size:12px}.mkfr1 i{position:absolute;right:-6px;bottom:-5px;font-size:12px;font-style:normal;line-height:1;background:#fff;border-radius:50%;padding:1px}
 .mkpacts{margin:12px 0 4px}.mkpacts button{flex:1}
+/* rec cards: green only, no red */
+.mkrec,.mkmini,.mkstrip{--jeff:#2c7a39}
+.mkrec .v-love,.mkmini .v-love{background:#dff1e2;color:#2c7a39}
+.mkwish.on{border-color:#2c7a39;color:#2c7a39}
+/* place page: header wish star + friend pills */
+.mehead .mkwishsm{flex:none;margin:0 0 0 8px;width:38px;height:38px;padding:0;border-radius:50%;font-size:18px;line-height:1;display:grid;place-items:center}
+.mkpills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mkpill{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 3px;text-decoration:none;color:var(--ink);font:800 12.5px Nunito}
+.mkpill .av{width:24px;height:24px;font-size:10px;flex:none}.mkpill b{font-weight:800}.mkpill i{font-style:normal;font-size:14px;line-height:1}
