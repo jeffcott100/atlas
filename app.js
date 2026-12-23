@@ -41,7 +41,12 @@ if(!Array.isArray(GRPS) || !GRPS.length) GRPS = GDEF;
 GRPS.forEach(g=>{ if(g.id==='friends' && g.name==='Friends league') g.name='Explorers Club'; });
 let GACT = localStorage.getItem('atlas.group') || 'friends'; if(!GRPS.find(g=>g.id===GACT)) GACT='friends';
 const saveG = () => { localStorage.setItem('atlas.groups', JSON.stringify(GRPS)); localStorage.setItem('atlas.group', GACT); };
-const gMembers = g => g.members ? ALLU.filter(u=>g.members.includes(u.id)) : ALLU;
+const GMAX = 12; // group cap
+const capM = l => l.length<=GMAX ? l : [...l.filter(u=>u.id==='jeff').slice(0,1), ...l.filter(u=>u.id!=='jeff')].slice(0,GMAX);
+GRPS.forEach(g=>{ if(g.members && g.members.length>GMAX){ const k=g.members.includes('jeff')?['jeff']:[]; g.members=[...k,...g.members.filter(x=>x!=='jeff')].slice(0,GMAX); } });
+const gMembers = g => capM(g.members ? ALLU.filter(u=>g.members.includes(u.id)) : ALLU);
+// Join/invite guard: returns false + friendly note when a group is full.
+window.ATLAS_CAN_ADD = g => { g=g||curG(); if(gMembers(g).length>=GMAX){ (typeof toast==='function'?toast:alert)('This group is full: groups can have up to 12 members.'); return false; } return true; };
 const curG = () => GRPS.find(g=>g.id===GACT);
 window.ATLAS_GROUP=()=>{ const g=curG(); return {id:g.id,name:g.name,members:gMembers(g).map(u=>u.id)}; };
 window.atlasViewTrip=(uid,code)=>{ location.hash='#/country/'+code; setTimeout(()=>{ if(uid && uid!==ME && user(uid)) setPlayer(uid); else if(PLAYER) setPlayer(null); },0); };
@@ -49,19 +54,19 @@ function applyGroup(){ if(S.users!==ALLU && S.users.length>=ALLU.length) ALLU=S.
 applyGroup();
 const save = () => localStorage.setItem(KEY, JSON.stringify({...S, users:ALLU}));
 save();
-// 20 distinct saturated member colors, one per player (max 20). No light/tint variants.
-const PALETTE = ['#e53935','#ff6d00','#f9a825','#c0ca33','#43a047','#1b5e20','#00897b','#00b8d4','#1e88e5','#0d47a1','#3949ab','#7c4dff','#8e24aa','#4a148c','#d81b60','#ff4081','#8b1e1e','#8d5524','#827717','#37474f'];
+// 12 distinct, well-separated saturated member colors, one per player (groups max 12). No light shades.
+const PALETTE = ['#e53935','#ff6d00','#f9a825','#43a047','#00897b','#00b8d4','#1e88e5','#3949ab','#8e24aa','#d81b60','#8d5524','#37474f'];
 // Remap every player to the perceptually nearest palette color (hue first), unique per player:
 // global greedy over (player,color) pairs so the closest matches win. One-time v2 pass re-reads seed colors.
 (()=>{ const hsl=h=>{ h=String(h||'').replace('#',''); if(h.length===3) h=h.replace(/./g,'$&$&'); const n=parseInt(h,16)||0, r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255, mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2, dd=mx-mn;
     let H=0; if(dd){ H = mx===r ? ((g-b)/dd)%6 : mx===g ? (b-r)/dd+2 : (r-g)/dd+4; H*=60; if(H<0) H+=360; } return [H, dd? dd/(1-Math.abs(2*l-1)) : 0, l]; };
   const d=(a,b)=>{ const x=hsl(a),y=hsl(b); let dh=Math.abs(x[0]-y[0]); dh=Math.min(dh,360-dh)/180; const sw=Math.min(x[1],y[1]); return 4*(dh*sw)**2+(x[1]-y[1])**2*.1+(x[2]-y[2])**2*.5; };
-  const v2=!localStorage.getItem('atlas.colmap3');
+  const v2=!localStorage.getItem('atlas.colmap4');
   const src=u=>{ const sd=v2&&(SEED_USERS.find(x=>x.id===u.id)); return String((sd&&sd.color)||u.color||'').toLowerCase(); };
   const pairs=[]; ALLU.forEach(u=>{ const c0=src(u); PALETTE.forEach(c=>pairs.push([d(c0,c),u,c])); }); pairs.sort((a,b)=>a[0]-b[0]);
   const done=new Set(), used=new Set(); let ch=false;
   pairs.forEach(([,u,c])=>{ if(done.has(u)||used.has(c)) return; done.add(u); used.add(c); if(String(u.color).toLowerCase()!==c){ u.color=c; ch=true; } });
-  localStorage.setItem('atlas.colmap3','1'); if(ch) save(); })();
+  localStorage.setItem('atlas.colmap4','1'); if(ch) save(); })();
 const user = id => S.users.find(u=>u.id===id);
 
 // ---------- countries ----------
@@ -979,7 +984,7 @@ function showProfile(uid){
   if(u.id===ME) html += `<label for="bornSel">Birth country</label><select id="bornSel" class="bornsel"><option value="">Not set</option>${countryOptions(u.born||'').replace(/ selected/g,'').replace(u.born?`value="${u.born}"`:'@@',`value="${u.born}" selected`)}</select>`;
   if(u.id===ME) html += `<label>Profile picture</label><div class="avpick">${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:${u.color}" alt="${k}"></button>`).join('')}<button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${AVICONS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:${u.color}" alt="${k}"></button>`).join('')}</div>`;
   if(u.id===ME){ const taken = {}; ALLU.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
-    html += `<label>Your color</label><div class="sub">20 colors for groups of up to 20. Each member has their own.</div><div class="swatches">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${c}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}>${t?`<span>${esc(t[0])}</span>`:''}</button>`; }).join('')}</div>`; }
+    html += `<label>Your color</label><div class="sub">12 colors for groups of up to 12. Greyed-out colors are taken.</div><div class="swatches">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${c}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}>${t?`<span>${esc(t[0])}</span>`:''}</button>`; }).join('')}</div>`; }
   html += `<h3>Countries</h3><div class="seg csort">${[['pct','% explored'],['az','A to Z']].map(([k,l])=>`<button type="button" data-m="${k}" class="${cSort===k?'on':''}">${l}</button>`).join('')}</div><div class="clist">` + (cSort==='az'?[...cs].sort((a,b)=>cname(a.c).localeCompare(cname(b.c))):cs).map(({c,s,b})=>{ const lead=b[0].uid===u.id; return `<div class="card" data-c="${c}" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${pl(s.trips,'trip')} · ${+s.weeks.toFixed(1)} wk</div></div><div class="score" style="font-size:16px">${pct(s.score)}</div></div></div>`; }).join('') + `</div>`;
   if(u.id===ME){
     html += `<button class="btn ghost" id="resetBtn">Reset demo data</button>`;
@@ -1002,7 +1007,7 @@ function showGroups(){
   const card = g => { const ms = gMembers(g), on = g.id===GACT;
     return `<div class="gcard${on?' on':''}" data-g="${g.id}"><div class="ghead"><b class="gname">${esc(g.name)}</b>${on?'<span class="gcur">Current</span>':''}<button class="gren" data-r="${g.id}" aria-label="Rename ${esc(g.name)}">✎ Rename</button></div>
       <div class="gavs">${ms.map(u=>`<span class="gm"><span class="av" style="background:${avBg(u)};box-shadow:0 0 0 2.5px ${u.color}">${avIn(u)}</span><small>${esc(u.id===ME?'Me':u.name)}</small></span>`).join('')}</div>
-      <div class="sub">${pl(ms.length,'member')} · up to 20</div></div>`; };
+      <div class="sub">${pl(ms.length,'member')} · up to 12</div></div>`; };
   openSheet(`<h2>My groups</h2><div class="sub">Tap a group to switch the map, rankings and 1v1s to it.</div><div class="glist">${GRPS.map(card).join('')}</div>`,'full');
   document.querySelectorAll('.gcard').forEach(c=>c.onclick=e=>{ if(e.target.closest('.gren')||e.target.closest('input')) return; GACT=c.dataset.g; saveG(); applyGroup(); if(PLAYER && !user(PLAYER)) PLAYER=null; refresh(); renderLegend(); toast('Switched to '+curG().name); showGroups(); });
   document.querySelectorAll('.gren').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const g=GRPS.find(x=>x.id===b.dataset.r), nm=b.parentNode.querySelector('.gname');
