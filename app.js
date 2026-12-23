@@ -627,10 +627,12 @@ function navState(){ const st=history.state; if(!st || st.d==null){ history.repl
 function updateBack(){ const hh=location.hash.replace(/^#\/?/,''); const root=(!hh||hh==='unesco'||hh==='parks') && !(typeof H2H!=='undefined'&&H2H); document.body.classList.toggle('canback', !root); }
 function goBack(){ if(((history.state&&history.state.d)||0)>0) history.back(); else location.hash='#/'; }
 addEventListener('popstate', e=>{ const st=e.state; if(st && st.d!=null){ navState.last=st.d; const pl=(st.pe||0)===PEPOCH?(st.player||null):null; if(pl!==PLAYER) setPlayer(pl, true); updateBack(); } });
+window.MK={get S(){return S},get ALLU(){return ALLU},ME,user,avIn,avBg,dn,esc,cname,flagImg,circFlag:c=>circFlag(c),art:(c,n)=>rateArt(c,n),banner:c=>bannerUrl(c),openSheet,closeSheet:()=>closeSheet(),toast,ico,stats,allCountries,curG,gMembers,counted,body:()=>body};
 function route(){
   const h = location.hash.replace(/^#\/?/,'').split('/');
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on', a.dataset.r === (h[0]||'home') ));
   closeMenu();
+  if(window.MKROUTE && window.MKROUTE(h)) return;
   if(H2H && h[0]!=='compare' && !(h[0]==='country')) setH2H(null);
   if(LBRET && !['compare','country','leaderboard'].includes(h[0])) LBRET=null;
   navState(h); document.querySelectorAll('#layers a').forEach(a=>a.classList.toggle('on', a.dataset.l===(['unesco','parks'].includes(h[0])?h[0]:'')));

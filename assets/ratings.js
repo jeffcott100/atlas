@@ -5,7 +5,7 @@ const load=()=>{ try{ return JSON.parse(localStorage.getItem(RK))||{}; }catch(e)
 const store=(code,n,v)=>{ const d=load(), k=code+'|'+n; v?d[k]=v:delete d[k]; localStorage.setItem(RK,JSON.stringify(d)); };
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GR={Territory:['#7fd0c8','#e2f4f1'],City:['#7fb7d6','#dcecf3'],UNESCO:['#b9a6d6','#eeeaf3'],Nature:['#8fc9a0','#e3f3e6']};
-const ICO={'love':'❤️','rec':'👍','no':'👎','neutral':'😐'};
+const ICO={'love':'❤️','rec':'👍','no':'👎','neutral':'😐'}, LBL={love:'Loved',rec:'Liked',neutral:'Okay',no:'Not for me'};
 const norm=v=>v==='skipped'||v==='skip'?'neutral':v;
 let WHCI=null, H={};
 const typeOf=(c,n)=>H.typeOf(c,n), cname=c=>H.cname(c), iso2=c=>H.iso2(c), ptxt=n=>H.ptxt?H.ptxt(n):n, avSrc=k=>H.avSrc(k), bannerUrl=c=>H.bannerUrl?H.bannerUrl(c):'', npIcon=n=>H.npIcon?H.npIcon(n):'';
@@ -36,9 +36,9 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
   const root=document.createElement('div'); root.id='rateDeck'; root.setAttribute('role','dialog'); root.setAttribute('aria-label','Rate your trip');
   root.innerHTML=`<div class="wrap"><div class="prof"><div class="me"><span class="av" style="background:${ak&&!(/^p\d+$/.test(ak)&&+ak.slice(1)<24)?`color-mix(in srgb, ${E(me&&me.color||'#f08a7e')} 32%, #fff)`:E(me&&me.color||'#f08a7e')}">${ak?`<img src="${avSrc(ak)}" alt="">`:E((me&&me.name||'M')[0])}</span><div><h2>${E(me&&me.name||'Me')}</h2><small>${mp} places · ${mc} countries</small></div></div>${head('')}</div>
    <div class="screen"><div class="top"><button class="x" data-a="close" aria-label="Close">✕</button><h1>${PM?'Rate your place'+(N===1?'':'s'):'Rate your trip'}</h1><div class="prog"></div></div>
-    <div class="bar"><i></i></div><div class="hints"><span class="l">◀ Swipe left<br><b>👎 Not worth it</b></span><span class="m">Tap 😐<br><b>Just OK</b></span><span class="r">Swipe right ▶<br><b>👍 Recommend</b></span></div><div class="hint2">Tap ❤️ on the card if you loved it · skip with the 😐 button</div>
+    <div class="bar"><i></i></div><div class="hints"><span class="l">◀ Swipe left<br><b>👎 Not for me</b></span><span class="m">Tap 😐<br><b>Okay</b></span><span class="r">Swipe right ▶<br><b>👍 Liked</b></span></div><div class="hint2">Tap ❤️ if you loved it · 😐 if it was just okay</div>
     <div class="deck"></div>
-    <div class="acts"><button class="n" data-a="left" aria-label="Thumbs down">👎</button><button class="s" data-a="neutral" aria-label="Meh">😐</button><button class="y" data-a="right" aria-label="Thumbs up">👍</button></div>
+    <div class="acts"><button class="n" data-a="left" aria-label="Not for me">👎</button><button class="s" data-a="neutral" aria-label="Okay">😐</button><button class="y" data-a="right" aria-label="Liked">👍</button><button class="lv" data-a="love" aria-label="Loved">❤️</button></div>
     <div class="panel" data-p="entry">${head('ptrip')}<div class="big">✅</div><h2>${PM?'Added to your map!':'Trip saved!'}</h2><p>Swipe through your ${N} place${N===1?'':'s'} so friends<br>know what's worth it. Tap ❤️ if you loved it.</p><div class="thumbs">${P.map(p=>`<img src="${E(p.art)}" alt="">`).join('')}</div><button class="cta" data-a="start">Start swiping</button><button class="later" data-a="close">Maybe later</button></div>
     <div class="panel tall hide" data-p="done"></div></div></div>`;
   document.body.appendChild(root);
@@ -64,11 +64,11 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
     c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end); }
   function finish(){ const dn=$('[data-p=done]');
     $('.bar i').style.width='100%'; deck.innerHTML='';
-    dn.innerHTML=`${head('ptrip')}<div class="big">🎉</div><h2>${PM?'Thanks for rating!':'Trip rated!'}</h2><p>Friends will see your picks.</p><div class="list">${P.map((p,k)=>`<div class="row"><img src="${E(p.art)}" alt="">${E(ptxt(p.n))}<button type="button" class="ico" data-k="${k}" title="Tap to change rating" aria-label="Change rating">${ICO[R[k]]}</button></div>`).join('')}</div><button class="cta" data-a="close">Done</button>`;
-    dn.querySelectorAll('.list .ico').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k, nx={love:'rec',rec:'no',no:'neutral',neutral:'love'}[R[k]]||'love'; R[k]=nx; store(P[k].c,P[k].n,nx); b.textContent=ICO[nx]; });
+    dn.innerHTML=`${head('ptrip')}<div class="big">🎉</div><h2>${PM?'Thanks for rating!':'Trip rated!'}</h2><p>Friends will see your picks.</p><div class="list">${P.map((p,k)=>`<div class="row"><img src="${E(p.art)}" alt="">${E(ptxt(p.n))}<button type="button" class="ico" data-k="${k}" title="Tap to change rating" aria-label="Change rating">${ICO[R[k]]} <small>${LBL[R[k]]}</small></button></div>`).join('')}</div><button class="cta" data-a="close">Done</button>`;
+    dn.querySelectorAll('.list .ico').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k, nx={love:'rec',rec:'neutral',neutral:'no',no:'love'}[R[k]]||'love'; R[k]=nx; store(P[k].c,P[k].n,nx); b.innerHTML=ICO[nx]+' <small>'+LBL[nx]+'</small>'; });
     dn.classList.remove('hide'); }
   root.addEventListener('click',e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const v=a.dataset.a;
     if(v==='close') close(); else if(v==='start'){ $('[data-p=entry]').classList.add('hide'); i=0; render(); } else fly(v); });
   $('.prog').textContent='1/'+N; }
-window.AtlasRate={open, get:(code,n)=>norm(load()[code+'|'+n])||null};
+window.AtlasRate={open, LBL, ICO, get:(code,n)=>norm(load()[code+'|'+n])||null};
 })();
