@@ -234,7 +234,6 @@ function fillPaint(){
   if(OPEN) return ['case',['==',['get','code'],OPEN],0,['case',hv,.35,st?.1:.55]];
   const key = PLAYER ? 's_'+PLAYER : 'lsc', has0 = PLAYER ? ['>',['get',key],0] : ['!=',['get','st'],''];
   const lf = LEADF ? ['case',['in',['get','code'],['literal',SUM.leads[ME]]],1,.3] : 1, has = has0;
-  if(SITES==='parks') return ['case',has,['*',ramp(key),.45],1]; // same flat look as the UNESCO / Countries overview, just zoomed on the US
   if(SITES) return ['interpolate',['linear'],['zoom'],1.8,['case',has,['*',ramp(key),.45],1],3.2,['case',has,['*',ramp(key),.4],.3]];
   if(st) return ['case',has,['*',ramp(key),['case',hv,.5,.35],lf], ['case',hv,.12,0]];
   // White overview: solid fills, easing out as you zoom so the road map underneath fades in.
@@ -264,7 +263,7 @@ function fillColor(){
 // One road-map tile layer for everything: Streets shows it always; the white Map view fades it in on zoom or when a country opens.
 function applyBase(){
   const st = BASE==='street';
-  G.setPaintProperty('detail','raster-opacity', st||OPEN ? 1 : SITES==='parks' ? 0 : ['interpolate',['linear'],['zoom'],1.8,0,3.2,1]);
+  G.setPaintProperty('detail','raster-opacity', st||OPEN ? 1 : ['interpolate',['linear'],['zoom'],1.8,0,3.2,1]);
   G.setPaintProperty('detail','raster-saturation', st ? -0.3 : -0.45);
   G.setPaintProperty('detail','raster-brightness-min', st ? 0.16 : 0.2);
   G.setPaintProperty('bg','background-color', '#ffffff');
@@ -516,7 +515,8 @@ function setSites(kind){
   if(!G || !G.isStyleLoaded || !G.getLayer('cfill')){ if(G) G.once('load',()=>{ SITES=null; setSites(kind); }); SITES=kind; return; }
   const was = SITES; SITES = kind||null;
   if(!SITES) PREVVIEW=null;
-  if(SITES==='parks' && was!=='parks'){ PREVVIEW = {center:G.getCenter(), zoom:G.getZoom()}; G.fitBounds([[-124.8,24.4],[-66.9,49.4]], {padding:innerWidth<700?{top:70,bottom:90,left:12,right:12}:{top:80,bottom:80,left:40,right:40}, duration:900}); }
+  if(SITES!=='parks' && was==='parks') G.setMaxBounds(null); // US National Parks: same style as UNESCO, framed + limited to the US
+  if(SITES==='parks' && was!=='parks'){ PREVVIEW = {center:G.getCenter(), zoom:G.getZoom()}; G.once('moveend',()=>{ if(SITES==='parks') G.setMaxBounds([[-180,14],[-60,72]]); }); G.fitBounds([[-124.8,24.4],[-66.9,49.4]], {padding:innerWidth<700?{top:70,bottom:90,left:12,right:12}:{top:80,bottom:80,left:40,right:40}, duration:900}); }
   else if(was==='parks' && SITES && SITES!=='parks' && PREVVIEW){ G.flyTo({center:PREVVIEW.center, zoom:PREVVIEW.zoom, duration:900}); PREVVIEW=null; }
   const col = SITES==='parks' ? TYPES['Parks & nature'].c : TYPES.UNESCO.c;
   if(G.getLayer('sitept')){ G.setPaintProperty('sitept','circle-color',['case',['==',['get','me'],1],col,'#ffffff']); G.setPaintProperty('sitept','circle-stroke-color',['case',['==',['get','me'],1],'#ffffff',col]); }
