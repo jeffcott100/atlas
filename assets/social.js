@@ -1,7 +1,7 @@
 /* Social: friend invites, For you recommendations, friends' rankings per place. Friend ratings are fictional demo data. Hooks into the app shell via window.MK. */
 (function(){
 const M=()=>window.MK, $=s=>document.querySelector(s);
-const RT={love:['❤️','Loved',4],rec:['👍','Liked',3],neutral:['😐','Okay',2],no:['👎','Not for me',1]};
+const RT={love:['❤️','Loved',4],rec:['👍','Liked',3],neutral:['🆗','Okay',2],no:['👎','Not for me',1]};
 const hsh=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)/4294967296;};
 const WHC=()=>{ if(!WHC.s) WHC.s=new Set((window.WHC||[]).map(r=>r[0])); return WHC.s; };
 function typeOf(c,n){ const P=(window.PLACES||{})[c]||{}; if((P.city||[]).includes(n)||(P.iconic||[]).includes(n)) return 'city'; if(WHC().has(n)||(P.site||[]).includes(n)) return 'site'; return 'nature'; }
@@ -23,7 +23,7 @@ const av=(u,sz)=>`<span class="av" style="background:${M().avBg(u)}${sz?`;width:
 const stack=us=>`<span class="mkstack">${us.slice(0,4).map(u=>av(u)).join('')}</span>`;
 const grpPill=()=>{ const m=M(); return `<button type="button" class="gpill"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.6c3 0 6 1.9 6 5.4"/></svg><span>${m.esc(m.curG().name)}</span><svg class="gcar" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>`; };
 const art=(x,big)=>{ const m=M(), src=x.n?m.art(x.c,x.n):(m.banner(x.c)||''); return `<span class="mkart mkbadge${big?' big':''}">${src?`<img class="mkbimg${x.n?"":" mkban"}" src="${src}" alt="">`:m.circFlag(x.c)}<i class="mkfl">${m.circFlag(x.c)}</i></span>`; };
-const atlasTog=fy=>`<div class="mktog"><a${fy?'':' class="on"'} href="#/passport">Visited</a><a${fy?' class="on"':''} href="#/foryou">For you</a></div>`;
+const atlasTog=fy=>`<div class="mktog"><a${fy?'':' class="on"'} href="#/passport">Explored</a><a${fy?' class="on"':''} href="#/foryou">For you</a></div>`;
 const subl=x=>{ const m=M(); return x.t==='country'?'<span class="mkcn">Country</span>':`<span class="mkcn">${m.esc(m.cname(x.c))}</span> · ${TL[x.t]}`; };
 const MATCHTIP='Match is the average of how friends in this group rated this place, with each friend weighted by how similarly they rated places you have both visited. Friends whose taste matches yours count more.';
 const placeHref=x=>`#/place/${x.c}${x.n?'/'+encodeURIComponent(x.n):''}`;
