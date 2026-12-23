@@ -242,7 +242,7 @@ function countryFC(){
     return {type:'Feature', id:i, geometry:f.geometry, properties:props}; })};
 }
 // Score -> shade: ~20% tint at low score, deep/full at 80-100%.
-let POP = null; const closePop = () => { if(POP){ POP.remove(); POP._code=null; } };
+let DETAIL = null; let POP = null; const closePop = () => { if(POP){ POP.remove(); POP._code=null; } };
 const dn = u => u&&u.id===ME?'Me':(u?u.name:'');
 let PLAYER = null; // legend filter: show one player's countries only
 const VU = () => PLAYER||ME; // person the country panel is showing
@@ -321,6 +321,7 @@ function initGlobe(){
   G.addControl(new maplibregl.AttributionControl({compact:false}), 'bottom-left');
   if(!mob) G.addControl(new maplibregl.NavigationControl({showCompass:false}), 'bottom-right');
   G.on('load', ()=>{ applyBase(); if(PROJ==='globe') applyProj(true); });
+  { const dz=()=>{ if(DETAIL && G.getZoom()>=3.5){ G.off('zoomend',dz); DETAIL(); } }; G.on('zoomend',dz); G.on('load',dz); }
   const tg = document.createElement('div'); tg.id='baseToggle';
   tg.innerHTML = `<div class="sg"><button data-b="light">Map</button><button data-b="street">Streets</button></div><div class="sg"><button data-p="flat">Flat</button><button data-p="globe">Globe</button></div>`;
   document.body.appendChild(tg);
@@ -641,7 +642,7 @@ function route(){
   if(h[0]==='country' && h[1]) return showCountry(h[1]);
   hideCelebrate();
   if(h[0]==='new' && h[1]) { closeSheet(); return showCelebrate(h[1]); }
-  if(h[0]==='badges') return showBadges();
+  if(h[0]==='badges'){ if(SITES==='unesco'||SITES==='parks'){ const t=SITES==='parks'?'np':'un'; if(t!==badgeTab){ badgeTab=t; badgeMore=0; badgeQ=''; } } return showBadges(); }
   if(h[0]==='unesco' || h[0]==='parks'){ closeSheet(); return setSites(h[0]); }
   if(h[0]==='passport') return showPassport();
   document.body.classList.toggle('lbsheet', h[0]==='leaderboard');
@@ -823,7 +824,7 @@ function showTerr(code, n){
   const mine = () => S.trips.filter(t=>t.user===ME && t.country===code && !t.lived && hasPlace(code, new Set(t.places||[]), n)).sort((a,b)=>String(a.start).localeCompare(String(b.start)));
   const ts = mine();
   const tile = (ic,v,l) => `<div class="tile"><div class="ic">${ico(ic,18)}</div><b>${v}</b><small>${l}</small></div>`;
-  const fl = /^[a-z]{2}$/.test(ta2) ? `<img class="fimg" src="https://flagcdn.com/w160/${ta2}.png" data-fb="${esc(flagSvg(code))}" onerror="this.onerror=null;this.src=this.dataset.fb" style="width:48px;height:auto" alt="">` : flagImg(code,48);
+  const fl = /^[a-z]{2}$/.test(ta2) ? `<img class="fimg" src="https://flagcdn.com/w160/${ta2}.png" data-fb="${esc(flagSvg(code))}" onerror="this.onerror=null;this.src=this.dataset.fb" style="width:56px;height:auto" alt="">` : flagImg(code,56);
   const rows = ts.map(t=>{ const w=+t.weeks||1, inMo=w>=4.3&&Math.abs(w/4.35-Math.round(w/4.35))<0.05; return {id:t.id, n:inMo?Math.round(w/4.35):+w.toFixed(1), u:inMo?'m':'w', y:t.year||(t.start?+String(t.start).slice(0,4):'')}; });
   let html = `<div class="chero">${terrBanner(code, terrName(code, n))}<div class="info"><div class="fwrow">${fl}</div><div class="nrow"><h2>${esc(n)}</h2></div></div></div>`;
   const done = ts.length>0;
@@ -836,7 +837,7 @@ function showTerr(code, n){
     if(done){ ts.forEach(t=>{ if(t.terr===n) S.trips=S.trips.filter(x=>x!==t); else { const a=aliasOf(code)[n]; t.places=(t.places||[]).filter(x=>x!==n&&x!==a); } }); }
     else { const y=new Date().getFullYear(); S.trips.push({id:'c'+Date.now().toString(36)+'t', user:ME, country:code, start:y+'-01-01', year:y, weeks:1, places:[n], terr:n}); }
     rerender(); }; }
-  if(!G) return; G.stopSpin && G.stopSpin(); clearGlobeMarkers(); terrPaint(ts.length ? fs.map(f=>f.properties.tname) : []);
+  if(!G) return; G.stopSpin && G.stopSpin(); clearGlobeMarkers(); terrPaint([]); if(ts.length){ let g=null; if(fs.length){ const ps=fs.flatMap(f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates), big=ps.reduce((a,x)=>ringArea(x[0])>ringArea(a[0])?x:a)[0]; let X=0,Y=0; big.forEach(q=>{X+=q[0];Y+=q[1];}); g=[Y/big.length,X/big.length]; } else g=geoOf(code,n); if(g){ const el=document.createElement('div'); el.className='pmk v'; el.style.setProperty('--c',TERRT.c); GMK.push(new maplibregl.Marker({element:el}).setLngLat([g[1],g[0]]).addTo(G)); } }
   const pad = innerWidth<600 ? {top:40, bottom:Math.round(innerHeight*.44), left:16, right:16} : innerWidth<900 ? {top:70, bottom:Math.round(innerHeight*.55), left:20, right:20} : {top:90, bottom:60, left:40, right:480};
   if(fs.length){ const b=mainBounds({type:'MultiPolygon', coordinates:fs.flatMap(f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates)}); try{ G.fitBounds(b, {padding:pad, duration:1200, maxZoom:innerWidth<600?9:8}); }catch(e){} }
   else { const g=geoOf(code,n); if(g) G.flyTo({center:[g[1],g[0]], zoom:6, duration:1200}); }
@@ -1734,12 +1735,14 @@ function showSettings(){
   openSheet(`<h2>Settings</h2><div class="sub">Your account.</div>
    <h3 class="lbl">Profile</h3><button class="btn ghost" onclick="location.hash='#/profile'">${ico('user',18,2.4)} Profile picture and color</button>
    <h3 class="lbl">Ratings</h3><label for="setRate">Ask me to rate</label><select id="setRate"><option value="each"${rateMode()==='each'?' selected':''}>After each place I log</option><option value="daily"${rateMode()==='daily'?' selected':''}>Once a day</option></select>
+   <h3 class="lbl">Notifications</h3><div class="ntogs">${[['group','Group messages','New messages in your group chats'],['friends','Friends logging travels','When a friend logs a new trip or place'],['rate','Places to rank and rate','Reminders for places waiting for your rating']].map(([k,l,d])=>`<label class="ntog"><span><b>${l}</b><small>${d}</small></span><input type="checkbox" data-n="${k}"${localStorage.getItem('pp_notif_'+k)==='0'?'':' checked'}><i aria-hidden="true"></i></label>`).join('')}</div>
    <h3 class="lbl">Account</h3><label for="setUser">Username</label><input id="setUser" value="${esc(un)}" autocomplete="username">
    <label for="setEmail">Email</label><input id="setEmail" type="email" value="${esc(em)}" autocomplete="email">
    <label for="setPw">Password</label><input id="setPw" type="password" placeholder="New password" autocomplete="new-password">
    <button class="btn" id="setSave">Save changes</button><button class="btn ghost" id="setOut">Sign out</button>`,'full');
   $('#setSave').onclick=()=>{ localStorage.setItem('pp_user',$('#setUser').value.trim()); localStorage.setItem('pp_email',$('#setEmail').value.trim()); $('#setPw').value=''; toast('Account updated'); };
   $('#setRate').onchange=e=>{ localStorage.setItem(RMK,e.target.value); toast(e.target.value==='daily'?'You will be asked once a day':'You will be asked after each place'); rateBadge(); };
+  document.querySelectorAll('.ntog input').forEach(c=>c.onchange=()=>{ localStorage.setItem('pp_notif_'+c.dataset.n, c.checked?'1':'0'); toast(c.checked?'Notifications on':'Notifications off'); });
   $('#setOut').onclick=()=>toast('Sign out is not available in the prototype');
 }
 function openMenu(){ $('#menu').classList.remove('hidden'); $('#menuBg').classList.remove('hidden'); drawMenu(); }
@@ -1764,7 +1767,7 @@ fetch('assets/countries50m.json?v=3').then(r=>r.json()).then(d=>{
     const k=r.findIndex(q=>q[0]===180&&q[1]>-89); const o=r.slice(k+1).concat(r.slice(0,k+1)).filter(q=>q[1]>-89&&Math.abs(q[0])<180); // no extra vertices on the -85 edge: collinear points there broke MapLibre's fill (white wedge)
     const y0=(o[0][1]+o[o.length-1][1])/2, L=-85, n=[[-180,y0],...o,[180,y0],[180,L],[-180,L],[-180,y0]]; return [n]; }); }
   FEATURES = d.features.slice(); if(!PLACES.ATA) PLACES.ATA={size:'large',city:[],site:[],nature:[]}; FEATURES.forEach(f=>BYCODE[codeOf(f)]=f);
-  FEATURES = FEATURES.filter(f=>{ const s=TERR_OF[codeOf(f)]; if(!s||!BYCODE[s]) return true; const t=BYCODE[s]; TERRF.push({type:'Feature', properties:{code:s, tname:f.properties.NAME_LONG||f.properties.NAME, ta2:(f.properties.ISO_A2||'').toLowerCase()}, geometry:f.geometry}); delete BYCODE[codeOf(f)]; return false; });
+  FEATURES = FEATURES.filter(f=>{ const s=TERR_OF[codeOf(f)]; if(!s||!BYCODE[s]) return true; const t=BYCODE[s]; TERRF.push({type:'Feature', properties:{code:s, tname:f.properties.NAME_LONG||f.properties.NAME, ta2:(f.properties.ISO_A2||'').toLowerCase()}, geometry:f.geometry, _src:codeOf(f)}); delete BYCODE[codeOf(f)]; return false; });
   const TSPLIT = [['FRA','French Guiana','gf',-55,-51,1,6],['FRA','Réunion','re',55,56,-22,-20],['FRA','Martinique','mq',-61.3,-60.7,14.3,15],['FRA','Guadeloupe','gp',-62,-61,15.8,16.6],['FRA','Mayotte','yt',44.9,45.4,-13.1,-12.6],['NOR','Svalbard','sj',10,34,74,81],['NOR','Jan Mayen','sj',-10,-7,70.5,71.5],['NLD','Caribbean Netherlands','bq',-69,-62.5,11.9,17.8]];
   TSPLIT.forEach(([o,n,a,x0,x1,y0,y1])=>{ const f=BYCODE[o]; if(!f) return; polys(f.geometry).filter(p=>p[0].every(([x,y])=>x>=x0&&x<=x1&&y>=y0&&y<=y1)).forEach(p=>TERRF.push({type:'Feature', properties:{code:o, tname:n, ta2:a}, geometry:{type:'Polygon', coordinates:p}})); });
   // Territories never inherit the parent's fill: cut split-off territory polygons out of the parent shape.
@@ -1774,6 +1777,17 @@ fetch('assets/countries50m.json?v=3').then(r=>r.json()).then(d=>{
     const mp=polys(M.geometry), n=mp.map(p=>[clip(p[0],true)]).filter(p=>p[0].length>3), sp=mp.map(p=>[clip(p[0],false)]).filter(p=>p[0].length>3);
     M.geometry={type:'MultiPolygon',coordinates:n}; W.geometry={type:'MultiPolygon',coordinates:polys(W.geometry).concat(sp)}; } }
   FEATURES.sort((a,b)=>(codeOf(a)==='SAH')-(codeOf(b)==='SAH'));
+  // Detailed borders (Natural Earth 10m): loaded once, only when zoomed in, so fills follow the basemap coastline. Same territory/Morocco cuts as above.
+  DETAIL = () => { if(DETAIL.busy) return; DETAIL.busy=true; fetch('assets/countries10m.json?v=1').then(r=>r.json()).then(D=>{
+    const Y=27.656, clip=(r,up)=>{ const o=[]; const inn=q=>up?q[1]>=Y:q[1]<=Y; for(let i=0;i<r.length;i++){ const a=r[i], b=r[(i+1)%r.length]; if(inn(a)) o.push(a); if(inn(a)!==inn(b)){ const t=(Y-a[1])/(b[1]-a[1]); o.push([a[0]+t*(b[0]-a[0]),Y]); } } if(o.length) o.push(o[0]); return o; };
+    const inBox=(p,[,,,x0,x1,y0,y1])=>p[0].every(([x,y])=>x>=x0&&x<=x1&&y>=y0&&y<=y1);
+    FEATURES.forEach(f=>{ const c=codeOf(f); let ps=D[c]; if(!ps||!ps.length) return; const sp=TSPLIT.filter(t=>t[0]===c); if(sp.length) ps=ps.filter(p=>!sp.some(t=>inBox(p,t)));
+      if(c==='MAR') ps=ps.map(p=>[clip(p[0],true)]).filter(p=>p[0].length>3);
+      if(c==='SAH'&&D.MAR) ps=ps.concat(D.MAR.map(p=>[clip(p[0],false)]).filter(p=>p[0].length>3));
+      f.geometry={type:'MultiPolygon', coordinates:ps}; });
+    TERRF.forEach(t=>{ let ps=null; if(t._src) ps=D[t._src]; else { const sp=TSPLIT.find(x=>x[0]===t.properties.code&&x[1]===t.properties.tname); if(sp&&D[sp[0]]) ps=D[sp[0]].filter(p=>inBox(p,sp)); } if(ps&&ps.length) t.geometry={type:'MultiPolygon', coordinates:ps}; });
+    if(G&&G.getSource){ if(G.getSource('countries')) G.getSource('countries').setData(countryFC()); if(G.getSource('terr')) G.getSource('terr').setData({type:'FeatureCollection', features:TERRF}); }
+  }).catch(()=>{ DETAIL.busy=false; }); };
   let moved=false; S.trips.forEach(t=>{ const n=normCode(t.country); if(n!==t.country){ t.country=n; moved=true; } }); if(moved) save();
   WISH = [...new Set(WISH.map(normCode))];
   refresh(); initGlobe(); allCountries().forEach(c=>loadCities(c));

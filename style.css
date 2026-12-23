@@ -1297,3 +1297,15 @@ body.sheetroot #sheetBack{display:none!important}
 #nav a{position:relative}
 .trlist{margin-top:8px}.trh{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font-size:14px}.trh em{margin-left:auto;font-style:normal;color:var(--soft);font-size:12px}
 .trrow{display:flex;align-items:center;gap:10px;width:100%;border:none;background:#fff;border-radius:14px;padding:8px 12px;margin-bottom:6px;box-shadow:0 2px 8px rgba(80,60,30,.06);font:inherit;color:var(--ink);text-align:left;cursor:pointer}.trrow img{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none}.trrow span{flex:1;font-weight:800;font-size:14px;min-width:0}.trrow i{font-style:normal;font-weight:800;font-size:12px;color:var(--jeff)}
+/* Settings: notification toggles */
+.ntogs{display:flex;flex-direction:column;gap:8px;margin:4px 0 6px}
+.ntog{display:flex!important;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;background:#f5f6f8;cursor:pointer;margin:0!important}
+.ntog span{display:flex;flex-direction:column;min-width:0}
+.ntog b{font-weight:800;font-size:14px;color:#2d2a32}
+.ntog small{font-size:12px;color:#7a7680;font-weight:600}
+.ntog input{position:absolute;opacity:0;width:1px;height:1px}
+.ntog i{flex:none;position:relative;width:44px;height:26px;border-radius:13px;background:#d3d7dd;transition:background .2s}
+.ntog i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.ntog input:checked + i{background:var(--jeff,#6c5ce7)}
+.ntog input:checked + i::after{transform:translateX(18px)}
+.ntog input:focus-visible + i{outline:2px solid var(--jeff,#6c5ce7);outline-offset:2px}
