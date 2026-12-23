@@ -1316,3 +1316,5 @@ body.sheetroot #sheetBack{display:none!important}
 .pfhead{justify-content:center}
 .tcheck.ttog{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line)}
 .tview{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;background:var(--jeff);color:#fff;text-decoration:none}.tview img{border-radius:3px}
+.nchip img,.nchip .bico{width:22px!important;height:22px!important;border-radius:50%}.nchip .sbadge{width:22px!important;height:22px!important}
+.sxpop .bico{object-fit:cover;object-position:center}
