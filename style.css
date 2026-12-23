@@ -567,7 +567,7 @@ body.sites #siteKey{display:flex;position:fixed;left:50%;transform:translateX(-5
 .logo{font:900 30px/1 Nunito,sans-serif;letter-spacing:-.6px;color:#2d2a32;white-space:nowrap;display:inline-block;padding-top:9px}
 .logo .lp{position:relative;display:inline-block}
 .logo .pin{position:absolute;left:50%;top:-.36em;width:.42em;height:.52em;transform:translateX(-50%)}
-.logo .la{display:inline-block;width:.635em;height:.56em;vertical-align:0;margin:0 .02em 0 .03em}
+.logo .la{display:inline-block;width:.56em;height:.56em;vertical-align:0;margin:0 .02em 0 .03em}
 .logo.sm{font-size:26px}
 .brand{display:flex;flex-direction:column;align-items:center}
 .tagline{font:700 10.5px/1.2 Nunito,sans-serif;white-space:nowrap;letter-spacing:.1px}
@@ -1230,3 +1230,11 @@ body.lbsheet #sheetBack{display:none!important}
 .pgroup .bbar + .bsearch{margin:12px 0 12px}
 .rcard.spop{align-items:center}
 .spop small{display:flex;align-items:center;flex-wrap:wrap;line-height:1.2}
+.bstf{width:20px;height:14px;object-fit:cover;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.08);flex:none}
+.bsel{margin:14px 0 6px}.gpill .bsn,.gsw .bsn{font:800 13px Nunito,sans-serif;font-style:normal;color:var(--soft)}
+/* trips list: identical columns for lived + trip rows */
+.tedtrips .trow,.tedtrips .lvrow{gap:6px}
+.tedtrips .trow .trv,.tedtrips .lvrow .lvn{flex:0 0 60px;width:60px;min-width:0;box-sizing:border-box}
+.tedtrips .trow .pku,.tedtrips .lvrow .pku{flex:0 0 100px;width:100px;min-width:0;box-sizing:border-box}
+.tedtrips .trow .try,.tedtrips .lvrow .lvy{flex:0 0 78px;width:78px;min-width:0;box-sizing:border-box}
+@media (max-width:420px){.tedtrips .trow .trv,.tedtrips .lvrow .lvn{flex-basis:54px;width:54px}.tedtrips .trow .pku,.tedtrips .lvrow .pku{flex-basis:92px;width:92px}.tedtrips .trow .try,.tedtrips .lvrow .lvy{flex-basis:70px;width:70px}}

@@ -1,10 +1,27 @@
 // Explorers Club group chat: front-end only prototype. Seeded fictional messages; user's own messages + reactions in localStorage.
 (function(){
-const CK='atlas.chat.v2';
+const CK='atlas.chat.v3';
 const P='<svg viewBox="0 0 24 30" width="22" height="28" style="left:%L;top:%Tpx"><path d="M12 29C6 21.5 2 16.6 2 11.2A10 10 0 0122 11.2C22 16.6 18 21.5 12 29z" fill="#f0705f"/><circle cx="12" cy="11" r="4" fill="#fff"/></svg>';
 const pin=(l,t)=>P.replace('%L',l).replace('%T',t);
 const fl=c=>`assets/flags-circle/${c}.svg`;
 const SEED=[
+ {t:'sys',x:'Sat, Dec 19'},
+ {t:'sys',x:'Amara joined Explorers Club 👋'},
+ {id:'s01',u:'amara',x:'Hi all! Theo said this is where the serious map-colourers hang out 🗺️',r:{'👋':3,'🎉':2}},
+ {id:'s02',u:'theo',x:'Welcome! Fair warning, Mateo will ask about your country count within 5 minutes',r:{'😂':4}},
+ {id:'s03',u:'mateo',x:'…so what is your country count 👀',r:{'😂':5,'💯':1}},
+ {id:'s04',u:'amara',trip:{c:'na',n:'Namibia',d:'12 days',s:'Windhoek · Sossusvlei · Etosha',sc:{c:[0,31],t:[288,319]},pins:[['42%',30],['30%',44],['56%',16]]},r:{'🤩':3,'🔥':2}},
+ {t:'sys',x:'Sun, Dec 20'},
+ {id:'s05',u:'theo',x:'Just hit 40 UNESCO sites 🏛️ Wadden Sea finally counts',r:{'👏':3,'🎉':1}},
+ {t:'sys',x:'🏅 Theo unlocked the UNESCO 40 badge'},
+ {id:'s06',u:'bao',x:'Christmas plans anyone? I am stuck between Hội An and Luang Prabang',r:{'🤔':2}},
+ {id:'s07',u:'ingrid',x:'Luang Prabang! The alms walk at dawn is unreal',r:{'❤️':2,'🙏':1}},
+ {t:'sys',x:'Mon, Dec 21'},
+ {id:'s08',u:'jeff',trip:{c:'is',n:'Iceland',d:'Ring Road',s:'Shortlist for a winter aurora trip',pins:[['36%',26],['60%',36]],row:['is','no','fi']},r:{'🏔️':2,'👍':2}},
+ {id:'s09',u:'ingrid',x:'Tromsø over Reykjavík for auroras, trust the Swede 😎',r:{'😂':3}},
+ {t:'sys',x:'Yesterday'},
+ {id:'s10',u:'amara',x:'Mateo is still ahead of me in Argentina, but only just 😤',r:{'🔥':2}},
+ {id:'s11',u:'mateo',x:'Home advantage, I was born there 🇦🇷',r:{'😂':3}},
  {t:'sys',x:'Today'},
  {id:'s1',u:'kiri',trip:{c:'pe',n:'Peru',d:'9 days',s:'Cusco · Sacred Valley · Machu Picchu',sc:{c:[0,28],t:[412,440]},pins:[['30%',24],['52%',40],['70%',18]]},r:{'🔥':3,'😍':2,'🦙':1}},
  {id:'s2',u:'ingrid',x:'Machu Picchu at sunrise?? Adding Peru to my wishlist 📍',r:{'❤️':2}},
@@ -14,7 +31,7 @@ const SEED=[
  {id:'s5',u:'jeff',trip:{c:'jp',n:'Japan',d:'Kyoto',s:"Club trip idea for spring 2027",pins:[['44%',30]],row:['jp','vn','pe']},r:{'👍':3}},
  {id:'s6',u:'bao',x:'Count me in! Could add Vietnam after, Hội An is 5h away',r:{'🙌':2}}
 ];
-const MINE0={s1:'🔥',s6:'🙌'};
+const MINE0={s1:'🔥',s6:'🙌',s03:'😂',s07:'❤️'};
 function load(){ let d; try{ d=JSON.parse(localStorage.getItem(GRP().id==='friends'?CK:CK+'.'+GRP().id)); }catch(e){} return d&&typeof d==='object'?{sent:d.sent||[],mine:d.mine||{...MINE0}}:{sent:[],mine:{...MINE0}}; }
 const store=d=>localStorage.setItem(GRP().id==='friends'?CK:CK+'.'+GRP().id,JSON.stringify(d));
 const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
