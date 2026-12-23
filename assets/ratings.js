@@ -69,7 +69,7 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
   function drag(c){ let sx,sy,on=false,dx=0,dy=0;
     c.addEventListener('pointerdown',e=>{ on=true; sx=e.clientX; sy=e.clientY; c.setPointerCapture(e.pointerId); c.style.transition='none'; });
     c.addEventListener('pointermove',e=>{ if(!on) return; dx=e.clientX-sx; dy=e.clientY-sy; c.style.transform=`translate(${dx}px,${Math.max(0,dy)*.6}px) rotate(${dx/14}deg)`; stamps(c,dx); });
-    let lt=0; const end=e=>{ if(!on) return; on=false; if(Math.abs(dx)<10&&Math.abs(dy)<10&&e&&e.type==='pointerup'&&e.target.closest('.ph')){ const t=Date.now(); if(t-lt<320){ lt=0; c.style.transform=''; pop(); const hb=c.querySelector('.heart'); if(hb) hb.classList.add('on'); setTimeout(()=>fly('love'),420); dx=0; dy=0; return; } lt=t; } if(dx>90) fly('right'); else if(dx<-90) fly('left'); else if(dy>90) fly('neutral'); else { c.style.transition='transform .25s'; c.style.transform=''; stamps(c,0); } dx=0; dy=0; };
+    let lt=0; const end=e=>{ if(!on) return; on=false; if(Math.abs(dx)<10&&Math.abs(dy)<10&&e&&e.type==='pointerup'&&(r=>sy>=r.top&&sy<=r.bottom)(c.querySelector('.ph').getBoundingClientRect())){ const t=Date.now(); if(t-lt<320){ lt=0; c.style.transform=''; pop(); const hb=c.querySelector('.heart'); if(hb) hb.classList.add('on'); setTimeout(()=>fly('love'),420); dx=0; dy=0; return; } lt=t; } if(dx>90) fly('right'); else if(dx<-90) fly('left'); else if(dy>90) fly('neutral'); else { c.style.transition='transform .25s'; c.style.transform=''; stamps(c,0); } dx=0; dy=0; };
     c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end); }
   function finish(){ const dn=$('[data-p=done]');
     $('.bar i').style.width='100%'; deck.innerHTML='';
