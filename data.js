@@ -7,7 +7,7 @@ window.SCORE_CONFIG = {
   iconicBonus: { micro:15, small:12, medium:8, large:5, massive:3 },
   extraCredit: 3,        // pts per off-list place (within its category score, capped at 100)
   // Sites: curated sites + nature + every UNESCO site in the country, 1/sqrt(rank) weighted
-  us: { landmarkShare:0.4, parkShare:0.6, parksK:8, parksTotal:63 }, // USA: national parks are 60% of sites
+  us: { landmarkShare:0.4, parkShare:0.6, parksK:8, parksTotal:64 }, // USA: national parks are 60% of sites
   // Coverage gate: gate = min(1, (coverage/ref)^pow), coverage = weighted cities+sites share
   coverage: { ref:0.5, pow:1 },
   // Top city: flat, ungated pts for visiting the #1 city (+topCity2 x that for #2)
@@ -193,5 +193,5 @@ window.SUBDIV = {
   NZL:{label:'Regions',list:['Northland','Auckland','Waikato','Bay of Plenty','Gisborne','Hawke’s Bay','Taranaki','Manawatū-Whanganui','Wellington','Tasman','Nelson','Marlborough','West Coast','Canterbury','Otago','Southland']},
   IND:{label:'States',list:['Andhra Pradesh','Assam','Bihar','Goa','Gujarat','Himachal Pradesh','Karnataka','Kerala','Madhya Pradesh','Maharashtra','Odisha','Punjab','Rajasthan','Tamil Nadu','Telangana','Uttar Pradesh','Uttarakhand','West Bengal','Delhi','Jammu and Kashmir','Ladakh']}
 };
-// All 63 US National Parks (tick-off only)
-window.US_NP = ['Acadia','American Samoa','Arches','Badlands','Big Bend','Biscayne','Black Canyon of the Gunnison','Bryce Canyon','Canyonlands','Capitol Reef','Carlsbad Caverns','Channel Islands','Congaree','Crater Lake','Cuyahoga Valley','Death Valley','Denali','Dry Tortugas','Everglades','Gates of the Arctic','Gateway Arch','Glacier','Glacier Bay','Grand Canyon','Grand Teton','Great Basin','Great Sand Dunes','Great Smoky Mountains','Guadalupe Mountains','Haleakalā','Hawaiʻi Volcanoes','Hot Springs','Indiana Dunes','Isle Royale','Joshua Tree','Katmai','Kenai Fjords','Kings Canyon','Kobuk Valley','Lake Clark','Lassen Volcanic','Mammoth Cave','Mesa Verde','Mount Rainier','New River Gorge','North Cascades','Olympic','Petrified Forest','Pinnacles','Redwood','Rocky Mountain','Saguaro','Sequoia','Shenandoah','Theodore Roosevelt','Virgin Islands','Voyageurs','White Sands','Wind Cave','Wrangell–St. Elias','Yellowstone','Yosemite','Zion'];
+// All 64 US National Parks (tick-off only)
+window.US_NP = ['Acadia','American Samoa','Arches','Badlands','Big Bend','Biscayne','Black Canyon of the Gunnison','Bryce Canyon','Canyonlands','Capitol Reef','Carlsbad Caverns','Channel Islands','Chiricahua','Congaree','Crater Lake','Cuyahoga Valley','Death Valley','Denali','Dry Tortugas','Everglades','Gates of the Arctic','Gateway Arch','Glacier','Glacier Bay','Grand Canyon','Grand Teton','Great Basin','Great Sand Dunes','Great Smoky Mountains','Guadalupe Mountains','Haleakalā','Hawaiʻi Volcanoes','Hot Springs','Indiana Dunes','Isle Royale','Joshua Tree','Katmai','Kenai Fjords','Kings Canyon','Kobuk Valley','Lake Clark','Lassen Volcanic','Mammoth Cave','Mesa Verde','Mount Rainier','New River Gorge','North Cascades','Olympic','Petrified Forest','Pinnacles','Redwood','Rocky Mountain','Saguaro','Sequoia','Shenandoah','Theodore Roosevelt','Virgin Islands','Voyageurs','White Sands','Wind Cave','Wrangell–St. Elias','Yellowstone','Yosemite','Zion'];

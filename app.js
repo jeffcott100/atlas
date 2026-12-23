@@ -496,7 +496,7 @@ document.addEventListener('click', e=>{ if(!e.target.closest('#statPop') && !e.t
 addEventListener('hashchange', closeStatPop);
 // UNESCO / National Parks plotted on the home map (bundled data, no API key).
 let SITEPOP = null, SITEHOV = 0, SITES = null, SITEALL = false, PREVVIEW = null;
-const NP_ST = 'ME|American Samoa|UT|SD|TX|FL|CO|UT|UT|UT|NM|CA|SC|OR|OH|CA|AK|FL|FL|AK|MO|MT|AK|AZ|WY|NV|CO|TN · NC|TX|HI|HI|AR|IN|MI|CA|AK|AK|CA|AK|AK|CA|KY|CO|WA|WV|WA|WA|AZ|CA|CA|CO|AZ|CA|VA|ND|US Virgin Islands|MN|NM|SD|AK|WY · MT · ID|CA|UT'.split('|');
+const NP_ST = 'ME|American Samoa|UT|SD|TX|FL|CO|UT|UT|UT|NM|CA|AZ|SC|OR|OH|CA|AK|FL|FL|AK|MO|MT|AK|AZ|WY|NV|CO|TN · NC|TX|HI|HI|AR|IN|MI|CA|AK|AK|CA|AK|AK|CA|KY|CO|WA|WV|WA|WA|AZ|CA|CA|CO|AZ|CA|VA|ND|US Virgin Islands|MN|NM|SD|AK|WY · MT · ID|CA|UT'.split('|');
 function siteFC(kind){
   const rows = kind==='parks' ? (window.US_NP_GEO||[]).map((r,i)=>({n:r[0], codes:['USA'], lat:r[2], lon:r[3], where:stFull(NP_ST[i]).replace(/ · /g,', '), ico:npIcon(r[0])})) : (window.WHC||[]).map(r=>({n:r[0], codes:r[1], lat:r[2], lon:r[3], where:r[6], cat:r[4], ico:placeBadge(r[0],r[5])}));
   const SV = PLAYER||ME, E = badgeEarned(SV)[kind==='parks'?'np':'un'];
@@ -1221,7 +1221,7 @@ function milestones(){
     ['tree','Park ranger','Visit 10 US national parks', parks>=10, fr(parks,10),'Nature'],
     ['tree','Trailblazer','Visit 25 US national parks', parks>=25, fr(parks,25),'Nature'],
     ['tree','Ranger 50','Visit 50 US national parks', parks>=50, fr(parks,50),'Nature'],
-    ['tree','All 63','Visit all 63 US national parks', E.np.size>=63, fr(E.np.size,63),'Nature'],
+    ['tree','All 64','Visit all 64 US national parks', E.np.size>=64, fr(E.np.size,64),'Nature'],
     ['tree','Park completionist','Visit every national park in a country', fullC(npC)>=1, frb(npC),'Nature'],
     ['city','City hopper','Explore 20 cities', cities>=20, fr(cities,20),'Life & travel'],
     ['user','Life abroad','Live outside your birth country', lived.size>=1, fr(lived.size,1),'Life & travel'],
