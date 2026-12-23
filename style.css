@@ -505,7 +505,7 @@ body:has(#sheet:not(.hidden)) #h2hbar,body:has(#sheet:not(.hidden)) #layers{disp
 .gcard.on{border-color:var(--jeff);background:var(--cream2,#f4ecdf)}
 .ghead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .gname{font:900 18px/1.15 Nunito,sans-serif;flex:1;min-width:0}
-.gcur{background:var(--ink);color:#fff;border-radius:999px;padding:2px 9px;font:800 11px Nunito,sans-serif}
+.gcur{background:var(--jeff);color:#fff;border-radius:999px;padding:2px 9px;font:800 11px Nunito,sans-serif}
 .gren{border:none;background:var(--line);border-radius:999px;padding:4px 10px;font:800 12px Nunito,sans-serif}
 .gin{flex:1;min-width:0;font:900 17px Nunito,sans-serif;border:2px solid var(--jeff);border-radius:10px;padding:4px 8px;background:#fff}
 .gavs{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 8px}

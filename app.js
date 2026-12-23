@@ -1084,8 +1084,8 @@ function showGroups(){
   const card = g => { const ms = gMembers(g), on = g.id===GACT;
     return `<div class="gcard${on?' on':''}" data-g="${g.id}"><div class="ghead"><b class="gname">${esc(g.name)}</b>${on?'<span class="gcur">Current</span>':''}<button class="gren" data-r="${g.id}" aria-label="Rename ${esc(g.name)}">✎ Rename</button></div>
       <div class="gavs">${ms.map(u=>`<span class="gm"><span class="av" style="background:${avBg(u)};box-shadow:0 0 0 2.5px ${u.color}">${avIn(u)}</span><small>${esc(u.id===ME?'Me':u.name)}</small></span>`).join('')}</div>
-      <div class="sub">${pl(ms.length,'member')} · up to 12</div></div>`; };
-  openSheet(`<h2>My groups</h2><div class="sub">Tap a group to switch the map, rankings and 1v1s to it.</div><div class="glist">${GRPS.map(card).join('')}</div>`,'full');
+      <div class="sub">${ms.length}/12 explorers</div></div>`; };
+  openSheet(`<h2>My groups</h2><div class="glist">${GRPS.map(card).join('')}</div>`,'full');
   document.querySelectorAll('.gcard').forEach(c=>c.onclick=e=>{ if(e.target.closest('.gren')||e.target.closest('input')) return; GACT=c.dataset.g; saveG(); applyGroup(); if(PLAYER && !user(PLAYER)) PLAYER=null; refresh(); renderLegend(); toast('Switched to '+curG().name); showGroups(); });
   document.querySelectorAll('.gren').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const g=GRPS.find(x=>x.id===b.dataset.r), nm=b.parentNode.querySelector('.gname');
     const inp=document.createElement('input'); inp.className='gin'; inp.value=g.name; inp.maxLength=40; nm.replaceWith(inp); b.textContent='Save'; inp.focus(); inp.select();
@@ -1766,7 +1766,7 @@ function showSettings(){
    <h3 class="lbl">Notifications</h3><div class="ntogs">${[['group','Group messages','New messages in your group chats'],['friends','Friends logging travels','When a friend logs a new trip or place'],['rate','Places to rank and rate','Reminders for places waiting for your rating']].map(([k,l,d])=>`<label class="ntog"><span><b>${l}</b><small>${d}</small></span><input type="checkbox" data-n="${k}"${localStorage.getItem('pp_notif_'+k)==='0'?'':' checked'}><i aria-hidden="true"></i></label>`).join('')}</div>
    <h3 class="lbl">Account</h3><label for="setUser">Username</label><input id="setUser" value="${esc(un)}" autocomplete="username">
    <label for="setEmail">Email</label><input id="setEmail" type="email" value="${esc(em)}" autocomplete="email">
-   <label for="setPw">Password</label><input id="setPw" type="password" placeholder="New password" autocomplete="new-password"><button type="button" class="linkbtn" id="setForgot" style="background:none;border:0;padding:4px 0;color:var(--theme,inherit);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer">Forgot password?</button>
+   <label for="setPw">Password</label><input id="setPw" type="password" placeholder="New password" autocomplete="new-password"><button type="button" class="linkbtn" id="setForgot" style="background:none;border:0;padding:4px 0;color:var(--jeff,inherit);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer">Forgot password?</button>
    <button class="btn" id="setSave">Save changes</button><button class="btn ghost" id="setOut">Sign out</button>`,'full');
   $('#setSave').onclick=()=>{ localStorage.setItem('pp_user',$('#setUser').value.trim()); localStorage.setItem('pp_email',$('#setEmail').value.trim()); $('#setPw').value=''; toast('Account updated'); };
   $('#setForgot').onclick=()=>{ const e=$('#setEmail').value.trim(); toast(e?'Password reset link sent to '+e:'Add your email first, then tap Forgot password'); };
