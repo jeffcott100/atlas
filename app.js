@@ -1077,7 +1077,7 @@ const myCountries = uid => allCountries().filter(c=>counted(c)&&stats(uid||ME,c)
 function firstYears(uid){ const y={}; S.trips.filter(t=>t.user===(uid||ME)).forEach(t=>{ const yr=+String(t.start).slice(0,4); if(!y[t.country]||yr<y[t.country]) y[t.country]=yr; }); return y; }
 function wishHTML(){
   const l = WISH.filter(c=>BYCODE[c]);
-  return `<h3>${ico('star',16,2.4)} Wishlist <em class="cnt">${l.length}</em></h3>` + (l.length ? `<div class="wlist">${l.map(c=>`<div class="card wrow" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(continentOf(c))}${stats(ME,c)?' · been there':''}</div></div><button class="wx" data-unwish="${c}" aria-label="Remove">✕</button></div></div>`).join('')}</div>` : `<div class="card sub wempty">${ico('star',18,2)} Star a country from its page to save it here. </div>`);
+  return `<h3>${ico('star',16,2.4)} Wishlist <em class="cnt">${l.length}</em></h3>` + (l.length ? `<div class="wlist">${l.map(c=>`<div class="card wrow" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(continentOf(c))}${stats(ME,c)?' · Explored':''}</div></div><button class="wx" data-unwish="${c}" aria-label="Remove">✕</button></div></div>`).join('')}</div>` : `<div class="card sub wempty">${ico('star',18,2)} Star a country from its page to save it here. </div>`);
 }
 function statsHTML(){
   const cs = myCountries(), conts = new Set(allCountries().filter(c=>stats(ME,c)).map(continentOf).filter(c=>CONT7.includes(c))), pctW = cs.length/195*100;
