@@ -1138,3 +1138,8 @@ body.sites #siteKey{flex-direction:column!important;align-items:center!important
 .ado .adt{flex:1}.adck{color:var(--jeff);font-weight:900}
 .adno{padding:16px;text-align:center;color:var(--soft);font-weight:700;font-size:14px}
 .pkf .adw,.trow .adw{width:auto;min-width:110px}.pkf .adw:has(.pky){flex-basis:100%}
+/* Country panel: X tucked into the top-right corner, clear of the banner; no fade over the banner top */
+.sheet:has(.chero) .sheethead::after{display:none}
+.sheet:has(.chero) .sheethead{padding-right:4px;padding-top:4px;padding-bottom:4px;min-height:42px}
+.sheet.full:has(.chero) .sheethead{padding-top:calc(4px + env(safe-area-inset-top))}
+@media(min-width:900px){.sheet:has(.chero) .sheethead,.sheet.full:has(.chero) .sheethead{padding:4px 4px 4px 12px}}
