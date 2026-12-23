@@ -36,12 +36,20 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
   const root=document.createElement('div'); root.id='rateDeck'; root.setAttribute('role','dialog'); root.setAttribute('aria-label','Rate your trip');
   root.innerHTML=`<div class="wrap"><div class="prof"><div class="me"><span class="av" style="background:${ak&&!(/^p\d+$/.test(ak)&&+ak.slice(1)<24)?`color-mix(in srgb, ${E(me&&me.color||'#f08a7e')} 32%, #fff)`:E(me&&me.color||'#f08a7e')}">${ak?`<img src="${avSrc(ak)}" alt="">`:E((me&&me.name||'M')[0])}</span><div><h2>${E(me&&me.name||'Me')}</h2><small>${mp} places · ${mc} countries</small></div></div>${head('')}</div>
    <div class="screen"><div class="top"><button class="x" data-a="close" aria-label="Close">✕</button><h1>${PM?'Rate your place'+(N===1?'':'s'):'Rate your trip'}</h1><div class="prog"></div></div>
-    <div class="bar"><i></i></div><div class="hints"><span>→ Liked</span><span>← Not for me</span><span>↓ Okay</span><span>❤️ Love</span></div>
+    <div class="bar"><i></i></div><div class="glg" aria-label="Gestures"><span>👉 <b>Right</b> Liked</span><span>👈 <b>Left</b> Not for me</span><span>👇 <b>Down</b> Okay</span><span>👆👆 <b>Double tap</b> Love</span></div>
     <div class="deck"></div>
     <div class="acts"><button class="n" data-a="left" aria-label="Not for me">👎</button><button class="s" data-a="neutral" aria-label="Okay">🆗</button><button class="y" data-a="right" aria-label="Liked">👍</button><button class="lv" data-a="love" aria-label="Loved">❤️</button></div>
+
+    <div class="tut" role="dialog" aria-label="How to rate"><div class="tbox"><h2>How to rate</h2><p>Swipe the card, or use the buttons below it.</p>
+     <div class="tg"><div class="tr"><div class="tm"><i class="tc sr"></i><em class="tf">👉</em></div><div><b>Swipe right</b><span>👍 Liked it</span></div></div>
+     <div class="tr"><div class="tm"><i class="tc sl"></i><em class="tf">👈</em></div><div><b>Swipe left</b><span>👎 Not for me</span></div></div>
+     <div class="tr"><div class="tm"><i class="tc sd"></i><em class="tf">👇</em></div><div><b>Swipe down</b><span>🆗 Okay</span></div></div>
+     <div class="tr"><div class="tm"><i class="tc dt"></i><em class="tf tap">👆</em><em class="th">❤️</em></div><div><b>Double tap photo</b><span>❤️ Loved it</span></div></div></div>
+     <button class="cta" data-a="tutok">Got it</button><label class="tno"><input type="checkbox"> Don't show again</label></div></div>
     <div class="panel hide" data-p="entry">${head('ptrip')}<div class="big">✅</div><h2>${PM?'Added to your map!':'Trip saved!'}</h2><p>Rate ${N} place${N===1?'':'s'}. Saved as you go.</p><div class="thumbs">${P.map(p=>`<img src="${E(p.art)}" alt="">`).join('')}</div><button class="cta" data-a="start">Start swiping</button><button class="later" data-a="close">Maybe later</button></div>
     <div class="panel tall hide" data-p="done"></div></div></div>`;
   document.body.appendChild(root);
+  if(localStorage.getItem('atlas.rateTutOff')==='1') root.querySelector('.tut').remove();
   const $=s=>root.querySelector(s), deck=$('.deck');
   const close=()=>{ root.remove(); document.removeEventListener('keydown',key); if(o.onClose) setTimeout(o.onClose,50); };
   const key=e=>{ if(e.key==='Escape') close(); else if(!$('[data-p=entry]').classList.contains('hide')||!$('[data-p=done]').classList.contains('hide')) return; else if(e.key==='ArrowLeft') fly('left'); else if(e.key==='ArrowRight') fly('right'); };
@@ -57,10 +65,11 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
     const mv=dir==='left'?'left':'right'; if(dir==='left'||dir==='right') stamps(c,mv==='right'?120:-120); ;
     c.style.transition='transform .4s ease-in,opacity .4s'; c.style.transform=dir==='neutral'?'translateY(120%) scale(.9)':mv==='right'?'translate(160%,-10%) rotate(25deg)':'translate(-160%,-10%) rotate(-25deg)'; c.style.opacity=0;
     const u=deck.querySelector('.under'); if(u){ u.style.transition='transform .3s'; u.style.transform='none'; } setTimeout(()=>{ i++; render(); },380); }
+  function pop(){ const h=document.createElement('div'); h.className='hpop'; h.textContent='❤️'; deck.append(h); setTimeout(()=>h.remove(),900); }
   function drag(c){ let sx,sy,on=false,dx=0,dy=0;
     c.addEventListener('pointerdown',e=>{ on=true; sx=e.clientX; sy=e.clientY; c.setPointerCapture(e.pointerId); c.style.transition='none'; });
     c.addEventListener('pointermove',e=>{ if(!on) return; dx=e.clientX-sx; dy=e.clientY-sy; c.style.transform=`translate(${dx}px,${Math.max(0,dy)*.6}px) rotate(${dx/14}deg)`; stamps(c,dx); });
-    const end=()=>{ if(!on) return; on=false; if(dx>90) fly('right'); else if(dx<-90) fly('left'); else if(dy>90) fly('neutral'); else { c.style.transition='transform .25s'; c.style.transform=''; stamps(c,0); } dx=0; dy=0; };
+    let lt=0; const end=e=>{ if(!on) return; on=false; if(Math.abs(dx)<10&&Math.abs(dy)<10&&e&&e.type==='pointerup'&&e.target.closest('.ph')){ const t=Date.now(); if(t-lt<320){ lt=0; c.style.transform=''; pop(); const hb=c.querySelector('.heart'); if(hb) hb.classList.add('on'); setTimeout(()=>fly('love'),420); dx=0; dy=0; return; } lt=t; } if(dx>90) fly('right'); else if(dx<-90) fly('left'); else if(dy>90) fly('neutral'); else { c.style.transition='transform .25s'; c.style.transform=''; stamps(c,0); } dx=0; dy=0; };
     c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end); }
   function finish(){ const dn=$('[data-p=done]');
     $('.bar i').style.width='100%'; deck.innerHTML='';
@@ -68,7 +77,7 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
     dn.querySelectorAll('.list .ico').forEach(b=>b.onclick=()=>{ const k=+b.dataset.k, nx={love:'rec',rec:'neutral',neutral:'no',no:'love'}[R[k]]||'love'; R[k]=nx; store(P[k].c,P[k].n,nx); b.innerHTML=ICO[nx]+' <small>'+LBL[nx]+'</small>'; });
     dn.classList.remove('hide'); }
   root.addEventListener('click',e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const v=a.dataset.a;
-    if(v==='close') close(); else if(v==='start'){ $('[data-p=entry]').classList.add('hide'); i=0; render(); } else fly(v); });
+    if(v==='tutok'){ const t=$('.tut'); if(t.querySelector('input').checked) localStorage.setItem('atlas.rateTutOff','1'); t.remove(); return; } if(v==='close') close(); else if(v==='start'){ $('[data-p=entry]').classList.add('hide'); i=0; render(); } else fly(v); });
   render(); }
 window.AtlasRate={open, LBL, ICO, get:(code,n)=>norm(load()[code+'|'+n])||null};
 })();

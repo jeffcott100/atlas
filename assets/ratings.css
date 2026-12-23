@@ -74,3 +74,31 @@
 #rateDeck .card .bd{height:auto;min-height:84px}
 #rateDeck .card h3{font-size:clamp(18px,5.4vw,24px);-webkit-line-clamp:4;overflow-wrap:normal;word-break:normal;hyphens:auto}
 #rateDeck .card .kind{display:inline-flex;align-items:center;gap:6px}
+/* Gesture legend + tutorial + double-tap heart pop */
+#rateDeck .glg{width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:4px 0 2px}
+#rateDeck .glg span{background:#fff;border:2px solid var(--line);border-radius:999px;padding:3px 10px;font:700 12px Nunito;color:var(--soft);white-space:nowrap}
+#rateDeck .glg b{font-weight:900;color:var(--ink)}
+#rateDeck .deck{position:relative}
+#rateDeck .hpop{position:absolute;left:50%;top:42%;font-size:120px;line-height:1;z-index:20;pointer-events:none;transform:translate(-50%,-50%) scale(0);filter:drop-shadow(0 6px 14px #0005);animation:hpop .9s ease-out forwards}
+@keyframes hpop{0%{transform:translate(-50%,-50%) scale(0);opacity:0}25%{transform:translate(-50%,-50%) scale(1.25);opacity:1}45%{transform:translate(-50%,-50%) scale(.95)}70%{transform:translate(-50%,-50%) scale(1.05);opacity:1}100%{transform:translate(-50%,-60%) scale(1.1);opacity:0}}
+#rateDeck .tut{position:absolute;inset:0;z-index:50;background:rgba(40,30,20,.55);display:grid;place-items:center;padding:16px;animation:tfade .25s}
+@keyframes tfade{from{opacity:0}}
+#rateDeck .tbox{background:var(--bg);border-radius:26px;padding:22px 18px 16px;width:100%;max-width:360px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+#rateDeck .tbox h2{font:600 24px Fredoka;margin:0 0 2px}#rateDeck .tbox p{font:700 14px Nunito;color:var(--soft);margin:0 0 14px}
+#rateDeck .tg{display:grid;gap:8px;margin-bottom:16px;text-align:left}
+#rateDeck .tr{display:flex;align-items:center;gap:14px;background:#fff;border-radius:18px;padding:8px 12px}
+#rateDeck .tr b{display:block;font:600 16px Fredoka}#rateDeck .tr span{font:700 13px Nunito;color:var(--soft)}
+#rateDeck .tm{position:relative;width:64px;height:50px;flex:none;border-radius:14px;background:var(--line);overflow:hidden}
+#rateDeck .tc{position:absolute;left:21px;top:9px;width:22px;height:30px;border-radius:6px;background:linear-gradient(160deg,#7fb7d6,#dcecf3);box-shadow:0 2px 5px #0002}
+#rateDeck .tf{position:absolute;left:24px;top:22px;font-size:20px;font-style:normal}
+#rateDeck .tc.sr{animation:tsr 1.8s infinite}#rateDeck .tc.sl{animation:tsl 1.8s infinite}#rateDeck .tc.sd{animation:tsd 1.8s infinite}
+#rateDeck .tr:nth-child(1) .tf{animation:tsr 1.8s infinite}#rateDeck .tr:nth-child(2) .tf{animation:tsl 1.8s infinite}#rateDeck .tr:nth-child(3) .tf{animation:tsd 1.8s infinite}
+@keyframes tsr{0%,15%{transform:none;opacity:1}60%{transform:translateX(28px) rotate(18deg);opacity:0}61%,100%{transform:none;opacity:1}}
+@keyframes tsl{0%,15%{transform:none;opacity:1}60%{transform:translateX(-28px) rotate(-18deg);opacity:0}61%,100%{transform:none;opacity:1}}
+@keyframes tsd{0%,15%{transform:none;opacity:1}60%{transform:translateY(24px) scale(.85);opacity:0}61%,100%{transform:none;opacity:1}}
+#rateDeck .tf.tap{animation:ttap 1.8s infinite}
+@keyframes ttap{0%,10%,30%,50%{transform:scale(1)}20%,40%{transform:scale(.75)}}
+#rateDeck .th{position:absolute;left:22px;top:8px;font-size:20px;font-style:normal;opacity:0;animation:thp 1.8s infinite}
+@keyframes thp{0%,42%{opacity:0;transform:scale(0)}55%{opacity:1;transform:scale(1.3)}75%{opacity:1;transform:scale(1)}100%{opacity:0}}
+#rateDeck .tno{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;font:800 14px Nunito;color:var(--soft);cursor:pointer}
+#rateDeck .tno input{width:18px;height:18px;accent-color:var(--jeff)}
