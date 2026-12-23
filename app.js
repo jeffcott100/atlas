@@ -678,13 +678,13 @@ function timeEditHTML(code){ const P=timeState(code);
   return (code==='ATA'?'':`<h3 class="lbl">Lived here</h3><div class="card tedit"><div class="onbpart${P.lvOn?' on':''}" data-k="lv"><label class="onbsw"><input type="checkbox" class="sw"${P.lvOn?' checked':''}><span>🏠 <b>I lived here</b></span></label>
     <div class="onbf"><span>for</span><input type="number" class="pkn lvn" min="1" value="${P.lv}" inputmode="numeric" aria-label="How long lived">${s2sel('lvu',[['m','months'],['y','years']],P.lu)}</div></div></div>`)+`
    <h3 class="lbl">${code==='ATA'?'When you went':'Trips'}</h3><div class="card tedit tedtrips"><div class="trows">${P.rows.map(tripRowHTML).join('')}</div><button type="button" class="chip tradd">+ Add trip</button></div>`; }
-function bindTimeEdit(root, code){ const q=s=>root.querySelector(s), part=q('.onbpart[data-k=lv]')||document.createElement('div'); if(!q('.tedit')) return; const pq=s=>part.querySelector(s)||{};
-  const apply = () => { const P0=timeState(code), lvOn=!!pq('.sw').checked; part.classList.toggle('on',lvOn);
+function bindTimeEdit(root, code){ let tmr=0; const q=s=>root.querySelector(s), part=q('.onbpart[data-k=lv]')||document.createElement('div'); if(!q('.tedit')) return; const pq=s=>part.querySelector(s)||{};
+  const apply = (quiet) => { clearTimeout(tmr); tmr=0; const P0=timeState(code), lvOn=!!pq('.sw').checked; part.classList.toggle('on',lvOn);
     const P={lvOn, lv:Math.max(1,+pq('.lvn').value||1), lu:pq('.lvu').value||'y'};
     const rows=[...root.querySelectorAll('.trow')].map(r=>{ const n=Math.max(0.1,+r.querySelector('.trv').value||1), u=r.querySelector('.tru').value, y=Math.round(+r.querySelector('.try').value||0); return {id:r.dataset.id, w:+(u==='m'?n*4.35:n).toFixed(2), y:y>=1900&&y<=2100?y:0}; });
     if(!P.lvOn && !rows.length){ const top=sheet.scrollTop, mine0=S.trips.filter(t=>t.user===ME&&t.country===code), pl0=[...new Set(mine0.flatMap(t=>t.places||[]))];
       if(P0.lvOn){ S.trips=S.trips.filter(t=>!(t.user===ME&&t.country===code)); if(pl0.length){ const k=mine0[0]; const r={...k,id:k.id+'v',weeks:1,places:pl0}; delete r.lived; S.trips.push(r); } save(); refresh(); }
-      showCountry(code); keepScroll(top); return; }
+      if(!quiet){ showCountry(code); keepScroll(top); } return; }
     const mine=S.trips.filter(t=>t.user===ME&&t.country===code).sort((a,b)=>String(a.start).localeCompare(String(b.start))), before=board(code)[0];
     const start=mine.length?mine[0].start:new Date().toISOString().slice(0,10), yr=mine.length&&mine[0].year, id='c'+Date.now().toString(36);
     let lvRecs=mine.filter(t=>t.lived);
@@ -697,9 +697,12 @@ function bindTimeEdit(root, code){ const q=s=>root.querySelector(s), part=q('.on
     const kept=new Set(recs.map(t=>t.id)), lost=[...new Set(mine.filter(t=>!kept.has(t.id)).flatMap(t=>t.places||[]))]; // never drop places from removed records
     if(lost.length){ recs[0]={...recs[0], places:[...new Set([...(recs[0].places||[]),...lost])]}; }
     S.trips = S.trips.filter(t=>!(t.user===ME && t.country===code)).concat(recs); save(); refresh();
-    const after=board(code)[0], top=sheet.scrollTop; TRIP_ORDER={code, ids:trRecs.map(t=>t.id)}; try{ showCountry(code); } finally { TRIP_ORDER=null; } keepScroll(top);
+    const after=board(code)[0], top=sheet.scrollTop; if(!quiet){ TRIP_ORDER={code, ids:trRecs.map(t=>t.id)}; try{ showCountry(code); } finally { TRIP_ORDER=null; } keepScroll(top); }
     if(after && after.uid===ME && (!before || before.uid!==ME)) toast(`👑 You are now the top explorer of ${cname(code)}!`); };
-  root.querySelectorAll('.tedit input, .tedit select').forEach(x=>x.addEventListener('change',apply));
+  // number steppers: re-render once input settles (a full sheet re-render per arrow click felt laggy and dropped focus)
+  const settle=()=>{ tmr=0; const live=document.body.contains(root), a=document.activeElement, row=live&&a&&a.closest&&a.closest('.trow'), cls=row&&['trv','try'].find(c=>a.classList.contains(c)), idx=row?[...root.querySelectorAll('.trow')].indexOf(row):-1;
+    apply(!live); if(cls){ const x=(document.querySelectorAll('.tedtrips .trow')[idx]||{}).querySelector?.('.'+cls); if(x){ x.focus({preventScroll:true}); } } };
+  root.querySelectorAll('.tedit input, .tedit select').forEach(x=>{ if(x.type==='number'){ const later=()=>{ clearTimeout(tmr); tmr=setTimeout(settle,700); }; x.addEventListener('input',later); x.addEventListener('change',later); } else x.addEventListener('change',()=>apply()); });
   root.querySelectorAll('.trx').forEach(b=>b.onclick=()=>{ b.closest('.trow').remove(); apply(); });
   const add=q('.tradd'); if(add) add.onclick=()=>{ const box=q('.trows'); box.insertAdjacentHTML('beforeend', tripRowHTML({id:'c'+Date.now().toString(36)+'n',n:1,u:'w',y:new Date().getFullYear()}, box.children.length)); apply(); }; }
 // Cities: top 10 by population (GeoNames cities15000, lazy-loaded per country) + search for any other city/town/landmark
