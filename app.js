@@ -48,13 +48,17 @@ const save = () => localStorage.setItem(KEY, JSON.stringify({...S, users:ALLU}))
 save();
 // 20 distinct saturated member colors, one per player (max 20). No light/tint variants.
 const PALETTE = ['#e53935','#ff6d00','#f9a825','#c0ca33','#43a047','#1b5e20','#00897b','#00b8d4','#1e88e5','#0d47a1','#3949ab','#7c4dff','#8e24aa','#4a148c','#d81b60','#ff4081','#8b1e1e','#8d5524','#827717','#37474f'];
-// Remap every player to the nearest palette color, then make colors unique (next-nearest free color).
-(()=>{ const rgb=h=>{ h=String(h||'').replace('#',''); if(h.length===3) h=h.replace(/./g,'$&$&'); const n=parseInt(h,16)||0; return [n>>16&255,n>>8&255,n&255]; };
-  const d=(a,b)=>{ const x=rgb(a),y=rgb(b),r=(x[0]+y[0])/2; return (2+r/256)*(x[0]-y[0])**2+4*(x[1]-y[1])**2+(2+(255-r)/256)*(x[2]-y[2])**2; };
-  const used=new Set(); let ch=false;
-  const order=[...ALLU].sort((a,b)=>(b.id===ME)-(a.id===ME));
-  order.forEach(u=>{ const cur=String(u.color||'').toLowerCase(); const rank=PALETTE.slice().sort((a,b)=>d(cur,a)-d(cur,b)); const c=rank.find(x=>!used.has(x))||rank[0]; used.add(c); if(c!==cur){ u.color=c; ch=true; } });
-  if(ch) save(); })();
+// Remap every player to the perceptually nearest palette color (hue first), unique per player:
+// global greedy over (player,color) pairs so the closest matches win. One-time v2 pass re-reads seed colors.
+(()=>{ const hsl=h=>{ h=String(h||'').replace('#',''); if(h.length===3) h=h.replace(/./g,'$&$&'); const n=parseInt(h,16)||0, r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255, mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2, dd=mx-mn;
+    let H=0; if(dd){ H = mx===r ? ((g-b)/dd)%6 : mx===g ? (b-r)/dd+2 : (r-g)/dd+4; H*=60; if(H<0) H+=360; } return [H, dd? dd/(1-Math.abs(2*l-1)) : 0, l]; };
+  const d=(a,b)=>{ const x=hsl(a),y=hsl(b); let dh=Math.abs(x[0]-y[0]); dh=Math.min(dh,360-dh)/180; const sw=Math.min(x[1],y[1]); return 4*(dh*sw)**2+(x[1]-y[1])**2*.5+(x[2]-y[2])**2; };
+  const v2=!localStorage.getItem('atlas.colmap2');
+  const src=u=>{ const sd=v2&&(SEED_USERS.find(x=>x.id===u.id)); return String((sd&&sd.color)||u.color||'').toLowerCase(); };
+  const pairs=[]; ALLU.forEach(u=>{ const c0=src(u); PALETTE.forEach(c=>pairs.push([d(c0,c),u,c])); }); pairs.sort((a,b)=>a[0]-b[0]);
+  const done=new Set(), used=new Set(); let ch=false;
+  pairs.forEach(([,u,c])=>{ if(done.has(u)||used.has(c)) return; done.add(u); used.add(c); if(String(u.color).toLowerCase()!==c){ u.color=c; ch=true; } });
+  localStorage.setItem('atlas.colmap2','1'); if(ch) save(); })();
 const user = id => S.users.find(u=>u.id===id);
 
 // ---------- countries ----------
