@@ -1637,7 +1637,7 @@ function badgeFocus(){ if(!G || !G.fitBounds) return; const pad = innerWidth>=90
   const f = badgeCty && BYCODE[badgeCty];
   if(f){ return G.fitBounds(mainBounds(f.geometry), {padding:pad, duration:900, maxZoom:6}); }
   G.fitBounds([[-170,-50],[180,72]], {padding:pad, duration:900}); }
-function toggleBadge(x){ if(RO()) return; const on = !x.me; setBadge(x, on); toast(on?`✓ ${x.n} added`:`${x.n} removed`); const st=$('#sheet')?$('#sheet').scrollTop:0; showBadges(true); if($('#sheet')) $('#sheet').scrollTop=st; }
+function toggleBadge(x){ if(RO()) return; const on = !x.me; setBadge(x, on); toast(on?`✓ ${x.n} added`:`${x.n} removed`); const sv=[[document.scrollingElement,document.scrollingElement.scrollTop],...[...document.querySelectorAll('#sheet,#sheet *,.sheet,.sheet *')].filter(e=>e.scrollTop>0).map(e=>[e.id||e.className,e.scrollTop])]; const rs=()=>{ document.scrollingElement.scrollTop=sv[0][1]; sv.slice(1).forEach(([k,t])=>{ const e=document.getElementById(k)||document.getElementsByClassName(k)[0]; if(e) e.scrollTop=t; }); }; showBadges(true); rs(); requestAnimationFrame(rs); setTimeout(rs,60); }
 function setBadge(x, on){ if(RO()) return;
   if(x.cat && !x.codes.length){ S.extra=S.extra||{}; const set=extraOf('WHC','nc'); on?set.add(x.n):set.delete(x.n); S.extra['WHC|nc']=[...set]; save(); refresh(); return; }
   if(!x.cat){ S.extra=S.extra||{}; const set=extraOf('USA','np'); on?set.add(x.n):set.delete(x.n); S.extra['USA|np']=[...set]; }
