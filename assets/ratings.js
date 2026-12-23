@@ -39,7 +39,7 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
     <div class="bar"><i></i></div><div class="hints"><span class="l">◀ Swipe left<br><b>👎 Not for me</b></span><span class="m">Tap 🆗<br><b>Okay</b></span><span class="r">Swipe right ▶<br><b>👍 Liked</b></span></div><div class="hint2">Tap ❤️ if you loved it · 🆗 if it was just okay</div>
     <div class="deck"></div>
     <div class="acts"><button class="n" data-a="left" aria-label="Not for me">👎</button><button class="s" data-a="neutral" aria-label="Okay">🆗</button><button class="y" data-a="right" aria-label="Liked">👍</button><button class="lv" data-a="love" aria-label="Loved">❤️</button></div>
-    <div class="panel" data-p="entry">${head('ptrip')}<div class="big">✅</div><h2>${PM?'Added to your map!':'Trip saved!'}</h2><p>Swipe through your ${N} place${N===1?'':'s'} so friends<br>know what's worth it. Tap ❤️ if you loved it.</p><div class="thumbs">${P.map(p=>`<img src="${E(p.art)}" alt="">`).join('')}</div><button class="cta" data-a="start">Start swiping</button><button class="later" data-a="close">Maybe later</button></div>
+    <div class="panel hide" data-p="entry">${head('ptrip')}<div class="big">✅</div><h2>${PM?'Added to your map!':'Trip saved!'}</h2><p>Swipe through your ${N} place${N===1?'':'s'} so friends<br>know what's worth it. Tap ❤️ if you loved it.</p><div class="thumbs">${P.map(p=>`<img src="${E(p.art)}" alt="">`).join('')}</div><button class="cta" data-a="start">Start swiping</button><button class="later" data-a="close">Maybe later</button></div>
     <div class="panel tall hide" data-p="done"></div></div></div>`;
   document.body.appendChild(root);
   const $=s=>root.querySelector(s), deck=$('.deck');
@@ -69,6 +69,6 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
     dn.classList.remove('hide'); }
   root.addEventListener('click',e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const v=a.dataset.a;
     if(v==='close') close(); else if(v==='start'){ $('[data-p=entry]').classList.add('hide'); i=0; render(); } else fly(v); });
-  $('.prog').textContent='1/'+N; }
+  render(); }
 window.AtlasRate={open, LBL, ICO, get:(code,n)=>norm(load()[code+'|'+n])||null};
 })();

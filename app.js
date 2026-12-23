@@ -59,6 +59,7 @@ applyGroup();
 const save = () => localStorage.setItem(KEY, JSON.stringify({...S, users:ALLU}));
 save();
 // 12 distinct, well-separated saturated member colors, one per player (groups max 12). No light shades.
+const LT = c => /^#[0-9a-f]{6}$/i.test(c||'') ? mix(c,.38) : c; // light UI/theme version of a saturated user color
 const PALETTE = ['#e53935','#ff6d00','#f9a825','#43a047','#00897b','#00b8d4','#1e88e5','#3949ab','#8e24aa','#d81b60','#8d5524','#37474f'];
 // Remap every player to the perceptually nearest palette color (hue first), unique per player:
 // global greedy over (player,color) pairs so the closest matches win. One-time v2 pass re-reads seed colors.
@@ -1743,18 +1744,18 @@ function showBadges(keep){
 }
 function showEditProfile(){
   const u=user(ME), un=localStorage.getItem('pp_user')||'jeff.atlas', em=localStorage.getItem('pp_email')||'traveler@example.com', taken={}; ALLU.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
-  openSheet(`<h2>Profile</h2><div class="sub">How friends see you on Atlas.</div>
-   <div class="row mehead pfhead"><div class="av" style="background:${avBg(u)};width:64px;height:64px;font-size:26px">${avIn(u,0)}</div></div>
-   <label for="pfName">Name</label><input id="pfName" value="${esc(u.name)}" autocomplete="name" maxlength="40">
-   <label for="pfUser">Username</label><input id="pfUser" value="${esc(un)}" autocomplete="username">
-   <label for="pfEmail">Email</label><input id="pfEmail" type="email" value="${esc(em)}" autocomplete="email">
-   <button class="btn" id="pfSave">Save changes</button>
+  openSheet(`<div class="pfx"><h2>Profile</h2><div class="sub">How friends see you on Atlas.</div>
+   <div class="pfav"><div class="av" style="background:${avBg(u)}">${avIn(u,0)}</div></div>
+   <label for="pfName">Name</label><input class="pfin" id="pfName" value="${esc(u.name)}" autocomplete="name" maxlength="40">
+   <label for="pfUser">Username</label><input class="pfin" id="pfUser" value="${esc(un)}" autocomplete="username">
+   <label for="pfEmail">Email</label><input class="pfin" id="pfEmail" type="email" value="${esc(em)}" autocomplete="email">
    <label>Profile picture</label><div class="avpick">${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:${u.color}" alt="${k}"></button>`).join('')}<button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${AVICONS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:${u.color}" alt="${k}"></button>`).join('')}</div>
-   <label>Your color</label><div class="sub">12 colors for groups of up to 12. Greyed-out colors are taken.</div><div class="swatches">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${c}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}>${t?`<span>${esc(t[0])}</span>`:''}</button>`; }).join('')}</div>`,'full');
+   <label>Your color</label><div class="sub">12 colors for groups of up to 12. Greyed-out colors are taken.</div><div class="swatches">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${LT(c)}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}>${t?`<span>${esc(t[0])}</span>`:''}</button>`; }).join('')}</div>
+   <button class="btn" id="pfSave">Save changes</button></div>`,'full');
   const keep=()=>{ const st=$('#sheet')?$('#sheet').scrollTop:0; showEditProfile(); if($('#sheet')) $('#sheet').scrollTop=st; };
   $('#pfSave').onclick=()=>{ const nm=$('#pfName').value.trim(); if(nm) user(ME).name=nm; localStorage.setItem('pp_user',$('#pfUser').value.trim()); localStorage.setItem('pp_email',$('#pfEmail').value.trim()); save(); refresh(); keep(); toast('Profile updated'); };
   document.querySelectorAll('.avo').forEach(b=>b.onclick=()=>{ b.dataset.a?localStorage.setItem('atlas.avatar',b.dataset.a):localStorage.removeItem('atlas.avatar'); preAv(); refresh(); keep(); });
-  document.querySelectorAll('.sw:not([disabled])').forEach(b=>b.onclick=()=>{ user(ME).color=b.dataset.c; document.documentElement.style.setProperty('--jeff', b.dataset.c); save(); refresh(); keep(); });
+  document.querySelectorAll('.sw:not([disabled])').forEach(b=>b.onclick=()=>{ user(ME).color=b.dataset.c; document.documentElement.style.setProperty('--jeff', LT(b.dataset.c)); save(); refresh(); keep(); });
 }
 function showSettings(){
   const me=user(ME), un=localStorage.getItem('pp_user')||'jeff.atlas', em=localStorage.getItem('pp_email')||'traveler@example.com';
@@ -1785,7 +1786,7 @@ $('#menuBtn').onclick = openMenu; $('#menuClose').onclick = closeMenu; $('#menuB
 $('#menu').addEventListener('click', e=>{ if(e.target.closest('a')) closeMenu(); });
 
 // ---------- boot ----------
-document.documentElement.style.setProperty('--jeff', user(ME).color);
+document.documentElement.style.setProperty('--jeff', LT(user(ME).color));
 fetch('assets/countries50m.json?v=3').then(r=>r.json()).then(d=>{
   const polys = g => g.type==='Polygon' ? [g.coordinates] : g.coordinates;
   d.features.forEach(f=>{ const g=f.geometry; if(!g) return; if(g.type==='Polygon') g.coordinates=g.coordinates.slice(0,1); else if(g.type==='MultiPolygon') g.coordinates=g.coordinates.map(p=>p.slice(0,1)); }); // drop interior rings: small lakes are holes; only the 29 major lakes draw as water
