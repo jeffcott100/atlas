@@ -21,14 +21,14 @@ const pl = (n,w,ws) => `${n} ${n===1?w:(ws||w+'s')}`;
 const durLabel = w => { w=+w||0; if(Math.round(w)<4){ const v=Math.max(0,Math.round(w)); return {v:String(v), l:v===1?'week':'weeks'}; } const m=Math.max(1,Math.round(w/4*2)/2); return {v:String(m), l:m===1?'month':'months'}; };
 const livedLabel = m => m>=12 ? `${+(m/12).toFixed(m%12?1:0)} yr${m===12?'':'s'}` : `${m} mo`;
 const AVATARS=['p1','p2','p3','p4','p5','p6','p7','p8','p9','p10','p11','p12','p13','p14','p15','p16','p17','p18','p19','p20','p21','p22','p23','p24','p25','p26','p27','p28','p29'];
-const avSrc=k=>'assets/avatars/'+k+(/^p\d+$/.test(k)?'.webp':'.svg');
+const avSrc=k=>'assets/avatars/'+k+(/^p\d+$/.test(k)?'.webp?v=2':'.svg');
 const avOf = u => u.id===ME ? (localStorage.getItem('atlas.avatar')||'') : ((SEED_USERS.find(s=>s.id===u.id)||{}).avatar||'');
 const bornFlag = u => u&&u.born ? `<span class="avflag" title="Born in ${esc(cname(u.born))}">${flagImg(u.born,14)}</span>` : '';
 const avIn = (u,fm=0) => { const a=avOf(u); return (a?`<img class="avi" src="${avSrc(a)}" alt="">`:esc(u.name[0]))+(fm===2?bornCirc(u):fm?bornFlag(u):''); };
 const bornCirc = u => u&&u.born ? `<span class="avflag avcirc" title="Born in ${esc(cname(u.born))}">${circFlag(u.born)}</span>` : '';
 const isPh=k=>/^p\d+$/.test(k||'')&&+k.slice(1)<24;
 const avTint=c=>`color-mix(in srgb, ${c} 32%, #fff)`;
-const avBg = u => { const a=avOf(u); return !a?u.color:isPh(a)?'transparent':avTint(u.color); };
+const avBg = u => u.color;
 let AVIMG=null; const preAv=()=>{ const k=localStorage.getItem('atlas.avatar'); AVIMG=null; if(k){ const i=new Image(); i.src=avSrc(k); AVIMG=i; } }; preAv();
 // ---------- groups (prototype, local storage) ----------
 let ALLU = S.users;
@@ -941,7 +941,7 @@ function showProfile(uid){
    <div class="stat stat3"><div><b>${SUM.leads[u.id].length}</b><small>Top explorer</small></div><div><b>${cs.filter(x=>counted(x.c)).length}</b><small>Visited</small></div><div><b>${new Set(cs.map(x=>continentOf(x.c))).size}</b><small>Continents</small></div></div>`;
   if(u.id===ME) html += `<button class="btn" onclick="location.hash='#/recap'">${ico('cal',18,2.4)} My year recap</button>` + statsHTML() + milestonesHTML() + wishHTML();
   if(u.id===ME) html += `<label for="bornSel">Birth country</label><select id="bornSel" class="bornsel"><option value="">Not set</option>${countryOptions(u.born||'').replace(/ selected/g,'').replace(u.born?`value="${u.born}"`:'@@',`value="${u.born}" selected`)}</select>`;
-  if(u.id===ME) html += `<label>Profile picture</label><div class="avpick"><button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:${isPh(k)?'transparent':avTint(u.color)}" alt="${k}"></button>`).join('')}</div>`;
+  if(u.id===ME) html += `<label>Profile picture</label><div class="avpick"><button class="avo${avOf(u)?'':' on'}" data-a=""><span class="av" style="background:${u.color}">${esc(u.name[0])}</span></button>${AVATARS.map(k=>`<button class="avo${avOf(u)===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:${u.color}" alt="${k}"></button>`).join('')}</div>`;
   if(u.id===ME){ const taken = {}; S.users.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
     html += `<label>Your color</label><div class="sub">20 colors for groups of up to 20. Each member has their own.</div><div class="swatches">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${c}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}>${t?`<span>${esc(t[0])}</span>`:''}</button>`; }).join('')}</div>`; }
   html += `<h3>Countries</h3><div class="clist">` + cs.map(({c,s,b})=>{ const lead=b[0].uid===u.id; return `<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}${lead?' <span class="tecrown" title="Top explorer" aria-label="Top explorer">'+ico('crown',13,2.4)+'</span>':''}</b><div class="sub">${pl(s.trips,'trip')} · ${+s.weeks.toFixed(1)} wk</div></div><div class="score" style="font-size:16px">${pct(s.score)}</div></div></div>`; }).join('') + `</div>`;
@@ -1184,7 +1184,7 @@ async function drawRecap(year){
   drawLogo(x,110,165,62,ink,'#f0705f');
   x.textAlign='right'; x.fillStyle=soft; x.font='800 30px Nunito, sans-serif'; x.fillText('YEAR IN TRAVEL',W-110,160); x.textAlign='left';
   x.fillStyle=ink; x.font='700 200px Fredoka, sans-serif'; x.fillText(String(year),100,380);
-  x.fillStyle=soft; x.font='800 40px Nunito, sans-serif'; x.fillText("My recap",108,445); if(AVIMG&&AVIMG.complete&&AVIMG.naturalWidth){ const rw=x.measureText("My recap").width; x.save(); x.beginPath(); x.roundRect(128+rw,398,60,60,16); x.clip(); if(!isPh(localStorage.getItem('atlas.avatar'))){ x.fillStyle=avTint(me.color); x.fillRect(128+rw,398,60,60); } x.drawImage(AVIMG,128+rw,398,60,60); x.restore(); }
+  x.fillStyle=soft; x.font='800 40px Nunito, sans-serif'; x.fillText("My recap",108,445); if(AVIMG&&AVIMG.complete&&AVIMG.naturalWidth){ const rw=x.measureText("My recap").width; x.save(); x.beginPath(); x.roundRect(128+rw,398,60,60,16); x.clip(); x.fillStyle=me.color; x.fillRect(128+rw,398,60,60); x.drawImage(AVIMG,128+rw,398,60,60); x.restore(); }
   const by=500, bw=(W-220-40)/3;
   [[d.cs.filter(counted).length,'Countries'],[d.fresh.filter(counted).length,'New countries'],[yearBadges(year).length,'Badges']].forEach(([v,l],i)=>{ const bx=110+i*(bw+20);
     x.fillStyle=mix(coral,.88); x.beginPath(); x.roundRect(bx,by,bw,190,32); x.fill(); x.textAlign='center';
