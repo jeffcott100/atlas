@@ -50,10 +50,14 @@ function render(){
 function setMine(id,e){ const d=load(); d.mine[id]=d.mine[id]===e?null:e; if(!d.mine[id]) delete d.mine[id]; store(d); const st=sc().scrollTop; render(); sc().scrollTop=st; }
 function picker(btn){ document.querySelectorAll('.empick').forEach(x=>x.remove()); const p=document.createElement('div'); p.className='empick';
   p.innerHTML=`<div class="emgrid">${EMO.map(e=>`<button type="button">${e}</button>`).join('')}</div><form class="emown"><input maxlength="8" placeholder="Any emoji…" aria-label="Type or paste any emoji"><button>Add</button></form>`;
-  btn.parentNode.appendChild(p); const id=btn.dataset.m;
-  p.querySelectorAll('.emgrid button').forEach(b=>b.onclick=ev=>{ ev.stopPropagation(); setMine(id,b.textContent); });
-  p.querySelector('form').onsubmit=ev=>{ ev.preventDefault(); const v=p.querySelector('input').value.trim(); const m=v.match(/\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*|[\u{1F1E6}-\u{1F1FF}]{2}/u); if(m) setMine(id,m[0]); else p.querySelector('input').placeholder='Emoji only'; };
-  p.onclick=ev=>ev.stopPropagation(); setTimeout(()=>document.addEventListener('click',function c(){ p.remove(); document.removeEventListener('click',c); }),0); }
+  document.body.appendChild(p); const id=btn.dataset.m;
+  const place=()=>{ if(!btn.isConnected){ close(); return; } const r=btn.getBoundingClientRect(), W=innerWidth, H=innerHeight, w=p.offsetWidth, h=p.offsetHeight; let x=Math.min(Math.max(8,r.left), W-w-8); if(r.right-w>=8 && r.left+w>W-8) x=r.right-w; let y=r.bottom+4; if(y+h>H-8 && r.top-h-4>=8) y=r.top-h-4; y=Math.max(8,Math.min(y,H-h-8)); p.style.left=x+'px'; p.style.top=y+'px'; };
+  const close=()=>{ p.remove(); document.removeEventListener('click',oc,true); document.removeEventListener('keydown',ok); removeEventListener('resize',place); document.removeEventListener('scroll',place,true); };
+  const oc=ev=>{ if(!p.contains(ev.target)){ close(); if(ev.target.closest&&ev.target.closest('.radd')===btn) ev.stopPropagation(); } }, ok=ev=>{ if(ev.key==='Escape') close(); };
+  place(); addEventListener('resize',place); document.addEventListener('scroll',place,true); document.addEventListener('keydown',ok);
+  p.querySelectorAll('.emgrid button').forEach(b=>b.onclick=ev=>{ ev.stopPropagation(); close(); setMine(id,b.textContent); });
+  p.querySelector('form').onsubmit=ev=>{ ev.preventDefault(); const v=p.querySelector('input').value.trim(); const m=v.match(/\p{Extended_Pictographic}(\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*|[\u{1F1E6}-\u{1F1FF}]{2}/u); if(m){ close(); setMine(id,m[0]); } else p.querySelector('input').placeholder='Emoji only'; };
+  p.onclick=ev=>ev.stopPropagation(); setTimeout(()=>document.addEventListener('click',oc,true),0); }
 const sc=()=>document.getElementById('sheet');
 const toBottom=()=>{ const s=sc(); s.scrollTop=s.scrollHeight; requestAnimationFrame(()=>{ s.scrollTop=s.scrollHeight; const i=document.getElementById('chIn'); if(i && matchMedia('(hover:hover)').matches) i.focus(); }); };
 window.showChat=function(open){ open(); TAB='chat'; render(); toBottom(); };
