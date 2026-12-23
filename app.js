@@ -806,7 +806,7 @@ function showTerr(code, n){
   const tile = (ic,v,l) => `<div class="tile"><div class="ic">${ico(ic,18)}</div><b>${v}</b><small>${l}</small></div>`;
   const fl = /^[a-z]{2}$/.test(ta2) ? `<img class="fimg" src="https://flagcdn.com/w160/${ta2}.png" data-fb="${esc(flagSvg(code))}" onerror="this.onerror=null;this.src=this.dataset.fb" style="width:48px;height:auto" alt="">` : flagImg(code,48);
   const rows = ts.map(t=>{ const w=+t.weeks||1, inMo=w>=4.3&&Math.abs(w/4.35-Math.round(w/4.35))<0.05; return {id:t.id, n:inMo?Math.round(w/4.35):+w.toFixed(1), u:inMo?'m':'w', y:t.year||(t.start?+String(t.start).slice(0,4):'')}; });
-  let html = `<div class="chero"><div class="info"><div class="fwrow">${fl}</div><div class="nrow"><h2>${esc(n)}</h2></div></div></div>`;
+  let html = `<div class="chero">${banner(code)}<div class="info"><div class="fwrow">${fl}</div><div class="nrow"><h2>${esc(n)}</h2></div></div></div>`;
   html += `<div class="tiles t3" style="grid-template-columns:repeat(2,1fr)">${tile('plane', ts.length, ts.length===1?'Trip':'Trips')}${tile('globe', flagImg(code,22), esc(cname(code)))}</div>`;
   html += `<div class="tnote">${ico('globe',15,2.2)}<span>${esc(n)} is a territory of ${theName(code)}. Trips here count toward ${theName(code)}.</span></div>`;
   html += `<h3 class="lbl">Trips</h3><div class="card tedit tedtrips"><div class="trows">${rows.map(tripRowHTML).join('')}</div><div class="traddrow"><button type="button" class="chip tradd">+ Add trip</button></div></div>`;
