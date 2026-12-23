@@ -1170,4 +1170,17 @@ body.sites #siteKey{flex-direction:column!important;align-items:center!important
 .pkborn em{font-style:normal;font-weight:700;font-size:12px;color:var(--soft)}
 .pkborn select{width:100%;padding:10px 12px;border-radius:14px;border:2px solid var(--line);background:#fff;font:inherit;font-weight:700}
 .pkborn select.bad{border-color:var(--jeff)}
-.lbborn{display:inline-flex;vertical-align:-3px;margin-left:6px}.lbborn img,.lbborn svg{width:16px;height:16px}
+.lbborn{display:inline-flex;vertical-align:-2px;margin-right:7px}.lbborn img{width:22px!important;height:auto!important;max-height:16px!important;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.1)}.lbborn svg{width:22px;height:15px;border-radius:3px}
+/* r-dec23: mobile country panel grip (tap or drag to minimise / expand) */
+@media (max-width:599px){
+  .sheet.half.country .grab{display:none}
+  .sheet.half.country .sheethead{cursor:grab;touch-action:none}
+  .sheet.half.country .sheethead::before{content:'';position:absolute;left:50%;top:6px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#cfc6b6}
+  .sheet.half.country.mini{max-height:118px;overflow:hidden}
+  .sheet.half.country{transition:max-height .22s ease}
+  /* map key back in the top-right corner, stacked; leader card top-left */
+  #cmapKey{left:auto!important;right:12px!important;top:calc(132px + env(safe-area-inset-top))!important;padding:4px!important}
+  #cmapKey .fchips{flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;gap:4px;width:auto!important}
+  body.incountry #dockLb{left:10px;right:auto;top:calc(132px + env(safe-area-inset-top))!important;max-width:calc(100vw - 150px)}
+  body.incountry #dockLb .rcard{max-width:none}
+}

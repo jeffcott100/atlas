@@ -566,7 +566,15 @@ function countryAt(lat,lng){
 // ---------- sheet / routing ----------
 const sheet = $('#sheet'), body = $('#sheetBody');
 let MAP = null;
-function openSheet(html, mode){ if(MAP){ MAP.remove(); MAP=null; } clearGlobeMarkers(); body.style.removeProperty('--uc'); body.innerHTML = html; sheet.className = 'sheet '+mode; sheet.scrollTop = 0; }
+function openSheet(html, mode){ if(MAP){ MAP.remove(); MAP=null; } clearGlobeMarkers(); body.style.removeProperty('--uc'); const keep=sheet.classList.contains('mini') && /country/.test(mode) && sheet.dataset.h===location.hash; body.innerHTML = html; sheet.className = 'sheet '+mode+(keep?' mini':''); sheet.dataset.h=location.hash; sheet.scrollTop = 0; }
+// Mobile: country panel grip — tap toggles minimised, drag down minimises, drag up expands.
+(function(){ let y0=null, moved=false;
+  const ok=e=>innerWidth<600 && sheet.classList.contains('country') && sheet.classList.contains('half') && e.target.closest && e.target.closest('.sheethead') && !e.target.closest('button,a,input,select');
+  const set=m=>{ sheet.classList.toggle('mini',m); if(m) sheet.scrollTop=0; };
+  sheet.addEventListener('pointerdown',e=>{ if(!ok(e)) return; y0=e.clientY; moved=false; });
+  sheet.addEventListener('pointermove',e=>{ if(y0==null) return; const d=e.clientY-y0; if(Math.abs(d)>30){ moved=true; set(d>0); y0=null; } });
+  sheet.addEventListener('pointerup',()=>{ if(y0!=null && !moved) set(!sheet.classList.contains('mini')); y0=null; });
+  sheet.addEventListener('pointercancel',()=>{ y0=null; }); })();
 function closeSheet(){ if(MAP){ MAP.remove(); MAP=null; } clearGlobeMarkers(); sheet.className = 'sheet hidden'; }
 $('#sheetClose').onclick = () => location.hash = '#/';
 (()=>{ const sb=document.createElement('button'); sb.id='sheetBack'; sb.className='back'; sb.setAttribute('aria-label','Back'); sb.innerHTML='‹ Back'; sb.onclick=()=>{ if(/^#\/recap/.test(location.hash)){ if(((history.state&&history.state.d)||0)>0) history.back(); else location.replace('#/profile'); return; } goBack(); }; { const sh=$('#sheet'), hd=document.createElement('div'); hd.className='sheethead'; sh.insertBefore(hd, sh.firstChild); hd.appendChild(sb); hd.appendChild($('#sheetClose')); }
@@ -584,6 +592,7 @@ function route(){
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on', a.dataset.r === (h[0]||'home') ));
   closeMenu();
   if(H2H && h[0]!=='compare' && !(h[0]==='country')) setH2H(null);
+  if(LBRET && !['compare','country','leaderboard'].includes(h[0])) LBRET=null;
   navState(h); document.querySelectorAll('#layers a').forEach(a=>a.classList.toggle('on', a.dataset.l===(['unesco','parks'].includes(h[0])?h[0]:'')));
   document.body.classList.toggle('incountry', h[0]==='country' && !!h[1]); mobileWorld(!(h[0]==='country' && h[1]), !!SITES && !['unesco','parks','badges'].includes(h[0]), route.wasC && !(h[0]==='country' && h[1])); route.wasC = h[0]==='country' && !!h[1]; if(SITES && h[0]!=='unesco' && h[0]!=='parks' && h[0]!=='badges'){ SITEALL=false; setSites(null); }
   setOpen(h[0]==='country' && h[1] ? h[1] : null);
@@ -916,22 +925,24 @@ function showCelebrate(code){
     <button class="btn ghost" style="margin-top:10px" onclick="location.hash='#/passport'">See my atlas</button>`;
   el.classList.remove('hidden');
 }
-let LBSORT = 'top';
+let LBSORT = 'top', LBRET = null; // LBRET: rankings view to return to after head to head
 const rcAv = u => `<span class="av rcav" style="background:${avBg(u)}">${avIn(u)}</span>`;
 function showLeaderboard(){
   const byV = LBSORT==='vis', rows = S.users.map(u=>({u, n:SUM.leads[u.id].length, visited:allCountries().filter(c=>stats(u.id,c)).length})).sort((a,b)=>byV ? b.visited-a.visited||b.n-a.n : b.n-a.n||b.visited-a.visited);
   let html = `<h2>Rankings</h2><h3 class="lbl">Head to head</h3>${vsPicker(null)}<h3 class="lbgh"><button type="button" class="gpill" id="lbGrp" aria-haspopup="listbox" aria-expanded="false"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.6c3 0 6 1.9 6 5.4"/></svg><span>${esc(curG().name)}</span><svg class="gcar" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><a class="lbchat" href="#/chat" aria-label="Open ${esc(curG().name)} chat"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Chat</span></a></h3><div class="gsw" id="lbGsw" role="listbox" hidden>${GRPS.map(g=>`<button type="button" role="option" data-g="${esc(g.id)}" class="${g.id===GACT?'on':''}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.6c3 0 6 1.9 6 5.4"/></svg><span>${esc(g.name)}</span>${g.id===GACT?'<b>✓</b>':''}</button>`).join('')}</div><div class="seg" id="lbSort"><button data-s="vis" class="${byV?'on':''}">Countries visited</button><button data-s="top" class="${byV?'':'on'}">Top explorer</button></div><div class="lb">`;
   html += rows.map((r,i)=>{ const go=r.u.id===ME?'#/profile/'+ME:'#/compare/'+r.u.id, lead=new Set(SUM.leads[r.u.id]), vc=allCountries().filter(c=>stats(r.u.id,c)).sort((a,b)=>lead.has(b)-lead.has(a)||cname(a).localeCompare(cname(b)));
-    return `<div class="card lbrow" style="cursor:pointer" data-u="${r.u.id}"><div class="row"><div class="rank">${i+1}</div><div class="av" style="background:${avBg(r.u)}">${avIn(r.u)}</div><div class="lbn"><a class="lbname" href="${go}" title="${r.u.id===ME?'My profile':'Head to head with '+esc(dn(r.u))}">${esc(dn(r.u))}</a>${r.u.born?`<span class="lbborn" title="Born in ${esc(cname(r.u.born))}">${circFlag(r.u.born)}</span>`:''}<div class="sub lbfl">${SUM.leads[r.u.id].slice(0,8).map(c=>circFlag(c)).join('')}</div></div><div class="score">${byV?r.visited:r.n}</div><span class="lbchev" aria-hidden="true">›</span></div><div class="lbx" hidden><div class="lbxh">${pl(vc.length,'country','countries')} visited <span class="lbxcr">${ico('crown',12,2.6)}</span> top explorer in ${lead.size}</div><div class="lbxl">${vc.map(c=>`<a class="lbxc${lead.has(c)?' lead':''}" href="#/country/${c}">${circFlag(c)}<span>${esc(cname(c))}</span>${lead.has(c)?ico('crown',11,2.6):''}</a>`).join('')||'<span class="sub">No countries yet</span>'}</div></div></div>`; }).join('');
+    return `<div class="card lbrow" style="cursor:pointer" data-u="${r.u.id}"><div class="row"><div class="rank">${i+1}</div><div class="av" style="background:${avBg(r.u)}">${avIn(r.u)}</div><div class="lbn">${r.u.born?`<span class="lbborn" title="Born in ${esc(cname(r.u.born))}">${flagImg(r.u.born,22)}</span>`:''}<a class="lbname" href="${go}" title="${r.u.id===ME?'My profile':'Head to head with '+esc(dn(r.u))}">${esc(dn(r.u))}</a><div class="sub lbfl">${SUM.leads[r.u.id].slice(0,8).map(c=>circFlag(c)).join('')}</div></div><div class="score">${byV?r.visited:r.n}</div><span class="lbchev" aria-hidden="true">›</span></div><div class="lbx" hidden><div class="lbxh">${pl(vc.length,'country','countries')} visited <span class="lbxcr">${ico('crown',12,2.6)}</span> top explorer in ${lead.size}</div><div class="lbxl">${vc.map(c=>`<a class="lbxc${lead.has(c)?' lead':''}" href="#/country/${c}">${circFlag(c)}<span>${esc(cname(c))}</span>${lead.has(c)?ico('crown',11,2.6):''}</a>`).join('')||'<span class="sub">No countries yet</span>'}</div></div></div>`; }).join('');
   html += `</div><h3>Closest races</h3><div class="clist">`;
-  const races = allCountries().map(c=>({c,b:board(c)})).filter(x=>x.b.length>1).sort((a,b)=>(a.b[0].score-a.b[1].score)-(b.b[0].score-b.b[1].score)).slice(0,6);
-  html += races.map(({c,b})=>`<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub rc">${rcAv(user(b[0].uid))}${esc(dn(user(b[0].uid)))} ${pct(b[0].score)}<span class="rcvs">vs</span>${rcAv(user(b[1].uid))}${esc(dn(user(b[1].uid)))} ${pct(b[1].score)}</div></div><div class="score" style="font-size:14px;color:${b[0].uid===ME?'#2f9a5f':'var(--gold)'}">+${f1(b[0].score-b[1].score)}</div></div></div>`).join('');
+  const races = allCountries().map(c=>({c,b:board(c)})).filter(x=>x.b.length>1).sort((a,b)=>(a.b[0].score-a.b[1].score)-(b.b[0].score-b.b[1].score)).filter(x=>x.b[0].score-x.b[1].score<=5);
+  html += (races.length?'':'<div class="sub">No races within 5 points right now</div>')+races.map(({c,b})=>`<div class="card" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub rc">${rcAv(user(b[0].uid))}${esc(dn(user(b[0].uid)))} ${pct(b[0].score)}<span class="rcvs">vs</span>${rcAv(user(b[1].uid))}${esc(dn(user(b[1].uid)))} ${pct(b[1].score)}</div></div><div class="score" style="font-size:14px;color:${b[0].uid===ME?'#2f9a5f':'var(--gold)'}">+${f1(b[0].score-b[1].score)}</div></div></div>`).join('');
   openSheet(html+'</div>', 'full');
   body.querySelectorAll('#lbSort button').forEach(b=>b.onclick=()=>{ const st=body.scrollTop; LBSORT=b.dataset.s; showLeaderboard(); body.scrollTop=st; });
   { const gp=body.querySelector('#lbGrp'), sw=body.querySelector('#lbGsw'); if(gp&&sw){ gp.onclick=e=>{ e.stopPropagation(); sw.hidden=!sw.hidden; gp.setAttribute('aria-expanded',!sw.hidden); };
     sw.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const st=body.scrollTop; if(b.dataset.g!==GACT){ GACT=b.dataset.g; saveG(); applyGroup(); if(PLAYER && !user(PLAYER)) PLAYER=null; refresh(); renderLegend(); toast('Comparing with '+curG().name); } showLeaderboard(); body.scrollTop=st; }); } }
   body.querySelectorAll('.lbrow').forEach(c=>{ c.onclick=e=>{ if(e.target.closest('a')) return; const x=c.querySelector('.lbx'), o=x.hidden; x.hidden=!o; c.classList.toggle('open',o); }; });
   const lbSize=()=>body.querySelectorAll('.lbrow').forEach(c=>{ const n=c.querySelector('.lbn'), a=c.querySelector('.row>.av'); if(n&&a&&n.offsetHeight){ const h=n.offsetHeight; a.style.width=a.style.height=h+'px'; a.style.flex='0 0 '+h+'px'; } }); lbSize(); requestAnimationFrame(lbSize); if(document.fonts) document.fonts.ready.then(lbSize);
+  body.querySelectorAll('a[href^="#/compare/"]').forEach(a=>a.addEventListener('click',()=>{ LBRET={st:body.scrollTop, sh:sheet.scrollTop, open:[...body.querySelectorAll('.lbrow.open')].map(c=>c.dataset.u)}; }));
+  if(LBRET){ const r=LBRET; LBRET=null; r.open.forEach(u=>{ const c=body.querySelector('.lbrow[data-u="'+u+'"]'); if(c){ c.classList.add('open'); c.querySelector('.lbx').hidden=false; } }); const go=()=>{ body.scrollTop=r.st; sheet.scrollTop=r.sh; }; go(); requestAnimationFrame(go); setTimeout(go,120); }
 }
 function showProfile(uid){
   const u = user(uid) || user(ME), cs = allCountries().filter(c=>stats(u.id,c)).map(c=>({c,s:stats(u.id,c),b:board(c)})).sort((a,b)=>b.s.score-a.s.score);
@@ -996,7 +1007,7 @@ function setH2H(oid){
     bar.innerHTML=`<div class="hh"><b class="hhn">${rcAv(me)}Me vs ${rcAv(o)}${esc(o.name)}</b><button id="h2hX" aria-label="Exit head to head">✕ Exit</button></div>
      <div class="hpick">${S.users.filter(u=>u.id!==ME).map(u=>`<a class="${u.id===oid?'on':''}" href="#/compare/${u.id}">${esc(dn(u))}</a>`).join('')}</div>
      <div class="hleg"><span><i style="background:${me.color};opacity:.45"></i>Only you <em>${n('om')}</em></span><span><i style="background:${o.color};opacity:.45"></i>Only ${esc(o.name)} <em>${n('ot')}</em></span><span><i style="background:${me.color}"></i>Both, you lead <em>${n('bm')}</em></span><span><i style="background:${o.color}"></i>Both, ${esc(o.name)} leads <em>${n('bt')}</em></span></div>`;
-    $('#h2hX').onclick=()=>{ location.hash='#/'; }; }
+    $('#h2hX').onclick=()=>{ location.hash=LBRET?'#/leaderboard':'#/'; }; }
   if(G && G.getLayer && G.getLayer('cfill')) applyBase();
 }
 function showCompare(oid){

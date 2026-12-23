@@ -28,23 +28,22 @@ function tripCard(m){ const t=m.trip, u=U(m.u), me=m.u===window.ATLAS_ME, sc=t.s
 function msgHtml(m,d){ if(m.t==='sys') return `<div class="sys">${E(m.x)}</div>`; const me=m.u===window.ATLAS_ME, u=U(m.u);
   const inner=m.trip?tripCard(m):`<div class="bub">${me?'':`<div class="who" style="color:${u.color}">${E(u.name)}</div>`}${E(m.x)}</div>`;
   return `<div class="msg${me?' me':''}">${av(m.u)}<div>${inner}${reacts(m,d)}</div></div>`; }
+function bind(root){
+  root.querySelectorAll('.reacts button:not(.radd)').forEach(b=>b.onclick=()=>setMine(b.dataset.m,b.dataset.e));
+  root.querySelectorAll('.radd').forEach(b=>b.onclick=e=>{ e.stopPropagation(); picker(b); });
+  root.querySelectorAll('a.trip').forEach(a=>a.onclick=e=>{ e.preventDefault(); if(window.atlasViewTrip) window.atlasViewTrip(a.dataset.u,a.dataset.c); else location.hash=a.getAttribute('href'); });
+}
+function appendMsg(m,d){ const th=document.querySelector('#sheetBody .thread'); if(!th){ render(); return; } const t=document.createElement('template'); t.innerHTML=msgHtml(m,d).trim(); const el=t.content.firstChild, ty=th.querySelector('.typing'); th.insertBefore(el,ty); bind(el); }
 function render(){
   const g=GRP(), MEMBERS=g.members, d=load(), seed=g.id==='friends'?SEED:[{t:'sys',x:'Welcome to '+g.name+' chat 👋'}], all=seed.concat(d.sent), body=document.getElementById('sheetBody');
-  let h=`<div class="chx"><div class="ch-head"><div class="ch-stack">${MEMBERS.slice(0,6).map(av).join('')}</div><div><h2>${E(g.name)}</h2><div class="sub">${MEMBERS.length} members</div></div></div>
-<div class="chseg" role="tablist">${['chat','trips','pins'].map(t=>`<button type="button" data-t="${t}" class="${TAB===t?'on':''}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>`;
-  if(TAB==='chat') h+=`<div class="thread">${all.map(m=>msgHtml(m,d)).join('')}<div class="typing"><i></i><i></i><i></i> Ingrid is typing…</div></div>
-<form class="composer" id="chForm"><button type="button" class="ib" id="chPin" aria-label="Share a pin">📍</button><input id="chIn" maxlength="500" autocomplete="off" placeholder="Message ${E(g.name)}…"><button class="ib send" aria-label="Send">➤</button></form>`;
-  else if(TAB==='trips') h+=`<div class="chlist">${all.filter(m=>m.trip&&m.trip.sc).map(m=>`<a class="chrow" href="#/country/${m.trip.c.toUpperCase()}"><img class="fl" src="${fl(m.trip.c)}" alt=""><div><b>${E(m.trip.n)} · ${E(m.trip.d)}</b><small>${E(U(m.u).name)} · ${E(m.trip.s)}</small></div><span class="r">${'+'+(m.trip.sc.t[1]-m.trip.sc.t[0])}</span></a>`).join('')}</div>`;
-  else h+=`<div class="chlist">${[['jp','Japan','Kyoto · club trip 2027','👍 3'],['vn','Vietnam','Hội An · after Japan','🙌 2'],['pe','Peru','Machu Picchu · on Ingrid\'s wishlist','📍']].map(p=>`<a class="chrow" href="#/country/${p[0].toUpperCase()}"><img class="fl" src="${fl(p[0])}" alt=""><div><b>${p[1]}</b><small>${E(p[2])}</small></div><span class="r">${p[3]}</span></a>`).join('')}</div>`;
+  let h=`<div class="chx"><div class="ch-head"><div class="ch-stack">${MEMBERS.slice(0,6).map(av).join('')}</div><div><h2>${E(g.name)}</h2><div class="sub">${MEMBERS.length} members</div></div></div>`;
+  h+=`<div class="thread">${all.map(m=>msgHtml(m,d)).join('')}<div class="typing"><i></i><i></i><i></i> Ingrid is typing…</div></div>
+<form class="composer" id="chForm"><input id="chIn" maxlength="500" autocomplete="off" placeholder="Message ${E(g.name)}…"><button class="ib send" aria-label="Send">➤</button></form>`;
   body.innerHTML=h+'</div>';
-  body.querySelectorAll('.chseg button').forEach(b=>b.onclick=()=>{ TAB=b.dataset.t; render(); });
-  body.querySelectorAll('.reacts button:not(.radd)').forEach(b=>b.onclick=()=>{ const d=load(); d.mine[b.dataset.m]=d.mine[b.dataset.m]===b.dataset.e?null:b.dataset.e; if(!d.mine[b.dataset.m]) delete d.mine[b.dataset.m]; store(d); const st=sc().scrollTop; render(); sc().scrollTop=st; });
-  body.querySelectorAll('.radd').forEach(b=>b.onclick=e=>{ e.stopPropagation(); picker(b); });
-  body.querySelectorAll('a.trip').forEach(a=>a.onclick=e=>{ e.preventDefault(); if(window.atlasViewTrip) window.atlasViewTrip(a.dataset.u,a.dataset.c); else location.hash=a.getAttribute('href'); });
+  bind(body);
   const f=body.querySelector('#chForm'); if(f){ const inp=f.querySelector('#chIn');
-    const send=m=>{ const d=load(); m.id='u'+Date.now(); m.u=window.ATLAS_ME; m.r={}; d.sent.push(m); store(d); render(); toBottom(); };
+    const send=m=>{ const d=load(); m.id='u'+Date.now(); m.u=window.ATLAS_ME; m.r={}; d.sent.push(m); store(d); inp.value=''; appendMsg(m,d); toBottom(); };
     f.onsubmit=e=>{ e.preventDefault(); const x=inp.value.trim(); if(x) send({x}); };
-    f.querySelector('#chPin').onclick=()=>send({x:'📍 Pinned Iceland for a future club trip'});
   }
 }
 function setMine(id,e){ const d=load(); d.mine[id]=d.mine[id]===e?null:e; if(!d.mine[id]) delete d.mine[id]; store(d); const st=sc().scrollTop; render(); sc().scrollTop=st; }
