@@ -2,7 +2,7 @@
 const CFG = window.SCORE_CONFIG, ME = window.ATLAS_ME = 'jeff', KEY = 'passport.v2';
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const A2FIX = {FRA:'FR',NOR:'NO',KOS:'XK',CYN:'CY',SOL:'SO',TWN:'TW'};
+const A2FIX = {FRA:'FR',NOR:'NO',KOS:'XK',CYN:'CY',SOL:'SO',TWN:'TW',IOA:'AU',ATC:'AU'};
 
 // ---------- state ----------
 function seed(){
