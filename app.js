@@ -700,7 +700,7 @@ function showCountry(code){
   body.style.setProperty('--uc', V.color);
   const oldLeg=document.getElementById('cmapLeg'); if(oldLeg) oldLeg.remove(); // bottom legend removed
   let ck=document.getElementById('cmapKey'); if(!ck){ ck=document.createElement('div'); ck.id='cmapKey'; document.body.appendChild(ck); }
-  ck.innerHTML=`<div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}" style="--c:${v.c}"><span class="tsym" style="background:${v.c}">${symSvg(t,12)}</span>${t==='Parks & nature'?'National parks & nature':t}</button>`).join('')}<button class="fchip fall" data-t="all" style="--c:#3a3f4b"><span class="tsym" style="background:#3a3f4b">◎</span>Show all</button></div>`;
+  ck.innerHTML=`<div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}" style="--c:${v.c}"><span class="tsym" style="background:${v.c}">${symSvg(t,12)}</span>${t==='Parks & nature'?'<span class="lgl">National parks &amp; nature</span><span class="lgs">Parks &amp; nature</span>':t}</button>`).join('')}<button class="fchip fall" data-t="all" style="--c:#3a3f4b"><span class="tsym" style="background:#3a3f4b">◎</span>Show all</button></div>`;
   body.querySelectorAll('.about .top3').forEach(b=>b.onclick=()=>siteOpen(b.dataset.n));
   const wb=$('#wishBtn'); if(wb) wb.onclick=()=>{ const on=!WISH.includes(code); WISH = on ? WISH.concat(code) : WISH.filter(x=>x!==code); saveWish(); wb.classList.toggle('on',on); wb.setAttribute('aria-pressed',on); wb.setAttribute('aria-label',on?'On wishlist':'Add to wishlist'); toast(on?cname(code)+' added to your wishlist':'Removed from wishlist'); };
   if(ME===ME && !false) bindTimeEdit(body, code);

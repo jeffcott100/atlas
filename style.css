@@ -1262,3 +1262,11 @@ body.lbsheet #sheetBack{display:none!important}
   #cmapKey .fchip{font-size:10px!important;padding:1px 7px 1px 2px!important;white-space:nowrap}
   #cmapKey .tsym{width:15px!important;height:15px!important}
 }
+#cmapKey .lgs{display:none}
+@media(max-width:599px){
+  #cmapKey .lgl{display:none}#cmapKey .lgs{display:inline}
+  #cmapKey{overflow:visible!important;width:auto!important;border-radius:14px!important}
+  #cmapKey .fchips{flex-wrap:wrap!important;width:auto!important;max-width:100%!important;gap:3px!important}
+  #cmapKey .fchip{font-size:9.5px!important;padding:1px 6px 1px 2px!important;gap:3px!important}
+  #cmapKey .tsym{width:14px!important;height:14px!important}
+}
