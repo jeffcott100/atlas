@@ -34,14 +34,14 @@ function open(o){ H=o.h||{}; const code=o.code, P=items(code,o.places,o.extras);
   const root=document.createElement('div'); root.id='rateDeck'; root.setAttribute('role','dialog'); root.setAttribute('aria-label','Rate your trip');
   root.innerHTML=`<div class="wrap"><div class="prof"><div class="me"><span class="av" style="background:${ak&&!(/^p\d+$/.test(ak)&&+ak.slice(1)<24)?`color-mix(in srgb, ${E(me&&me.color||'#f08a7e')} 32%, #fff)`:E(me&&me.color||'#f08a7e')}">${ak?`<img src="${avSrc(ak)}" alt="">`:E((me&&me.name||'M')[0])}</span><div><h2>${E(me&&me.name||'Me')}</h2><small>${mp} places · ${mc} countries</small></div></div>${head('')}</div>
    <div class="screen"><div class="top"><button class="x" data-a="close" aria-label="Close">✕</button><h1>${PM?'Rate your place'+(N===1?'':'s'):'Rate your trip'}</h1><div class="prog"></div></div>
-    <div class="bar"><i></i></div><div class="hints"><span class="l">◀ 👎</span><span class="r">👍 ▶</span></div>
+    <div class="bar"><i></i></div><div class="hints"><span class="l">◀ Swipe left<br><b>👎 Not worth it</b></span><span class="m">Tap 😐<br><b>Just OK</b></span><span class="r">Swipe right ▶<br><b>👍 Recommend</b></span></div><div class="hint2">Tap ❤️ on the card if you loved it · skip with the 😐 button</div>
     <div class="deck"></div>
     <div class="acts"><button class="n" data-a="left" aria-label="Thumbs down">👎</button><button class="s" data-a="neutral" aria-label="Meh">😐</button><button class="y" data-a="right" aria-label="Thumbs up">👍</button></div>
     <div class="panel" data-p="entry">${head('ptrip')}<div class="big">✅</div><h2>${PM?'Added to your map!':'Trip saved!'}</h2><p>Swipe through your ${N} place${N===1?'':'s'} so friends<br>know what's worth it. Tap ❤️ if you loved it.</p><div class="thumbs">${P.map(p=>`<img src="${E(p.art)}" alt="">`).join('')}</div><button class="cta" data-a="start">Start swiping</button><button class="later" data-a="close">Maybe later</button></div>
     <div class="panel tall hide" data-p="done"></div></div></div>`;
   document.body.appendChild(root);
   const $=s=>root.querySelector(s), deck=$('.deck');
-  const close=()=>{ root.remove(); document.removeEventListener('keydown',key); };
+  const close=()=>{ root.remove(); document.removeEventListener('keydown',key); if(o.onClose) setTimeout(o.onClose,50); };
   const key=e=>{ if(e.key==='Escape') close(); else if(!$('[data-p=entry]').classList.contains('hide')||!$('[data-p=done]').classList.contains('hide')) return; else if(e.key==='ArrowLeft') fly('left'); else if(e.key==='ArrowRight') fly('right'); };
   document.addEventListener('keydown',key);
   function mk(k){ const p=P[k], c=document.createElement('div'), g=GR[p.grp]||GR.City;

@@ -524,7 +524,7 @@ function setSites(kind){
     G.addSource('sites',{type:'geojson', data:{type:'FeatureCollection',features:[]}});
     G.addLayer({id:'sitept', type:'circle', source:'sites', paint:{'circle-radius':['interpolate',['linear'],['zoom'],0,['case',['==',['get','me'],1],4.5,2.4],5,['case',['==',['get','me'],1],8,5]], 'circle-color':['case',['==',['get','me'],1],col,'#ffffff'], 'circle-stroke-color':['case',['==',['get','me'],1],'#ffffff',col], 'circle-stroke-width':['case',['==',['get','me'],1],1.6,1.2]}});
     const sp = new maplibregl.Popup({closeButton:false, closeOnClick:false, offset:8, maxWidth:'240px', className:'rpop'});
-    const card = f => `<div class="rcard spop">${f.ico?`<img class="bico" src="assets/badges/${esc(f.ico)}.webp" alt="" width="44" height="44" style="flex:none;width:44px;height:44px">`:`<span class="sbadge" style="background:${col}">${symSvg(SITES==='parks'?'National park':'UNESCO',16)}</span>`}<div><b>${esc(SITES==="parks"?ptxt(f.n):f.n)}</b><small><span class="sxfl">${((siteRows()[f.n]||{}).codes||[]).map(c=>flagImg(c,18)).join('')}</span>${esc(f.where)} · ${f.me?'✓ '+(PLAYER?esc(dn(user(PLAYER))):'You')+' explored':'Not yet'}</small></div></div>`;
+    const card = f => `<div class="rcard spop">${f.ico?`<img class="bico" src="assets/badges/${esc(f.ico)}.webp" alt="" width="44" height="44" style="flex:none;width:44px;height:44px">`:`<span class="sbadge" style="background:${col}">${symSvg(SITES==='parks'?'National park':'UNESCO',16)}</span>`}<div><b>${esc(SITES==="parks"?ptxt(f.n):f.n)}</b><small><span class="sxfl">${((siteRows()[f.n]||{}).codes||[]).map(c=>flagImg(c,18)).join('')}</span>${esc(f.where)}</small></div></div>`;
     SITEPOP = sp; sp.on('close',()=>{ sp._pin=null; }); document.addEventListener('click', e=>{ if(sp._pin && !e.target.closest('.maplibregl-popup') && !e.target.closest('.maplibregl-canvas')) sp.remove(); });
     G.on('click','sitept', e=>{ const f=e.features[0].properties; e.originalEvent.__site=1; if(POP){ POP.remove(); POP._code=null; } openSitePop(f.n, e.features[0].geometry.coordinates); });
     G.on('mousemove','sitept', e=>{ SITEHOV=1; if(POP){ POP.remove(); POP._code=null; } G.getCanvas().style.cursor='pointer'; if(sp._pin) return; const f=e.features[0].properties; sp.setLngLat(e.features[0].geometry.coordinates).setHTML(card(f)).addTo(G); });
@@ -622,6 +622,10 @@ function route(){
 function h2hHTML(code){ const b=board(code);
   return b.length ? `<h3 class="lbl">Head to head</h3>` + b.map((s,i)=>breakdownCard(s,i,b[0].score)).join('') : `<h3 class="lbl">Head to head</h3><div class="card sub">Nobody has explored this one yet. Be the first.</div>`; }
 function redrawH2H(root, code){ const h=root.querySelector('#h2h'); if(!h) return; const open=[...h.querySelectorAll('details.bdx')].map(d=>d.open); h.innerHTML=h2hHTML(code); h.querySelectorAll('details.bdx').forEach((d,i)=>{ if(open[i]) d.open=true; }); }
+// Pin popup badge: the place's own badge image, falling back to the type icon circle.
+function pinBadge(code,n,t,c){ const fb=`<span class="sbadge" style="background:${c}">${symSvg(t,16)}</span>`, st=`flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover`;
+  if(t==='City'){ const f=(window.CITYIMG||{})[code+'|'+n]; if(f) return `<img class="bico" src="assets/citybadges/${esc(f)}" alt="" width="44" height="44" style="${st}" onerror="this.style.visibility='hidden'">`; return fb; }
+  let r=null; try{ r=(siteRows()||{})[n]; }catch(e){} if(r&&r.ico) return `<img class="bico" src="assets/badges/${esc(r.ico)}.webp" alt="" width="44" height="44" style="${st}">`; return fb; }
 const cityImg = (code,n) => { const f=(window.CITYIMG||{})[code+'|'+n]; return f?`<img class="cimg" src="assets/citybadges/${esc(f)}" alt="" loading="lazy" width="22" height="22" style="width:22px;height:22px;vertical-align:middle;margin-right:4px;border-radius:50%" onerror="this.remove()">`:''; };
 const cityN = code => (window.CITYN||{})[code] || 10;
 const topCities = code => { const R=(window.CITYRANK||{})[code], T=top100(code); if(!R) return T.slice(0,cityN(code)); const m=new Map(T.map(c=>[c[0],c])); return R.map(n=>m.get(n)||[n]).slice(0,cityN(code)); };
@@ -797,7 +801,7 @@ function placeCards(code, sel){ if(code==='ATA') return '';
     const more = k==='City' ? topCities(code).map(c=>c[0]).filter(n=>!l.some(x=>x[0]===n)).map(n=>[n,'']) : [], full = l.concat(more), ord = azSort(full), key = code+'|'+k, SA = SHOWALL.has(key), ALLB = more.length;
     return `<details class="pgrp${SA?' showall':''}" data-g="${k}"${k==='City'?` data-tot="${Math.max(cityN(code),full.length)}"`:''}${TOP?' data-top="1"':''}${gi===0?' open':''}>${(h=>ALLB&&k==='City'?h.replace('</summary>',`<button type="button" class="gall gtop" data-key="${esc(key)}" data-lbl="Show all ${cityN(code)}">${SA?'Show top 10':`Show all ${cityN(code)}`}</button></summary>`):(ALLB||TOP)&&k!=='City'?h.replace('</summary>',`<button type="button" class="gall gtop" data-key="${esc(key)}" data-lbl="Show all ${full.length}">${SA?'Show top 10':`Show all ${full.length}`}</button></summary>`):h)(grpHead(lbl, l.filter(on).length, k==='City'?Math.max(cityN(code),full.length):full.length))}<div class="pchips">${ord.map(it=>{ const [n,x]=it, TA = TOP ? (top10.has(it)?' data-top="1"':(SA?'':' hidden')) : ALLB ? (top10.has(it)?' data-top="1"':(on(it)||SA?'':' hidden')) : '', T=k==='Terr'?TERRT:TYPES[k==='City'?'City':k==='UNESCO'?'UNESCO':'Parks & nature'], NAT=k==='Nature'?' nat':''; return x
       ? `<button type="button" class="pcard xch${NAT}${on(it)?' on':''}"${TA} data-x="${esc(n)}" data-k="${x}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}</button>`
-      : `<button type="button" class="pcard${NAT}${on(it)?' on':''}"${TA} data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${k==='City'?cityImg(code,n):''}${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div>${k==='City'?citySearch(code):TOP?topSearch(k,code):''}</details>`; }).join('')}</div>`;
+      : `<button type="button" class="pcard${NAT}${on(it)?' on':''}"${TA} data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div>${k==='City'?citySearch(code):TOP?topSearch(k,code):''}</details>`; }).join('')}</div>`;
 }
 // Jurisdictions (states/provinces) and US National Parks: tick-off lists, saved per user, not scored
 const extraOf = (code, k) => new Set(((S.extra||{})[code+'|'+k])||[]);
@@ -850,7 +854,7 @@ function drawCountryMap(code, b){
     tsel.forEach(n=>{ const fs=terrFeat(code,n); fs.forEach(f=>tn.push(f.properties.tname)); if(mapFilter.off.has('Terr')) return;
       let g=null; if(fs.length){ const ps=fs.flatMap(f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates), big=ps.reduce((a,x)=>ringArea(x[0])>ringArea(a[0])?x:a)[0]; let X=0,Y=0; big.forEach(q=>{X+=q[0];Y+=q[1];}); g=[Y/big.length,X/big.length]; } else g=geoOf(code,n);
       if(!g) return; const el=document.createElement('div'); el.className='pmk v'; el.style.setProperty('--c',TERRT.c);
-      const pp=new maplibregl.Popup({closeButton:false, offset:8, maxWidth:'240px', className:'rpop'}).setHTML(`<div class="rcard spop"><span class="sbadge" style="background:${TERRT.c}">🏝️</span><div><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))} · Territory · ✓ ${PLAYER?esc(dn(user(PLAYER))):'You'} explored</small></div></div>`);
+      const pp=new maplibregl.Popup({closeButton:false, offset:8, maxWidth:'240px', className:'rpop'}).setHTML(`<div class="rcard spop"><span class="sbadge" style="background:${TERRT.c}">🏝️</span><div><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))}</small></div></div>`);
       const mk=new maplibregl.Marker({element:el}).setLngLat([g[1],g[0]]).setPopup(pp).addTo(G); GMK.push(mk);
       if(!matchMedia('(hover: none)').matches){ el.addEventListener('mouseenter',()=>{ if(!pp.isOpen()) mk.togglePopup(); }); el.addEventListener('mouseleave',()=>{ if(pp.isOpen()) mk.togglePopup(); }); } });
     terrPaint(tn);
@@ -859,7 +863,7 @@ function drawCountryMap(code, b){
       if(mapFilter.off.has(t) || !me) return;
       const el = document.createElement('div'); el.className='pmk '+(me?'v':''); el.style.setProperty('--c',T.c);
       const SV=PLAYER||ME, who=badgeOwners([code],n).filter(u=>u.id!==SV).map(u=>u.id===ME?'Me':u.name).join(', ');
-      const html=`<div class="rcard spop"><span class="sbadge" style="background:${T.c}">${symSvg(t,16)}</span><div><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))} · ${esc(t)} · ${me?'✓ '+(PLAYER?esc(dn(user(PLAYER))):'You')+' explored':'Not yet'}</small></div></div>`;
+      const html=`<div class="rcard spop">${pinBadge(code,n,t,T.c)}<div><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))}</small></div></div>`;
       const pp=new maplibregl.Popup({closeButton:false, offset:8, maxWidth:'240px', className:'rpop'}).setHTML(html);
       const mk=new maplibregl.Marker({element:el}).setLngLat([g[1],g[0]]).setPopup(pp).addTo(G); GMK.push(mk);
       if(!matchMedia('(hover: none)').matches){ el.addEventListener('mouseenter',()=>{ if(!pp.isOpen()) mk.togglePopup(); }); el.addEventListener('mouseleave',()=>{ if(pp.isOpen()) mk.togglePopup(); }); }
@@ -1366,14 +1370,22 @@ function countryEdit(code){
 
 // Ratings deck right after a trip is saved: trip places + parks/natural sites ticked on the country (assets/ratings.js).
 // Single taps (city / UNESCO / park chips, badges): queue newly marked, not-yet-rated places and open the rating deck once tapping pauses.
-let RQ=null;
-function rateNew(code, n, k){ if(!window.AtlasRate || AtlasRate.get(code,n)) return;
-  if(RQ && RQ.code!==code) flushRate(); RQ=RQ||{code, places:[], extras:[]}; clearTimeout(RQ.t);
-  if(k){ if(!RQ.extras.some(e=>e[0]===n)) RQ.extras.push([n,k]); } else if(!RQ.places.includes(n)) RQ.places.push(n);
-  RQ.t=setTimeout(flushRate, 1100); }
-function flushRate(){ const q=RQ; RQ=null; if(!q) return; clearTimeout(q.t); if(document.getElementById('rateDeck')) return;
-  const still=q.places.filter(n=>hasPlace(q.code, myPlaces(q.code, ME), n)), ex=q.extras.filter(([n,k])=>extraOf(q.code,k).has(n)); if(!still.length && !ex.length) return;
-  AtlasRate.open({code:q.code, places:still, extras:ex, mode:'place', h:{typeOf, cname, iso2, bannerUrl, ptxt, npIcon, avSrc, me:user(ME), countries:allCountries().filter(c=>stats(ME,c)).length, nplaces:S.trips.filter(t=>t.user===ME).reduce((a,t)=>a+(t.places||[]).length,0)}}); }
+// Single taps never pop the deck: newly marked places queue (localStorage); from the next calendar day a small "N places to rate" pill opens a batched deck.
+const RQK='atlas.rateq', today=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const rqLoad=()=>{ try{ return JSON.parse(localStorage.getItem(RQK))||[]; }catch(e){ return []; } }, rqSave=q=>localStorage.setItem(RQK,JSON.stringify(q));
+function rqLive(){ if(!window.AtlasRate) return []; return rqLoad().filter(x=>!AtlasRate.get(x.c,x.n) && (x.k ? extraOf(x.c,x.k).has(x.n) : hasPlace(x.c, myPlaces(x.c, ME), x.n))); }
+function rateNew(code, n, k){ if(!window.AtlasRate || AtlasRate.get(code,n)) return; const q=rqLoad(); if(!q.some(x=>x.c===code&&x.n===n)) { q.push({c:code,n,k:k||'',d:today()}); rqSave(q); } rateBadge(); }
+function rateDue(){ const t=today(); return rqLive().filter(x=>x.d<t); }
+function rateBadge(){ let b=document.getElementById('rateBadge'); const due=(typeof RO==='function'&&RO())?[]:rateDue();
+  if(!due.length || document.getElementById('rateDeck') || document.getElementById('onb')){ if(b) b.remove(); return; }
+  if(!b){ b=document.createElement('button'); b.type='button'; b.id='rateBadge'; b.onclick=openRateQueue; document.body.appendChild(b); }
+  b.innerHTML=`<span class="rbs">⭐</span>${due.length} place${due.length===1?'':'s'} to rate`; }
+function openRateQueue(){ const due=rateDue(); if(!due.length) return rateBadge(); const code=due[0].c, grp=due.filter(x=>x.c===code);
+  rqSave(rqLoad().filter(x=>!(x.c===code && grp.some(g=>g.n===x.n))));
+  const b=document.getElementById('rateBadge'); if(b) b.remove();
+  AtlasRate.open({code, places:grp.filter(x=>!x.k).map(x=>x.n), extras:grp.filter(x=>x.k).map(x=>[x.n,x.k]), mode:'place', onClose:()=>{ rateDue().length ? openRateQueue() : rateBadge(); }, h:{typeOf, cname, iso2, bannerUrl, ptxt, npIcon, avSrc, me:user(ME), countries:allCountries().filter(c=>stats(ME,c)).length, nplaces:S.trips.filter(t=>t.user===ME).reduce((a,t)=>a+(t.places||[]).length,0)}}); }
+function flushRate(){}
+addEventListener('hashchange',()=>setTimeout(rateBadge,300)); setTimeout(rateBadge,2500); setInterval(rateBadge,60000);
 function rateAfterSave(code, places, start){ if(!window.AtlasRate) return; const ex=[]; ['np','nat'].forEach(k=>extraOf(code,k).forEach(n=>ex.push([n,k]))); setTimeout(()=>AtlasRate.open({code, places, extras:ex, start, h:{typeOf, cname, iso2, bannerUrl, ptxt, npIcon, avSrc, me:user(ME), countries:allCountries().filter(c=>stats(ME,c)).length, nplaces:S.trips.filter(t=>t.user===ME).reduce((a,t)=>a+(t.places||[]).length,0)}}), 60); }
 // ---------- add trip ----------
 let addMode = 'manual';

@@ -1184,3 +1184,7 @@ body.sites #siteKey{flex-direction:column!important;align-items:center!important
   body.incountry #dockLb{left:10px;right:auto;top:calc(132px + env(safe-area-inset-top))!important;max-width:calc(100vw - 150px)}
   body.incountry #dockLb .rcard{max-width:none}
 }
+
+/* next-day rating queue pill */
+#rateBadge{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:6px;border:1.5px solid var(--gold,#d9a520);background:#fffaf3;color:var(--ink);font:800 13px Nunito,sans-serif;border-radius:999px;padding:7px 14px;box-shadow:0 4px 14px rgba(80,60,30,.18);cursor:pointer}
+#rateBadge .rbs{font-size:14px}

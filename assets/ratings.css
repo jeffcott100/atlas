@@ -54,3 +54,8 @@
 #rateDeck .card h3{font-size:24px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #rateDeck .card .when{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rateDeck .card .kind{white-space:nowrap}
+
+#rateDeck .hints{align-items:flex-start;text-align:center;gap:6px;font-weight:700;line-height:1.25}
+#rateDeck .hints span{flex:1}#rateDeck .hints .l{text-align:left}#rateDeck .hints .r{text-align:right}#rateDeck .hints .m{color:var(--soft)}
+#rateDeck .hints b{font-weight:900}
+#rateDeck .hint2{width:100%;text-align:center;font:700 11px Nunito,sans-serif;color:var(--soft);padding:0 2px 4px}
