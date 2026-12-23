@@ -1151,3 +1151,6 @@ body.sites #siteKey{flex-direction:column!important;align-items:center!important
 #addBody .fpl input[type=search]{background:#fff}
 #addBody .fpl .pgrp .gl{white-space:nowrap}#addBody .fpl .pgrp summary{padding-left:12px;padding-right:10px;gap:6px}
 @media(max-width:420px){#addBody .fpl .pgrp summary{padding-left:10px;padding-right:8px;gap:5px;font-size:14px}}
+.nunx{font:800 9px Nunito;font-style:normal;text-transform:uppercase;letter-spacing:.04em;color:#8a6d1f;background:#fdf3d7;border-radius:6px;padding:1px 5px;margin-left:2px}
+.lcr{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;color:#fff;vertical-align:-3px;margin-right:4px;flex:none}
+.lcr svg{width:10px;height:10px}
