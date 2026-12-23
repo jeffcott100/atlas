@@ -1208,3 +1208,19 @@ body.sites #siteKey{flex-direction:column!important;align-items:center!important
 body.lbsheet #sheetBack{display:none!important}
 #h2hbar .hhb{display:inline-flex;gap:6px;flex:none}
 #h2hbar .hh button#h2hRk{background:#fff;color:var(--ink,#222);box-shadow:inset 0 0 0 1.5px var(--line,#e5ddd0)}
+/* hover card: plain crown, centered with subcaption */
+.rhead small:has(.lcr){display:flex;align-items:center;line-height:1.2}
+.rhead .lcr{background:none!important;width:auto;height:auto;border-radius:0;vertical-align:middle;margin-right:4px}
+.rhead .lcr svg{width:11px;height:11px;display:block}
+/* site hover: flag centered with country name */
+.spop small:has(.sxfl){display:flex;align-items:center;flex-wrap:wrap;line-height:1.2}
+.spop .sxfl{vertical-align:middle;align-items:center;flex-wrap:wrap}
+.spop .sxfl .fimg{display:block}
+#cmapKey .fchip.fall .tsym{font-size:10px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+/* lived here as a row in the trips list */
+.lvrow{display:flex;align-items:center;gap:6px;font:700 13px Nunito,sans-serif;color:var(--soft)}
+.lvrow .tnum{flex:none;width:22px;height:22px;border-radius:50%;background:#e3f4ee;display:grid;place-items:center;font-size:12px}
+.lvrow .lvn{width:60px}.lvrow .lvy{width:78px}.lvrow .pku{width:auto}
+.lvrow .trx{margin-left:auto;flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);background:#fff;color:var(--soft);font:800 16px Nunito,sans-serif;line-height:1;cursor:pointer}
+.tedtrips .traddrow{display:flex;gap:8px;margin-top:10px}
+.tedtrips .traddrow .chip{flex:1;margin-top:0;text-align:center}

@@ -362,7 +362,7 @@ function initGlobe(){
 function resultsHTML(c, tap){
   const b = board(c), rows = S.users.map(u=>({u, s:(b.find(x=>x.uid===u.id)||{score:0}).score})).sort((x,y)=>y.s-x.s);
   const top = b.length ? user(b[0].uid) : null;
-  return `<div class="rcard"><div class="rhead">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><small>${top?`<span class="lcr" style="background:${top.color}">${ico('crown',10,2.6)}</span>Most explored by ${top.id===ME?'me':esc(top.name)}`:'Not yet explored'}</small></div></div>
+  return `<div class="rcard"><div class="rhead">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><small>${top?`<span class="lcr">${ico('crown',11,2.4)}</span>Most explored by ${top.id===ME?'me':esc(top.name)}`:'Not yet explored'}</small></div></div>
   ${top?`<div class="rbars">${rows.filter(r=>r.s).map((r,i)=>`<div class="rb${r.s?'':' zero'}${i===0&&r.s?' top':''}">${avOf(r.u)?`<img class="sw swa" src="${avSrc(avOf(r.u))}" style="background:${avBg(r.u)}" alt="">`:`<i class="sw" style="background:${r.u.color}"></i>`}<span class="nm">${esc(r.u.id===ME?'Me':r.u.name)}</span><span class="tr"><span style="width:${Math.max(r.s,0)}%;background:${r.u.color}"></span></span><b>${r.s?pct(r.s):'–'}</b></div>`).join('')}</div>`:''}
   ${tap?`<a class="rview" href="#/country/${c}">View ${esc(cname(c))} ›</a>`:''}</div>`;
 }
@@ -686,7 +686,7 @@ function showCountry(code){
   body.style.setProperty('--uc', V.color);
   const oldLeg=document.getElementById('cmapLeg'); if(oldLeg) oldLeg.remove(); // bottom legend removed
   let ck=document.getElementById('cmapKey'); if(!ck){ ck=document.createElement('div'); ck.id='cmapKey'; document.body.appendChild(ck); }
-  ck.innerHTML=`<div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}" style="--c:${v.c}"><span class="tsym" style="background:${v.c}">${symSvg(t,12)}</span>${t==='Parks & nature'?'National parks & nature':t}</button>`).join('')}</div>`;
+  ck.innerHTML=`<div class="fchips" id="fchips">${Object.entries(TYPES).map(([t,v])=>`<button class="fchip" data-t="${t}" style="--c:${v.c}"><span class="tsym" style="background:${v.c}">${symSvg(t,12)}</span>${t==='Parks & nature'?'National parks & nature':t}</button>`).join('')}<button class="fchip fall" data-t="all" style="--c:#3a3f4b"><span class="tsym" style="background:#3a3f4b">◎</span>Show all</button></div>`;
   body.querySelectorAll('.about .top3').forEach(b=>b.onclick=()=>siteOpen(b.dataset.n));
   const wb=$('#wishBtn'); if(wb) wb.onclick=()=>{ const on=!WISH.includes(code); WISH = on ? WISH.concat(code) : WISH.filter(x=>x!==code); saveWish(); wb.classList.toggle('on',on); wb.setAttribute('aria-pressed',on); wb.setAttribute('aria-label',on?'On wishlist':'Add to wishlist'); toast(on?cname(code)+' added to your wishlist':'Removed from wishlist'); };
   if(ME===ME && !false) bindTimeEdit(body, code);
@@ -700,17 +700,17 @@ let TRIP_ORDER=null; // {code, ids}: row order frozen during an inline edit re-r
 function timeState(code){ const mine=S.trips.filter(t=>t.user===ME&&t.country===code).sort((a,b)=>String(a.start).localeCompare(String(b.start))), lv=mine.reduce((a,t)=>a+(+t.lived||0),0), trs=mine.filter(t=>!t.lived);
   if(TRIP_ORDER&&TRIP_ORDER.code===code){ const o=TRIP_ORDER.ids, ix=t=>{ const i=o.indexOf(t.id); return i<0?1e9:i; }; trs.sort((a,b)=>ix(a)-ix(b)); } // keep on-screen order while editing
   const rows=trs.map(t=>{ const w=+t.weeks||0, inMo=w>=4.3&&Math.abs(w/4.35-Math.round(w/4.35))<0.05; return {id:t.id, n:inMo?Math.round(w/4.35):+(w||1).toFixed(1), u:inMo?'m':'w', y:t.year||(t.start?+String(t.start).slice(0,4):'')}; });
-  return {lvOn:lv>0, lv:lv?(lv%12===0?lv/12:lv):1, lu:lv&&lv%12!==0?'m':'y', rows}; }
+  const lr=mine.find(t=>t.lived), ly=lr?(lr.year||(lr.start?+String(lr.start).slice(0,4):'')):'';
+  return {lvOn:lv>0, lv:lv?(lv%12===0?lv/12:lv):1, lu:lv&&lv%12!==0?'m':'y', ly, rows}; }
 const s2sel=(cls,l,v)=>`<select class="pku ${cls}">${l.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('')}</select>`;
 const tripRowHTML=(r,i)=>`<div class="trow" data-id="${esc(r.id||'')}"><span class="tnum">${i+1}</span><input type="number" class="pkn trv" min="0.1" step="any" value="${r.n}" inputmode="decimal" aria-label="Trip length">${s2sel('tru',[['w','weeks'],['m','months']],r.u)}<input type="number" class="pkn try" min="1900" max="2100" placeholder="Year" value="${r.y||''}" inputmode="numeric" aria-label="Year (optional)"><button type="button" class="trx" aria-label="Remove trip">×</button></div>`;
 const keepScroll = top => { const set=()=>{ sheet.scrollTop=top; }; set(); requestAnimationFrame(set); [80,250,600].forEach(ms=>setTimeout(set,ms)); };
 function timeEditHTML(code){ const P=timeState(code);
-  return (code==='ATA'?'':`<h3 class="lbl">Lived here</h3><div class="card tedit"><div class="onbpart${P.lvOn?' on':''}" data-k="lv"><label class="onbsw"><input type="checkbox" class="sw"${P.lvOn?' checked':''}><span>🏠 <b>I lived here</b></span></label>
-    <div class="onbf"><span>for</span><input type="number" class="pkn lvn" min="1" value="${P.lv}" inputmode="numeric" aria-label="How long lived">${s2sel('lvu',[['m','months'],['y','years']],P.lu)}</div></div></div>`)+`
-   <h3 class="lbl">${code==='ATA'?'When you went':'Trips'}</h3><div class="card tedit tedtrips"><div class="trows">${P.rows.map(tripRowHTML).join('')}</div><button type="button" class="chip tradd">+ Add trip</button></div>`; }
-function bindTimeEdit(root, code){ let tmr=0; const q=s=>root.querySelector(s), part=q('.onbpart[data-k=lv]')||document.createElement('div'); if(!q('.tedit')) return; const pq=s=>part.querySelector(s)||{};
-  const apply = (quiet) => { clearTimeout(tmr); tmr=0; const P0=timeState(code), lvOn=!!pq('.sw').checked; part.classList.toggle('on',lvOn);
-    const P={lvOn, lv:Math.max(1,+pq('.lvn').value||1), lu:pq('.lvu').value||'y'};
+  return `<h3 class="lbl">${code==='ATA'?'When you went':'Trips'}</h3><div class="card tedit tedtrips"><div class="trows">${code!=='ATA'&&P.lvOn?livedRowHTML(P):''}${P.rows.map(tripRowHTML).join('')}</div><div class="traddrow"><button type="button" class="chip tradd">+ Add trip</button>${code!=='ATA'&&!P.lvOn?'<button type="button" class="chip lvadd">🏠 I lived here</button>':''}</div></div>`; }
+const livedRowHTML=P=>`<div class="lvrow" title="Lived here"><span class="tnum lvic">🏠</span><input type="number" class="pkn lvn" min="1" value="${P.lv}" inputmode="numeric" aria-label="How long lived">${s2sel('lvu',[['m','months'],['y','years']],P.lu)}<input type="number" class="pkn lvy" min="1900" max="2100" placeholder="From" value="${P.ly||''}" inputmode="numeric" aria-label="Year you first lived there (optional)"><button type="button" class="trx lvx" aria-label="Remove lived here">×</button></div>`;
+function bindTimeEdit(root, code){ let tmr=0; const q=s=>root.querySelector(s); if(!q('.tedit')) return; const pq=s=>root.querySelector('.lvrow '+s)||{};
+  const apply = (quiet) => { clearTimeout(tmr); tmr=0; const P0=timeState(code), lvOn=!!q('.lvrow');
+    const ly=Math.round(+pq('.lvy').value||0), P={lvOn, lv:Math.max(1,+pq('.lvn').value||1), lu:pq('.lvu').value||'y', ly:ly>=1900&&ly<=2100?ly:''};
     const rows=[...root.querySelectorAll('.trow')].map(r=>{ const n=Math.max(0.1,+r.querySelector('.trv').value||1), u=r.querySelector('.tru').value, y=Math.round(+r.querySelector('.try').value||0); return {id:r.dataset.id, w:+(u==='m'?n*4.35:n).toFixed(2), y:y>=1900&&y<=2100?y:0}; });
     if(!P.lvOn && !rows.length){ const top=sheet.scrollTop, mine0=S.trips.filter(t=>t.user===ME&&t.country===code), pl0=[...new Set(mine0.flatMap(t=>t.places||[]))];
       if(P0.lvOn){ S.trips=S.trips.filter(t=>!(t.user===ME&&t.country===code)); if(pl0.length){ const k=mine0[0]; const r={...k,id:k.id+'v',weeks:1,places:pl0}; delete r.lived; S.trips.push(r); } save(); refresh(); }
@@ -718,8 +718,10 @@ function bindTimeEdit(root, code){ let tmr=0; const q=s=>root.querySelector(s), 
     const mine=S.trips.filter(t=>t.user===ME&&t.country===code).sort((a,b)=>String(a.start).localeCompare(String(b.start))), before=board(code)[0];
     const start=mine.length?mine[0].start:new Date().toISOString().slice(0,10), yr=mine.length&&mine[0].year, id='c'+Date.now().toString(36);
     let lvRecs=mine.filter(t=>t.lived);
-    if(P.lvOn!==P0.lvOn || (P.lvOn && (P.lv!==P0.lv||P.lu!==P0.lu))){ const mo=Math.max(1,Math.round(P.lu==='y'?P.lv*12:P.lv));
-      if(P.lvOn){ const keep=lvRecs[0]; lvRecs = [keep?{...keep,lived:mo}:{id:id+'l',user:ME,country:code,start,...(yr?{year:yr}:{}),weeks:0,lived:mo,places:[]}]; } else lvRecs=[]; }
+    if(P.lvOn!==P0.lvOn || (P.lvOn && (P.lv!==P0.lv||P.lu!==P0.lu||String(P.ly)!==String(P0.ly)))){ const mo=Math.max(1,Math.round(P.lu==='y'?P.lv*12:P.lv));
+      if(P.lvOn){ const keep=lvRecs[0]; let r=keep?{...keep,lived:mo}:{id:id+'l',user:ME,country:code,start,...(yr?{year:yr}:{}),weeks:0,lived:mo,places:[]};
+        if(P.ly){ if(String(r.start).slice(0,4)!==String(P.ly)) r.start=P.ly+'-01-01'; r.year=P.ly; } else if(keep&&P0.ly) delete r.year;
+        lvRecs = [r]; } else lvRecs=[]; }
     const byId=Object.fromEntries(mine.map(t=>[t.id,t]));
     const trRecs=rows.map((r,i)=>{ const old=byId[r.id]; let t=old?{...old,weeks:r.w}:{id:r.id||id+'t'+i,user:ME,country:code,start:r.y?r.y+'-01-01':new Date().toISOString().slice(0,10),weeks:r.w,places:[]};
       if(r.y){ if(String(t.start).slice(0,4)!==String(r.y)) t.start=r.y+'-01-01'; t.year=r.y; } else delete t.year; return t; });
@@ -730,10 +732,11 @@ function bindTimeEdit(root, code){ let tmr=0; const q=s=>root.querySelector(s), 
     const after=board(code)[0], top=sheet.scrollTop; if(!quiet){ TRIP_ORDER={code, ids:trRecs.map(t=>t.id)}; try{ showCountry(code); } finally { TRIP_ORDER=null; } keepScroll(top); }
     if(after && after.uid===ME && (!before || before.uid!==ME)) toast(`👑 You are now the top explorer of ${cname(code)} in ${curG().name}!`); };
   // number steppers: re-render once input settles (a full sheet re-render per arrow click felt laggy and dropped focus)
-  const settle=()=>{ tmr=0; const live=document.body.contains(root), a=document.activeElement, row=live&&a&&a.closest&&a.closest('.trow'), cls=row&&['trv','try'].find(c=>a.classList.contains(c)), idx=row?[...root.querySelectorAll('.trow')].indexOf(row):-1;
-    apply(!live); if(cls){ const x=(document.querySelectorAll('.tedtrips .trow')[idx]||{}).querySelector?.('.'+cls); if(x){ x.focus({preventScroll:true}); } } };
+  const settle=()=>{ tmr=0; const live=document.body.contains(root), a=document.activeElement, row=live&&a&&a.closest&&(a.closest('.trow')||a.closest('.lvrow')), cls=row&&['trv','try','lvn','lvy'].find(c=>a.classList.contains(c)), idx=row?[...root.querySelectorAll('.trow,.lvrow')].indexOf(row):-1;
+    apply(!live); if(cls){ const x=(document.querySelectorAll('.tedtrips .trow,.tedtrips .lvrow')[idx]||{}).querySelector?.('.'+cls); if(x){ x.focus({preventScroll:true}); } } };
   root.querySelectorAll('.tedit input, .tedit select').forEach(x=>{ if(x.type==='number'){ const later=()=>{ clearTimeout(tmr); tmr=setTimeout(settle,700); }; x.addEventListener('input',later); x.addEventListener('change',later); } else x.addEventListener('change',()=>apply()); });
-  root.querySelectorAll('.trx').forEach(b=>b.onclick=()=>{ b.closest('.trow').remove(); apply(); });
+  root.querySelectorAll('.trx').forEach(b=>b.onclick=()=>{ (b.closest('.trow')||b.closest('.lvrow')).remove(); apply(); });
+  const lva=q('.lvadd'); if(lva) lva.onclick=()=>{ q('.trows').insertAdjacentHTML('afterbegin', livedRowHTML({lv:1,lu:'y',ly:''})); apply(); };
   const add=q('.tradd'); if(add) add.onclick=()=>{ const box=q('.trows'); box.insertAdjacentHTML('beforeend', tripRowHTML({id:'c'+Date.now().toString(36)+'n',n:1,u:'w',y:new Date().getFullYear()}, box.children.length)); apply(); }; }
 // Cities: top 10 by population (GeoNames cities15000, lazy-loaded per country) + search for any other city/town/landmark
 const CITYDATA = {};
@@ -755,8 +758,7 @@ function bindCitySearch(root, code, tog=togglePlace){
   q.oninput = () => { const v=q.value.trim().toLowerCase(); if(!v){ res.innerHTML=''; return; }
     const norm = x => x.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(), nv=norm(v);
     const hits=top100(code).filter(c=>norm(c[0]).startsWith(nv)).slice(0,8);
-    res.innerHTML = hits.map(c=>`<button type="button" class="cr" data-n="${esc(c[0])}">${esc(c[0])}<small>${c[3]>=1e6?(c[3]/1e6).toFixed(1)+'M':Math.round(c[3]/1e3)+'k'}</small></button>`).join('')
-      + (hits.length?'':`<div class="sub" style="padding:6px 4px">Only the top 100 cities by population can be added.</div>`);
+    res.innerHTML = hits.map(c=>`<button type="button" class="cr" data-n="${esc(c[0])}">${esc(c[0])}<small>${c[3]>=1e6?(c[3]/1e6).toFixed(1)+'M':Math.round(c[3]/1e3)+'k'}</small></button>`).join('');
     res.querySelectorAll('.cr').forEach(b=>b.onclick=()=>pick(b.dataset.n)); };
   q.onkeydown = e => { if(e.key==='Enter'){ e.preventDefault(); const b=res.querySelector('.cr'); b&&b.click(); } };
 }
@@ -854,7 +856,7 @@ function togglePlace(root, code, el){ if(false) return; {
     toast(on?`✓ ${n} added`:`${n} removed`); CMAP_DRAW && CMAP_DRAW(); if(on) rateNew(code, n);
   }
 }
-const mapFilter = { off:new Set(), visited:true };
+const mapFilter = { off:new Set(), visited:true, all:false };
 let CMAP_DRAW = null;
 function drawCountryMap(code, b){
   if(!G) return; G.stopSpin && G.stopSpin();
@@ -872,10 +874,10 @@ function drawCountryMap(code, b){
       const pp=new maplibregl.Popup({closeButton:false, offset:8, maxWidth:'240px', className:'rpop'}).setHTML(`<div class="rcard spop"><span class="sbadge" style="background:${TERRT.c}">🏝️</span><div><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))}</small></div></div>`);
       const mk=new maplibregl.Marker({element:el}).setLngLat([g[1],g[0]]).setPopup(pp).addTo(G); GMK.push(mk);
       if(!matchMedia('(hover: none)').matches){ el.addEventListener('mouseenter',()=>{ if(!pp.isOpen()) mk.togglePopup(); }); el.addEventListener('mouseleave',()=>{ if(pp.isOpen()) mk.togglePopup(); }); } });
-    terrPaint(tn);
+    terrPaint([]); // territories added as places show as a dot only, never a shaded polygon
     items.filter(x=>!tsel.includes(x.n)).sort((a,c)=>a.me-c.me).forEach(({n,g,t,me})=>{
       if(!g) return; const T = TYPES[t]; if(!T) return;
-      if(mapFilter.off.has(t) || !me) return;
+      if(mapFilter.off.has(t) || (!me && !mapFilter.all)) return;
       const el = document.createElement('div'); el.className='pmk '+(me?'v':''); el.style.setProperty('--c',T.c);
       const SV=PLAYER||ME, who=badgeOwners([code],n).filter(u=>u.id!==SV).map(u=>u.id===ME?'Me':u.name).join(', ');
       const html=`<div class="rcard spop">${pinBadge(code,n,t,T.c)}<div><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))}</small></div></div>`;
@@ -889,8 +891,8 @@ function drawCountryMap(code, b){
   if(BYCODE[code]){ const g = BYCODE[code].geometry, polys = g.type==='Polygon'?[g.coordinates]:g.coordinates, big = polys.reduce((a,p)=>p[0].length>a[0].length?p:a);
     const xs=big[0].map(q=>q[0]), ys=big[0].map(q=>q[1]); G.fitBounds([[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]], {padding:pad, duration:1200, maxZoom:innerWidth<600?9:7}); }
   const chips = $('#fchips');
-  const sync = () => chips.querySelectorAll('.fchip').forEach(ch=>{ const t=ch.dataset.t; ch.classList.toggle('off', t==='visited' ? !mapFilter.visited : mapFilter.off.has(t)); });
-  chips.querySelectorAll('.fchip').forEach(ch=>ch.onclick=()=>{ const t=ch.dataset.t; if(t==='visited') mapFilter.visited=!mapFilter.visited; else mapFilter.off.has(t)?mapFilter.off.delete(t):mapFilter.off.add(t); sync(); draw(); });
+  const sync = () => chips.querySelectorAll('.fchip').forEach(ch=>{ const t=ch.dataset.t; ch.classList.toggle('off', t==='visited' ? !mapFilter.visited : t==='all' ? !mapFilter.all : mapFilter.off.has(t)); });
+  chips.querySelectorAll('.fchip').forEach(ch=>ch.onclick=()=>{ const t=ch.dataset.t; if(t==='visited') mapFilter.visited=!mapFilter.visited; else if(t==='all') mapFilter.all=!mapFilter.all; else mapFilter.off.has(t)?mapFilter.off.delete(t):mapFilter.off.add(t); sync(); draw(); });
   sync();
 }
 function continentOf(code){ const f = BYCODE[code]; return f ? f.properties.CONTINENT : 'Other'; }
@@ -1358,8 +1360,7 @@ function countryEdit(code){
       el.classList.add('on'); q.value=''; res.innerHTML=''; syncAll(); };
     q.oninput = () => { const v=anorm(q.value); if(!v){ res.innerHTML=''; return; }
       const hits=top100(code).filter(x=>anorm(x[0]).startsWith(v)).slice(0,8);
-      res.innerHTML = hits.map(x=>`<button type="button" class="cr" data-n="${esc(x[0])}">${esc(x[0])}<small>${x[3]>=1e6?(x[3]/1e6).toFixed(1)+'M':Math.round(x[3]/1e3)+'k'}</small></button>`).join('')
-        + (hits.length?'':`<div class="sub" style="padding:6px 4px">Only the top 100 cities by population can be added.</div>`);
+      res.innerHTML = hits.map(x=>`<button type="button" class="cr" data-n="${esc(x[0])}">${esc(x[0])}<small>${x[3]>=1e6?(x[3]/1e6).toFixed(1)+'M':Math.round(x[3]/1e3)+'k'}</small></button>`).join('');
       res.querySelectorAll('.cr').forEach(b=>b.onclick=()=>pick(b.dataset.n)); };
     q.onkeydown = e => { if(e.key==='Enter'){ e.preventDefault(); const b=res.querySelector('.cr'); b&&b.click(); } }; }
   body.querySelectorAll('.cedit .onbg').forEach(g=>bindGrpFilter(g));
