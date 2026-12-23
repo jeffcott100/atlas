@@ -51,3 +51,6 @@
 .emown{display:flex;gap:6px;margin-top:6px}
 .emown input{flex:1;min-width:0;border:2px solid var(--line);border-radius:999px;padding:6px 10px;font:600 14px Nunito,sans-serif}
 .emown button{border:0;background:var(--jeff);color:#fff;border-radius:999px;padding:6px 12px;font:800 13px Nunito,sans-serif;cursor:pointer}
+
+.chx .bub .tm{display:block;text-align:right;font:700 10.5px Nunito,sans-serif;color:var(--soft);margin-top:2px}.chx .msg.me .bub .tm{color:rgba(255,255,255,.8)}.chx .tm.tmo{font:700 10.5px Nunito,sans-serif;color:var(--soft);margin-top:3px}
+.chx .reacts button.mine{background:color-mix(in srgb,var(--jeff) 14%,#fff)}

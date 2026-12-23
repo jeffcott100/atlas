@@ -1273,3 +1273,27 @@ body.lbsheet #sheetBack{display:none!important}
 
 .bsel .gpill{background:#fffdf8;border:1px solid var(--line)}
 .pgroup h3 .bcpct{margin-left:6px}
+
+/* Top-level panels (Countries, Me): X only, Back only after drilling in */
+body.sheetroot #sheetBack{display:none!important}
+.clist .clived{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}.clist .clived .ico{position:relative;top:-1px}
+/* Theme color: buttons, toggles and dropdowns follow the user's profile color (--jeff) */
+.seg button.on,#baseToggle button.on,.chx .chseg button.on{background:var(--jeff)!important;color:#fff!important;box-shadow:none}
+.btn{box-shadow:0 4px 12px color-mix(in srgb,var(--jeff) 30%,transparent)}
+.btn.ghost{box-shadow:0 2px 8px rgba(80,60,30,.08)}
+.lbchat,.lbgh .lbchat{background:var(--jeff)}.lbchat:hover{background:color-mix(in srgb,var(--jeff) 82%,#000)}
+.adbtn:hover{border-color:color-mix(in srgb,var(--jeff) 45%,#fff)}
+.adbtn:focus-visible,.adw.on .adbtn{border-color:var(--jeff);box-shadow:0 0 0 3px color-mix(in srgb,var(--jeff) 20%,transparent)}
+.ado.act,.ado:hover{background:color-mix(in srgb,var(--jeff) 14%,#fff)}
+.ado.sel{background:color-mix(in srgb,var(--jeff) 22%,#fff);color:color-mix(in srgb,var(--jeff) 70%,#000)}
+.ado.sel.act,.ado.sel:hover{background:color-mix(in srgb,var(--jeff) 30%,#fff)}
+.ado.dis:hover{background:none}
+#pcard .pci .pcpct em{font-style:normal;font-weight:800;color:var(--ink)}
+.nbdot{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #2d2a32;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.35);pointer-events:none}
+.sxtags .city{background:#e3e8fb;color:#3a4fa8}
+.tcheck{display:flex;align-items:center;gap:12px}.tcheck>div{flex:1;min-width:0}.tcheck .tck{flex:none;width:30px;height:30px;border-radius:50%;border:2.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff}.tcheck.on .tck{background:var(--jeff);border-color:var(--jeff)}.tcheck .ttog{flex:none;margin:0}
+.torate{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:12px 14px;margin-top:10px;box-shadow:0 2px 8px rgba(80,60,30,.06);text-decoration:none;color:var(--ink)}.torate b{flex:1;font-size:15px}.torate em{font-style:normal;font-weight:900;font-size:13px;background:var(--jeff);color:#fff;border-radius:999px;padding:3px 10px}.torate .trc{color:var(--soft);font-size:20px;line-height:1}
+.trchip{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--jeff);color:#fff;font:900 10.5px/18px Nunito,sans-serif;text-align:center;box-shadow:0 0 0 2px #fff;pointer-events:none}
+#nav a{position:relative}
+.trlist{margin-top:8px}.trh{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font-size:14px}.trh em{margin-left:auto;font-style:normal;color:var(--soft);font-size:12px}
+.trrow{display:flex;align-items:center;gap:10px;width:100%;border:none;background:#fff;border-radius:14px;padding:8px 12px;margin-bottom:6px;box-shadow:0 2px 8px rgba(80,60,30,.06);font:inherit;color:var(--ink);text-align:left;cursor:pointer}.trrow img{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none}.trrow span{flex:1;font-weight:800;font-size:14px;min-width:0}.trrow i{font-style:normal;font-weight:800;font-size:12px;color:var(--jeff)}
