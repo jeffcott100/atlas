@@ -1289,7 +1289,7 @@ body.sheetroot #sheetBack{display:none!important}
 .ado.sel.act,.ado.sel:hover{background:color-mix(in srgb,var(--jeff) 30%,#fff)}
 .ado.dis:hover{background:none}
 #pcard .pci .pcpct em{font-style:normal;font-weight:800;color:var(--ink)}
-.nbdot{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #2d2a32;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.35);pointer-events:none}
+.nbdot{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #2d2a32;box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.35);pointer-events:auto;cursor:pointer}
 .sxtags .city{background:#e3e8fb;color:#3a4fa8}
 .tcheck{display:flex;align-items:center;gap:12px}.tcheck>div{flex:1;min-width:0}.tcheck .tck{flex:none;width:30px;height:30px;border-radius:50%;border:2.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff}.tcheck.on .tck{background:var(--jeff);border-color:var(--jeff)}.tcheck .ttog{flex:none;margin:0}
 .torate{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:12px 14px;margin-top:10px;box-shadow:0 2px 8px rgba(80,60,30,.06);text-decoration:none;color:var(--ink)}.torate b{flex:1;font-size:15px}.torate em{font-style:normal;font-weight:900;font-size:13px;background:var(--jeff);color:#fff;border-radius:999px;padding:3px 10px}.torate .trc{color:var(--soft);font-size:20px;line-height:1}
