@@ -138,7 +138,12 @@ function sDone(){ const sv=window.__onbSave; if(!sv) return go('1'); const l=[..
      ${!L?'<div class="onblead">👑 Nobody else has been here yet: the #1 spot is yours.</div>':you1?'<div class="onblead">👑 You take #1 here.</div>':`<div class="onblead">#1 here: <b>${esc(L.name)}</b> ${pct(r.lead.score)}, ${esc(L.name)}'s own score${r.lead.livedMo?` (lived ${Math.round(r.lead.livedMo/12)} yrs, ${r.lead.seen.length} places)`:` (${r.lead.seen.length} places)`}</div>`}</div>`; }).join('')}</div>
    <button class="btn" id="oMap">Go to my map</button><button class="btn ghost" id="oBack">‹ Back to sites</button>`, 'full pick');
   $('#oMap').onclick=()=>{ offOnb(); location.hash='#/'; toast(`Mockup: ${l.length} countries, ${sv.trips.length-lv} trips${lv?`, ${lv} lived`:''}. Nothing was written.`); };
-  $('#oBack').onclick=()=>go('4'); }
+  $('#oBack').onclick=()=>{ PICK=new Set(l); go('4'); }; }
+// New-user search: the live Quick add hides countries already logged; the mockup acts as a brand new user, so every country is searchable.
+pkSearch = function(q){ const box=$('#pkRes'); if(!box) return; q=q.trim().toLowerCase(); if(!q){ box.innerHTML=''; return; }
+  const hit=FEATURES.map(f=>[codeOf(f),f.properties.NAME]).filter(([c,n])=>n && n.toLowerCase().startsWith(q)).slice(0,8);
+  box.innerHTML = hit.length ? hit.map(([c,n])=>`<button class="pkres${PICK.has(c)?' on':''}" data-c="${c}">${flagImg(c,20)}<span>${esc(n)}</span><em>${PICK.has(c)?'✓ Added':'+ Add'}</em></button>`).join('') : '<div class="sub">No match</div>';
+  box.querySelectorAll('.pkres').forEach(b=>b.onclick=()=>{ pickToggle(b.dataset.c); const i=$('#pkQ'); i.value=''; box.innerHTML=''; i.focus(); }); };
 const offOnb=()=>document.body.classList.remove('onb');
 const R = {'done':sDone,'1':s1,'2':s2,'scan':sScan,'tl':sTl,'3':s3,'4':s4};
 const orig = route;
