@@ -795,12 +795,12 @@ function showTerr(code, n){
   if(!BYCODE[code]){ location.replace('#/'); return; }
   const fs = terrFeat(code, n), ta2 = (fs[0]&&fs[0].properties.ta2)||'', here = location.hash;
   const mine = () => S.trips.filter(t=>t.user===ME && t.country===code && !t.lived && hasPlace(code, new Set(t.places||[]), n)).sort((a,b)=>String(a.start).localeCompare(String(b.start)));
-  const ts = mine(), wk = ts.reduce((a,t)=>a+(+t.weeks||0),0), d = durLabel(wk);
+  const ts = mine();
   const tile = (ic,v,l) => `<div class="tile"><div class="ic">${ico(ic,18)}</div><b>${v}</b><small>${l}</small></div>`;
   const fl = /^[a-z]{2}$/.test(ta2) ? `<img class="fimg" src="https://flagcdn.com/w160/${ta2}.png" data-fb="${esc(flagSvg(code))}" onerror="this.onerror=null;this.src=this.dataset.fb" style="width:48px;height:auto" alt="">` : flagImg(code,48);
   const rows = ts.map(t=>{ const w=+t.weeks||1, inMo=w>=4.3&&Math.abs(w/4.35-Math.round(w/4.35))<0.05; return {id:t.id, n:inMo?Math.round(w/4.35):+w.toFixed(1), u:inMo?'m':'w', y:t.year||(t.start?+String(t.start).slice(0,4):'')}; });
   let html = `<div class="chero"><div class="info"><div class="fwrow">${fl}</div><div class="nrow"><h2>${esc(n)}</h2></div></div></div>`;
-  html += `<div class="tiles t3">${tile('plane', ts.length, ts.length===1?'Trip':'Trips')}${tile('cal', d.v, d.l[0].toUpperCase()+d.l.slice(1))}${tile('globe', flagImg(code,22), esc(cname(code)))}</div>`;
+  html += `<div class="tiles t3" style="grid-template-columns:repeat(2,1fr)">${tile('plane', ts.length, ts.length===1?'Trip':'Trips')}${tile('globe', flagImg(code,22), esc(cname(code)))}</div>`;
   html += `<div class="tnote">${ico('globe',15,2.2)}<span>${esc(n)} is a territory of ${theName(code)}. Trips here count toward ${theName(code)}.</span></div>`;
   html += `<h3 class="lbl">Trips</h3><div class="card tedit tedtrips"><div class="trows">${rows.map(tripRowHTML).join('')}</div><div class="traddrow"><button type="button" class="chip tradd">+ Add trip</button></div></div>`;
   html += `<a class="rview" href="#/country/${code}">View ${esc(cname(code))} ›</a>`;
@@ -906,6 +906,8 @@ function drawCountryMap(code, b){
     const names = [...new Set([].concat(p.city, unescoList(code), p.nature.filter(x=>!al.includes(x)), [...sel].filter(x=>!al.includes(x))))];
     const nps = code==='USA' ? (window.US_NP_GEO||[]).map(r=>({n:r[0], g:[r[2],r[3]], me:npSel.has(r[0])||sel.has(r[0])})) : [];
     const items = names.map(n=>({n, g:geoOf(code,n), t:typeOf(code,n), me:hasPlace(code,sel,n)})).concat(nps.filter(x=>!names.includes(x.n)).map(x=>({...x, t:'Parks & nature'})));
+    if(mapFilter.all){ const seen=new Set(items.map(x=>x.n)), add=(n,t)=>{ if(seen.has(n)||al.includes(n)) return; seen.add(n); items.push({n, g:geoOf(code,n), t, me:hasPlace(code,sel,n)||npSel.has(n)}); }; // Show all: every addable city + national park, unfilled in its category style
+      top100(code).slice(0,cityN(code)).forEach(c=>add(c[0],'City')); (((window.NAT_PARKS||{})[code]||{}).list||[]).forEach(n=>add(n,'Parks & nature')); }
     const tsel = (TERRLIST[code]||[]).filter(n=>hasPlace(code,sel,n)), tn=[];
     tsel.forEach(n=>{ const fs=terrFeat(code,n); fs.forEach(f=>tn.push(f.properties.tname)); if(mapFilter.off.has('Terr')) return;
       let g=null; if(fs.length){ const ps=fs.flatMap(f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates), big=ps.reduce((a,x)=>ringArea(x[0])>ringArea(a[0])?x:a)[0]; let X=0,Y=0; big.forEach(q=>{X+=q[0];Y+=q[1];}); g=[Y/big.length,X/big.length]; } else g=geoOf(code,n);
