@@ -1270,3 +1270,6 @@ body.lbsheet #sheetBack{display:none!important}
   #cmapKey .fchip{font-size:9.5px!important;padding:1px 6px 1px 2px!important;gap:3px!important}
   #cmapKey .tsym{width:14px!important;height:14px!important}
 }
+
+.bsel .gpill{background:#fffdf8;border:1px solid var(--line)}
+.pgroup h3 .bcpct{margin-left:6px}
