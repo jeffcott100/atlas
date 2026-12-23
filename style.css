@@ -1314,3 +1314,5 @@ body.sheetroot #sheetBack{display:none!important}
 .clist .card .csub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.clist .card .row>div:not(.score){min-width:0;flex:1}
 .trchip{min-width:0;width:9px;height:9px;padding:0;top:6px;left:calc(50% + 9px);box-shadow:0 0 0 2px #fff;font-size:0}
 .pfhead{justify-content:center}
+.tcheck.ttog{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line)}
+.tview{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;background:var(--jeff);color:#fff;text-decoration:none}.tview img{border-radius:3px}

@@ -696,11 +696,12 @@ const TNAMES = {FRA:'French Guiana, Réunion, Martinique, Guadeloupe, Mayotte, N
 const terrNames = c => TNAMES[c]||'';
 function heroInfo(code){
   const b = board(code), mine = b.find(x=>x.uid===ME), L = b[0] && user(b[0].uid);
-  return `<div class="info"><div class="fwrow">${flagImg(code,48)}</div><div class="nrow"><h2>${esc(cname(code))}</h2>${L?b.length?(()=>{ const o=b.map(x=>user(x.uid)).filter(Boolean); return `<span class="lead cont shav">${o.slice(0,5).map(u=>`<span class="lav" data-tip="${esc(dn(u))}" style="background:${avBg(u)}">${avOf(u)?`<img src="${avSrc(avOf(u))}" alt="">`:esc(u.name[0])}</span>`).join('')}${o.length>5?`<span class="lav lmore">+${o.length-5}</span>`:''}</span>`; })():'':''}</div>${NOCOUNT.has(code)?`<div class="terrtag">${code==='ATA'?'Continent':'Disputed territory'} · not counted as a country</div>`:''}
+  return `<div class="info"><div class="fwrow">${flagImg(code,48)}</div><div class="nrow"><h2>${esc(cname(code))}</h2>${L?b.length?(()=>{ const o=b.map(x=>user(x.uid)).filter(Boolean); return `<span class="lead cont shav">${o.slice(0,5).map(u=>`<span class="lav" data-tip="${esc(dn(u))}" style="background:${avBg(u)}">${avOf(u)?`<img src="${avSrc(avOf(u))}" alt="">`:esc(u.name[0])}</span>`).join('')}${o.length>5?`<span class="lav lmore">+${o.length-5}</span>`:''}</span>`; })():'':''}</div>${NOCOUNT.has(code)?`<div class="terrtag">${code==='ATA'?'Continent':'Disputed territory'}</div>`:''}
     <div class="prow">${mine&&mine.livedMo?`<span class="lead lived">${ico('pin',13,2.2)} Lived here · ${livedLabel(mine.livedMo)}</span>`:''}${(()=>{ if(!mine) return ''; const sc=S.users.map(u=>{ const s=stats(u.id,code); return s?s.score:0; }), pc=Math.ceil(100*(1+sc.filter(n=>n>mine.score).length)/sc.length); return pc<=20?`<span class="lead toppill">${ico('crown',13,2.4)} Top ${pc}% of Atlas users</span>`:''; })()}${L?`<span class="lgrp"><span class="lead most"><span class="lav" data-tip="${esc(dn(L))}" style="background:${avBg(L)}">${avOf(L)?`<img src="${avSrc(avOf(L))}" alt="">`:esc(L.name[0])}</span>${ico('crown',13,2.4)} ${b[0].uid===ME?'You lead':esc(L.name)+' leads'} · ${pct(b[0].score)}</span></span>`:`<span class="lead"><i style="background:#ddd"></i>Not yet explored</span>`}</div></div>`;
 }
 function showCountry(code){
   const nc = normCode(code); if(nc!==code && BYCODE[nc]){ location.replace('#/country/'+nc); return; }
+  if(code==='SAH') return showTerr(code, cname(code), true);
   const b = board(code), p = placesOf(code), mine = b.find(x=>x.uid===ME), L = b[0] && user(b[0].uid), V = user(ME), vn = ME===ME?'me':esc(dn(V)), vr = b.findIndex(x=>x.uid===ME)+1;
   
   const myTrips = S.trips.filter(t=>t.user===ME && t.country===code);
@@ -821,24 +822,24 @@ const terrBanner = (code, n) => `<div class="banner"><img src="${terrArt(n)}" al
 let TOPEN = null;
 const terrName = (code, tname) => (TERRLIST[code]||[]).find(n=>n===tname || terrFeat(code,n).some(f=>f.properties.tname===tname)) || tname;
 const terrHash = (code, tname) => '#/country/'+code+'/t/'+encodeURIComponent(terrName(code, tname));
-function showTerr(code, n){
+function showTerr(code, n, solo){
   if(!BYCODE[code]){ location.replace('#/'); return; }
-  const fs = terrFeat(code, n), ta2 = (fs[0]&&fs[0].properties.ta2)||'', here = location.hash;
-  const mine = () => S.trips.filter(t=>t.user===ME && t.country===code && !t.lived && hasPlace(code, new Set(t.places||[]), n)).sort((a,b)=>String(a.start).localeCompare(String(b.start)));
+  const fs = solo ? [] : terrFeat(code, n), ta2 = (fs[0]&&fs[0].properties.ta2)||'', here = location.hash;
+  const mine = () => S.trips.filter(t=>t.user===ME && t.country===code && !t.lived && (solo || hasPlace(code, new Set(t.places||[]), n))).sort((a,b)=>String(a.start).localeCompare(String(b.start)));
   const ts = mine();
   const tile = (ic,v,l) => `<div class="tile"><div class="ic">${ico(ic,18)}</div><b>${v}</b><small>${l}</small></div>`;
   const fl = /^[a-z]{2}$/.test(ta2) ? `<img class="fimg" src="https://flagcdn.com/w160/${ta2}.png" data-fb="${esc(flagSvg(code))}" onerror="this.onerror=null;this.src=this.dataset.fb" style="width:56px;height:auto" alt="">` : flagImg(code,56);
   const rows = ts.map(t=>{ const w=+t.weeks||1, inMo=w>=4.3&&Math.abs(w/4.35-Math.round(w/4.35))<0.05; return {id:t.id, n:inMo?Math.round(w/4.35):+w.toFixed(1), u:inMo?'m':'w', y:t.year||(t.start?+String(t.start).slice(0,4):'')}; });
-  let html = `<div class="chero">${terrBanner(code, terrName(code, n))}<div class="info"><div class="fwrow">${fl}</div><div class="nrow"><h2>${esc(n)}</h2></div></div></div>`;
+  let html = `<div class="chero">${solo?banner(code):terrBanner(code, terrName(code, n))}<div class="info"><div class="fwrow">${fl}</div><div class="nrow"><h2>${esc(n)}</h2></div>${solo?`<div class="terrtag">${code==='ATA'?'Continent':'Disputed territory'}</div>`:''}</div></div>`;
   const done = ts.length>0;
-  html += `<div class="card tcheck${done?' on':''}"><span class="tck">${done?'✓':''}</span><div><b>${done?'Explored':'Not explored yet'}</b><div class="sub">Counts as one toward ${theName(code)}</div></div>${RO()?'':`<button type="button" class="chip ttog">${done?'Remove':'Mark explored'}</button>`}</div>`;
-  html += `<div class="tnote">${ico('globe',15,2.2)}<span>${esc(n)} is a territory of ${theName(code)}. It has no progress of its own: exploring it counts toward ${theName(code)}.</span></div>`;
-  html += `<a class="rview" href="#/country/${code}">View ${esc(cname(code))} ›</a>`;
+  html += `<${RO()?'div':'button type="button"'} class="card tcheck ttog${done?' on':''}"><span class="tck">${done?'✓':''}</span><div><b>${done?'Explored':'Not explored yet'}</b>${solo?'':`<div class="sub">${done?'Counts toward '+esc(cname(code)):'Counts as one toward '+theName(code)}</div>`}</div></${RO()?'div':'button'}>`;
+  if(!solo){ html += `<div class="tnote">${ico('globe',15,2.2)}<span>${esc(n)} is a territory of ${theName(code)}. Exploring it counts toward ${theName(code)}.</span></div>`;
+  html += `<a class="btn tview" href="#/country/${code}">${flagImg(code,22)}<span>View ${esc(cname(code))}</span></a>`; }
   openSheet(html, innerWidth<900?'half country':'full country');
-  const rerender = () => { save(); refresh(); const top=sheet.scrollTop; if(location.hash===here){ showTerr(code, n); keepScroll(top); } };
+  const rerender = () => { save(); refresh(); const top=sheet.scrollTop; if(location.hash===here){ showTerr(code, n, solo); keepScroll(top); } };
   { const tg=body.querySelector('.ttog'); if(tg) tg.onclick = () => {
-    if(done){ ts.forEach(t=>{ if(t.terr===n) S.trips=S.trips.filter(x=>x!==t); else { const a=aliasOf(code)[n]; t.places=(t.places||[]).filter(x=>x!==n&&x!==a); } }); }
-    else { const y=new Date().getFullYear(); S.trips.push({id:'c'+Date.now().toString(36)+'t', user:ME, country:code, start:y+'-01-01', year:y, weeks:1, places:[n], terr:n}); }
+    if(done){ ts.forEach(t=>{ if(solo||t.terr===n) S.trips=S.trips.filter(x=>x!==t); else { const a=aliasOf(code)[n]; t.places=(t.places||[]).filter(x=>x!==n&&x!==a); } }); }
+    else { const y=new Date().getFullYear(); S.trips.push(solo?{id:'c'+Date.now().toString(36)+'t', user:ME, country:code, start:y+'-01-01', year:y, weeks:1, places:[]}:{id:'c'+Date.now().toString(36)+'t', user:ME, country:code, start:y+'-01-01', year:y, weeks:1, places:[n], terr:n}); }
     rerender(); }; }
   if(!G) return; G.stopSpin && G.stopSpin(); clearGlobeMarkers(); terrPaint([]); if(ts.length){ let g=null; if(fs.length){ const ps=fs.flatMap(f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates), big=ps.reduce((a,x)=>ringArea(x[0])>ringArea(a[0])?x:a)[0]; let X=0,Y=0; big.forEach(q=>{X+=q[0];Y+=q[1];}); g=[Y/big.length,X/big.length]; } else g=geoOf(code,n); if(g){ const el=document.createElement('div'); el.className='pmk v'; el.style.setProperty('--c',TERRT.c); GMK.push(new maplibregl.Marker({element:el}).setLngLat([g[1],g[0]]).addTo(G)); } }
   const pad = innerWidth<600 ? {top:40, bottom:Math.round(innerHeight*.44), left:16, right:16} : innerWidth<900 ? {top:70, bottom:Math.round(innerHeight*.55), left:20, right:20} : {top:90, bottom:60, left:40, right:480};
