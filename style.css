@@ -1188,3 +1188,15 @@ body.sites #siteKey{flex-direction:column!important;align-items:center!important
 /* next-day rating queue pill */
 #rateBadge{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:6px;border:1.5px solid var(--gold,#d9a520);background:#fffaf3;color:var(--ink);font:800 13px Nunito,sans-serif;border-radius:999px;padding:7px 14px;box-shadow:0 4px 14px rgba(80,60,30,.18);cursor:pointer}
 #rateBadge .rbs{font-size:14px}
+/* dockLb: flag centered on the two-line text block (name + Most explored by) */
+#dockLb .rhead{display:flex;align-items:center;padding:6px 2px 6px}
+#dockLb .rhead>.fimg{margin:0!important;top:auto!important;transform:none!important;align-self:center;vertical-align:top}
+#dockLb .rhead>div{display:flex;flex-direction:column;justify-content:center}
+#dockLb .rhead b{line-height:18px}
+#dockLb .rhead small{line-height:16px;margin-top:2px;display:flex;align-items:center}
+#dockLb .rhead small .lcr{flex:none;margin-right:4px}
+/* Rankings: group picker + Chat on top, Chat inverted so it stands out */
+.lbgh.lbtop{justify-content:space-between;gap:8px;margin:4px 0 12px}
+.lbgh .lbchat{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff!important;border:0;border-radius:999px;padding:8px 14px;font:700 15px Fredoka,sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.lbgh .lbchat svg{color:#fff;stroke:#fff}
+.lbh2h{margin-top:22px}

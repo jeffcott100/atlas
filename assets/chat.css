@@ -39,7 +39,7 @@
 .chx .chrow img.fl{width:30px;height:30px;border-radius:50%;flex:none}
 .chx .chrow b{font:600 15px Fredoka,sans-serif;display:block}.chx .chrow small{font:700 12px Nunito,sans-serif;color:var(--soft)}
 .chx .chrow .r{margin-left:auto;font:800 12px Nunito,sans-serif;color:var(--soft);white-space:nowrap}
-.lbchat{display:inline-flex;align-items:center;gap:7px;margin-left:8px;border:0;background:color-mix(in srgb,var(--jeff) 14%,#fff);color:var(--ink);font:700 16px Fredoka,sans-serif;line-height:normal;padding:7px 13px 7px 11px;border-radius:999px;text-decoration:none;cursor:pointer}.lbchat svg{color:var(--jeff);flex:none}.lbchat:hover{background:color-mix(in srgb,var(--jeff) 22%,#fff)}
+.lbchat{display:inline-flex;align-items:center;gap:7px;margin-left:8px;border:0;background:var(--ink);color:#fff;font:700 16px Fredoka,sans-serif;line-height:normal;padding:7px 13px 7px 11px;border-radius:999px;text-decoration:none;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}.lbchat svg{color:#fff;flex:none}.lbchat:hover{background:#000}
 
 .chx .trip .tt img.rf{width:28px;height:auto;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
 .chx .reacts{position:relative}

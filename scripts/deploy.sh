@@ -3,6 +3,8 @@
 # Usage: scripts/deploy.sh "commit message"
 set -e
 cd "$(dirname "$0")/.."
+# Guard: Western Sahara (SAH) is a territory and must never count as a country.
+grep -q "NOCOUNT = new Set(\[[^]]*'SAH'" app.js || { echo "ABORT: SAH missing from NOCOUNT in app.js"; exit 1; }
 V=$(date -u +%Y%m%d%H%M%S)
 sed -i -E "s/(\.(css|js|mjs)\?v=)[0-9A-Za-z]+/\1$V/g; s/(name=\"atlas-version\" content=\")[^\"]*/\1$V/" index.html
 printf '{"v":"%s"}\n' "$V" > version.json
