@@ -17,7 +17,7 @@ function artOf(code,n,grp){ if(H.art){ const a=H.art(code,n,grp); if(a) return a
 const flagSrc=code=>{ const a=iso2(code); return a?'assets/flags-circle/'+a+'.svg':''; };
 // Build cards: trip places (cities / UNESCO / nature) + parks & natural sites ticked with the trip.
 function items(code,places,extras,out=[],seen=new Set()){
-  const add=(n,grp,kind)=>{ if(!n||seen.has(code+'|'+n)) return; seen.add(code+'|'+n); out.push({c:code,n,grp,kind,art:artOf(code,n,grp)}); };
+  const add=(n,grp,kind)=>{ if(!n||seen.has(code+'|'+n)) return; seen.add(code+'|'+n); out.push({c:code,n,grp,kind,art:artOf(code,n,grp),sym:H.sym?H.sym(grp,code,n):''}); };
   (places||[]).forEach(n=>{ const t=typeOf(code,n), w=whcIco(n);
     if(H.isTerr&&H.isTerr(code,n)) add(n,'Territory','🏝️ Territory');
     else if(t==='City') add(n,'City','🏙️ City');
@@ -36,10 +36,10 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
   const root=document.createElement('div'); root.id='rateDeck'; root.setAttribute('role','dialog'); root.setAttribute('aria-label','Rate your trip');
   root.innerHTML=`<div class="wrap"><div class="prof"><div class="me"><span class="av" style="background:${ak&&!(/^p\d+$/.test(ak)&&+ak.slice(1)<24)?`color-mix(in srgb, ${E(me&&me.color||'#f08a7e')} 32%, #fff)`:E(me&&me.color||'#f08a7e')}">${ak?`<img src="${avSrc(ak)}" alt="">`:E((me&&me.name||'M')[0])}</span><div><h2>${E(me&&me.name||'Me')}</h2><small>${mp} places · ${mc} countries</small></div></div>${head('')}</div>
    <div class="screen"><div class="top"><button class="x" data-a="close" aria-label="Close">✕</button><h1>${PM?'Rate your place'+(N===1?'':'s'):'Rate your trip'}</h1><div class="prog"></div></div>
-    <div class="bar"><i></i></div><div class="hints"><span class="l">◀ Swipe left<br><b>👎 Not for me</b></span><span class="m">Tap 🆗<br><b>Okay</b></span><span class="r">Swipe right ▶<br><b>👍 Liked</b></span></div><div class="hint2">Tap ❤️ if you loved it · 🆗 if it was just okay</div>
+    <div class="bar"><i></i></div><div class="hints"><span>→ Liked</span><span>← Not for me</span><span>↓ Okay</span><span>❤️ Love</span></div>
     <div class="deck"></div>
     <div class="acts"><button class="n" data-a="left" aria-label="Not for me">👎</button><button class="s" data-a="neutral" aria-label="Okay">🆗</button><button class="y" data-a="right" aria-label="Liked">👍</button><button class="lv" data-a="love" aria-label="Loved">❤️</button></div>
-    <div class="panel hide" data-p="entry">${head('ptrip')}<div class="big">✅</div><h2>${PM?'Added to your map!':'Trip saved!'}</h2><p>Swipe through your ${N} place${N===1?'':'s'} so friends<br>know what's worth it. Tap ❤️ if you loved it.</p><div class="thumbs">${P.map(p=>`<img src="${E(p.art)}" alt="">`).join('')}</div><button class="cta" data-a="start">Start swiping</button><button class="later" data-a="close">Maybe later</button></div>
+    <div class="panel hide" data-p="entry">${head('ptrip')}<div class="big">✅</div><h2>${PM?'Added to your map!':'Trip saved!'}</h2><p>Rate ${N} place${N===1?'':'s'}. Saved as you go.</p><div class="thumbs">${P.map(p=>`<img src="${E(p.art)}" alt="">`).join('')}</div><button class="cta" data-a="start">Start swiping</button><button class="later" data-a="close">Maybe later</button></div>
     <div class="panel tall hide" data-p="done"></div></div></div>`;
   document.body.appendChild(root);
   const $=s=>root.querySelector(s), deck=$('.deck');
@@ -47,7 +47,7 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
   const key=e=>{ if(e.key==='Escape') close(); else if(!$('[data-p=entry]').classList.contains('hide')||!$('[data-p=done]').classList.contains('hide')) return; else if(e.key==='ArrowLeft') fly('left'); else if(e.key==='ArrowRight') fly('right'); };
   document.addEventListener('keydown',key);
   function mk(k){ const p=P[k], c=document.createElement('div'), g=GR[p.grp]||GR.City, fl=flagSrc(p.c), cn=cname(p.c);
-    c.className='card'; c.innerHTML=`<div class="ph" style="background:linear-gradient(160deg,${g[0]},${g[1]})"><span class="kind">${E(p.kind)}</span><button class="heart ${R[k]==='love'?'on':''}" title="Loved it" aria-label="Loved it">❤️</button><img class="art" src="${E(p.art)}" alt=""></div><div class="bd">${fl?`<img class="flag" src="${fl}" alt="">`:''}<div class="nm"><h3 title="${E(ptxt(p.n))}">${E(ptxt(p.n))}</h3><div class="when">${E(cn)}</div></div><span class="date">${E(short)}</span></div>`;
+    c.className='card'; c.innerHTML=`<div class="ph" style="background:linear-gradient(160deg,${g[0]},${g[1]})"><span class="kind">${E(p.kind)}</span><button class="heart ${R[k]==='love'?'on':''}" title="Loved it" aria-label="Loved it">❤️</button><img class="art" src="${E(p.sym||p.art)}" alt=""></div><div class="bd">${fl?`<img class="flag" src="${fl}" alt="">`:''}<div class="nm"><h3 title="${E(ptxt(p.n))}">${E(ptxt(p.n))}</h3><div class="when">${E(cn)}</div></div></div>`;
     const h=c.querySelector('.heart'); h.addEventListener('pointerdown',e=>e.stopPropagation()); h.onclick=e=>{ e.stopPropagation(); h.classList.add('on'); fly('love'); }; return c; }
   function render(){ deck.innerHTML=''; $('.prog').textContent=Math.min(i+1,N)+'/'+N; $('.bar i').style.width=(i/N*100)+'%';
     if(i>=N) return finish(); if(i+1<N){ const u=mk(i+1); u.classList.add('under'); deck.append(u); } const c=mk(i); deck.append(c); drag(c); }
@@ -55,12 +55,12 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
   function fly(dir){ const c=deck.querySelector('.card:not(.under)'); if(!c||c.dataset.gone) return; c.dataset.gone=1;
     R[i]=dir==='love'?'love':dir==='right'?'rec':dir==='left'?'no':'neutral'; store(P[i].c,P[i].n,R[i]);
     const mv=dir==='left'?'left':'right'; if(dir==='left'||dir==='right') stamps(c,mv==='right'?120:-120); ;
-    c.style.transition='transform .4s ease-in,opacity .4s'; c.style.transform=dir==='neutral'?'translateY(-120%) scale(.9)':mv==='right'?'translate(160%,-10%) rotate(25deg)':'translate(-160%,-10%) rotate(-25deg)'; c.style.opacity=0;
+    c.style.transition='transform .4s ease-in,opacity .4s'; c.style.transform=dir==='neutral'?'translateY(120%) scale(.9)':mv==='right'?'translate(160%,-10%) rotate(25deg)':'translate(-160%,-10%) rotate(-25deg)'; c.style.opacity=0;
     const u=deck.querySelector('.under'); if(u){ u.style.transition='transform .3s'; u.style.transform='none'; } setTimeout(()=>{ i++; render(); },380); }
-  function drag(c){ let sx,sy,on=false,dx=0;
+  function drag(c){ let sx,sy,on=false,dx=0,dy=0;
     c.addEventListener('pointerdown',e=>{ on=true; sx=e.clientX; sy=e.clientY; c.setPointerCapture(e.pointerId); c.style.transition='none'; });
-    c.addEventListener('pointermove',e=>{ if(!on) return; dx=e.clientX-sx; const dy=e.clientY-sy; c.style.transform=`translate(${dx}px,${dy*.3}px) rotate(${dx/14}deg)`; stamps(c,dx); });
-    const end=()=>{ if(!on) return; on=false; if(dx>90) fly('right'); else if(dx<-90) fly('left'); else { c.style.transition='transform .25s'; c.style.transform=''; stamps(c,0); } dx=0; };
+    c.addEventListener('pointermove',e=>{ if(!on) return; dx=e.clientX-sx; dy=e.clientY-sy; c.style.transform=`translate(${dx}px,${Math.max(0,dy)*.6}px) rotate(${dx/14}deg)`; stamps(c,dx); });
+    const end=()=>{ if(!on) return; on=false; if(dx>90) fly('right'); else if(dx<-90) fly('left'); else if(dy>90) fly('neutral'); else { c.style.transition='transform .25s'; c.style.transform=''; stamps(c,0); } dx=0; dy=0; };
     c.addEventListener('pointerup',end); c.addEventListener('pointercancel',end); }
   function finish(){ const dn=$('[data-p=done]');
     $('.bar i').style.width='100%'; deck.innerHTML='';

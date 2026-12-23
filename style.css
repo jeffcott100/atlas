@@ -1331,3 +1331,24 @@ body.sheetroot #sheetBack{display:none!important}
 .pfx input.pfin{width:100%;height:44px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font:600 16px Nunito,sans-serif;color:var(--ink)}
 .pfx input.pfin:focus{outline:none;border-color:var(--jeff);box-shadow:0 0 0 3px color-mix(in srgb,var(--jeff) 20%,transparent)}
 .pfx #pfSave{margin:22px 0 8px}
+
+#ratePrompt{position:fixed;left:50%;bottom:calc(172px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(92vw,340px);background:#fff;color:var(--ink);border-radius:20px;padding:14px 16px;box-shadow:0 8px 28px rgba(80,60,30,.22);font:700 15px Nunito,sans-serif;text-align:center;animation:rpIn .2s ease-out}
+#ratePrompt b{display:block;font:600 18px Fredoka,sans-serif;margin-bottom:10px;overflow-wrap:anywhere}
+#ratePrompt .rpb{display:flex;gap:10px}#ratePrompt button{flex:1;border:none;border-radius:999px;padding:11px 12px;font:800 15px Nunito,sans-serif;cursor:pointer}
+#ratePrompt .rpl{background:var(--line,#eee);color:var(--soft)}#ratePrompt .rpy{background:var(--jeff,#f08a7e);color:#fff}
+@keyframes rpIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translateX(-50%)}}
+
+/* group header: label, count and Show all on one line */
+.pgrp summary{align-items:center}
+.pgrp summary .gl{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;flex:0 1 auto}
+.pgrp summary .gc{flex:none;align-self:center}
+.pgrp .gl .lgs{display:none}
+@media(max-width:600px){.pgrp .gl .lgl{display:none}.pgrp .gl .lgs{display:inline}}
+/* mobile country map key: tidy 2x2 grid right of the gear, readable chips */
+@media(max-width:599px){
+  #cmapKey{left:66px!important;right:12px!important;width:auto!important;padding:5px!important;border-radius:16px!important;overflow:visible!important}
+  #cmapKey .fchips{display:grid!important;grid-template-columns:1fr 1fr;gap:4px!important;width:auto!important;max-width:none!important}
+  #cmapKey .fchip{font-size:11.5px!important;padding:3px 8px 3px 3px!important;gap:5px!important;min-height:26px;justify-content:flex-start;white-space:nowrap;overflow:hidden}
+  #cmapKey .tsym{width:18px!important;height:18px!important}
+  #mapGear{max-width:38px}
+}

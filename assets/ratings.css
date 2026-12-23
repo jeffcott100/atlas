@@ -63,3 +63,14 @@
 #rateDeck .acts .lv{background:#fde0e0;width:52px;height:52px;font-size:22px}
 #rateDeck .list .ico small{font:800 11px Nunito;color:var(--soft);margin-left:2px}
 #rateDeck .list .ico{width:auto;white-space:nowrap}
+
+/* r: simpler hints, bigger heart, full place names */
+#rateDeck .hints{display:flex;justify-content:space-between;gap:4px;font:800 13px Nunito,sans-serif;color:var(--soft);padding:6px 4px}
+#rateDeck .hints span{flex:none;text-align:center!important;color:var(--soft)!important}
+#rateDeck .heart{width:72px;height:72px;font-size:36px;top:12px;right:12px;filter:none;opacity:1}
+#rateDeck .heart:not(.on){filter:grayscale(.6);opacity:.9}
+#rateDeck .acts .lv{width:72px;height:72px;font-size:34px}
+#rateDeck .acts{gap:14px}
+#rateDeck .card .bd{height:auto;min-height:84px}
+#rateDeck .card h3{font-size:clamp(18px,5.4vw,24px);-webkit-line-clamp:4;overflow-wrap:normal;word-break:normal;hyphens:auto}
+#rateDeck .card .kind{display:inline-flex;align-items:center;gap:6px}
