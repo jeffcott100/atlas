@@ -678,6 +678,7 @@ button.badge.on{border-color:var(--gold)}button.badge:disabled{cursor:default}
 .fcheck .box{flex:none;width:26px;height:26px;border-radius:9px;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;color:transparent;font-weight:900;font-size:15px;transition:.15s}
 .fcheck input:checked+.box{background:var(--jeff);border-color:var(--jeff);color:#fff}
 .fcheck input:focus-visible+.box{box-shadow:0 0 0 3px rgba(240,138,126,.3)}
+#addBody #fLivedC>.fcheck{margin:0!important;font-size:inherit;text-transform:none;letter-spacing:0;color:var(--ink)}#addBody #fLvRow{margin-top:12px}#addBody #fTimesC{margin-top:14px}#addBody #fTimesC>label{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--soft)}
 .fcheck b{display:block;font-size:15px;font-weight:900}.fcheck small{display:block;font-size:12px;color:var(--soft);font-weight:600}
 /* birth flag decal */
 .av{position:relative}
@@ -1177,6 +1178,7 @@ body.sites #siteKey{flex-direction:column!important;align-items:center!important
   .sheet.half.country .sheethead{cursor:grab;touch-action:none}
   .sheet.half.country .sheethead::before{content:'';position:absolute;left:50%;top:6px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#cfc6b6}
   .sheet.half.country.mini{max-height:118px;overflow:hidden}
+  .sheet.half.country.mini.tiny{max-height:58px}
   .sheet.half.country{transition:max-height .22s ease}
   /* map key back in the top-right corner, stacked; leader card top-left */
   #cmapKey{left:auto!important;right:12px!important;top:calc(132px + env(safe-area-inset-top))!important;padding:4px!important}
@@ -1352,3 +1354,133 @@ body.sheetroot #sheetBack{display:none!important}
   #cmapKey .tsym{width:18px!important;height:18px!important}
   #mapGear{max-width:38px}
 }
+
+.sheet.pkdetails #sheetBack{display:none!important}
+/* mobile (<=560px) country map key: small, quiet, content-sized pills (no dead space) */
+@media(max-width:560px){
+  #cmapKey{left:auto!important;right:10px!important;max-width:calc(100% - 76px);width:auto!important;padding:3px!important;border-radius:14px!important;background:#fffdf7b3!important;box-shadow:0 1px 4px #503c1e1a!important}
+  #cmapKey .fchips{display:flex!important;flex-wrap:wrap!important;justify-content:flex-end;gap:3px!important;width:auto!important}
+  #cmapKey .fchip{font-size:9.5px!important;line-height:1.1;padding:1px 6px 1px 1px!important;gap:3px!important;min-height:0!important;width:auto!important;flex:0 0 auto}
+  #cmapKey .fchip.off{opacity:.65}
+  #cmapKey .tsym{width:14px!important;height:14px!important;border-width:1px!important}
+  #cmapKey .tsym svg{width:9px;height:9px}
+}
+/* r-staging: gear off the map edge; mobile map key as a quiet vertical column; country card opens in place, no dividers */
+@media(max-width:599px){
+  body.incountry #mapGear{top:calc(var(--ly1,100px) + 12px)!important}
+  #cmapKey{left:auto!important;right:20px!important;top:calc(92px + env(safe-area-inset-top))!important;width:auto!important;padding:4px!important;border-radius:12px!important;background:rgba(255,253,247,.88)!important;box-shadow:0 1px 6px rgba(80,60,30,.12)!important;overflow:visible!important}
+  #cmapKey .fchips{flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;gap:3px!important;width:auto!important;max-width:none!important}
+  #cmapKey .fchip{font-size:9.5px!important;padding:1px 7px 1px 2px!important;gap:3px!important;white-space:nowrap}
+  #cmapKey .tsym{width:13px!important;height:13px!important}
+  body.incountry #dockLb{top:calc(var(--ly1,80px) + 64px)!important;width:200px;max-width:calc(100vw - 150px);box-sizing:border-box}
+  #dockLb .rcard{width:100%;max-width:none!important;min-width:0!important}
+  #dockLb .rbars{display:block!important;max-height:0;overflow:hidden;opacity:0;transition:max-height .25s ease,opacity .2s ease}
+  #dockLb.exp .rbars{max-height:400px;opacity:1}
+}
+#dockLb{border:0!important;box-shadow:0 2px 10px rgba(80,60,30,.14)}
+#dockLb .rhead,#dockLb .rbars,#dockLb .rbars *{border-top:0!important;border-bottom:0!important}
+/* Mobile My Profile header: Invite / Share my map / Edit profile in one compact row under the name + avatar */
+@media (max-width:760px){
+  .mehead:has(.mebtns){flex-wrap:wrap;row-gap:10px}
+  .mehead .mebtns{order:9;flex:1 0 100%;flex-direction:row;align-self:auto;gap:6px}
+  .mehead .mebtns .sharesm{flex:1 1 0;min-width:0;padding:6px 6px;font-size:11.5px;gap:4px}
+  .mehead .mebtns .sharesm .ico{width:13px;height:13px}
+}
+.sheet.onb1 #sheetBack{display:none!important}
+/* map friend filter: one scrolling row on mobile */
+@media (max-width:599px){
+  #legend{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;left:0;right:0;padding:4px 14px;scroll-padding:0 14px;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent)}
+  #legend::-webkit-scrollbar{display:none}
+  #legend .pchip{flex:none;white-space:nowrap}
+  #legend::after{content:'';flex:none;width:14px}
+}
+/* country stats popout: ranking-card style */
+.rbars{gap:6px;padding:8px 10px 10px}
+.rb{grid-template-columns:24px minmax(0,1fr) 44px 38px;column-gap:8px;font:800 12.5px Nunito,sans-serif;background:var(--bg,#faf6ef);border-radius:12px;padding:4px 8px 4px 4px}
+.rb .rav{width:24px;height:24px;border-radius:8px;font-size:11px}
+.rb .tr{height:5px;background:#0000000f}
+.rb.top{font-size:12.5px}.rb.top .tr{height:5px}
+.rb b{font-variant-numeric:tabular-nums;text-align:right}
+/* badge sections: collapsible headers */
+.bsect{width:100%;border:0;background:none;padding:4px 2px;cursor:pointer;justify-content:space-between;font-family:inherit;text-align:left}
+.bsect .bsecchev{font-size:20px;color:var(--soft);transition:transform .2s;transform:rotate(0)}
+.bsect.open .bsecchev{transform:rotate(90deg)}
+/* map stats box: toggle + Badges button, legend below */
+body.sites #siteKey{gap:10px!important;padding:10px 14px!important;border-radius:20px!important}
+#siteKey .skr1{gap:12px;justify-content:space-between;width:100%}
+#siteKey .skr2{gap:16px;color:var(--soft)}
+#siteKey .sk button{padding:5px 12px}
+#siteKey a.skbadge{gap:5px;background:var(--ink);color:#fff;padding:6px 12px;border-radius:999px;font:800 11.5px Nunito,sans-serif}
+#siteKey a.skbadge svg{stroke:#fff}
+/* Rate screen: category toggle, collapsible sections, change a past rating in place */
+.rtcat{overflow-x:auto;scrollbar-width:none;gap:2px}.rtcat::-webkit-scrollbar{display:none}.rtcat button{flex:1 0 auto;white-space:nowrap;padding:9px 12px}
+.rtsec{background:#fff;border-radius:16px;padding:12px 14px;margin:12px 0 6px;box-shadow:0 2px 8px rgba(80,60,30,.06);font-size:15px}
+.rtbody{padding:0 2px 4px}.rtnone{margin:8px 4px 4px}
+.rtdone{margin-bottom:6px}.rtdone .trrow{margin-bottom:0}.rtdone.ed .trrow{border-radius:14px 14px 0 0}
+.rtv{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--soft)!important}
+.rtpick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#fff;border-radius:0 0 14px 14px;padding:4px 10px 10px;box-shadow:0 6px 8px rgba(80,60,30,.06)}
+.rtpick button{display:flex;flex-direction:column;align-items:center;gap:3px;border:1.5px solid #efe8db;background:#fff;border-radius:12px;padding:8px 2px;font:inherit;cursor:pointer;color:var(--ink)}
+.rtpick button small{font-size:11px;font-weight:800;white-space:nowrap}.rtpick button.on{border-color:var(--jeff);background:#fbf6ec}
+/* Add trip: times visited stepper */
+.ftimes{align-items:center;gap:8px}.ftimes input{width:64px;flex:none;text-align:center}
+.ftb{width:40px;height:40px;flex:none;border:none;border-radius:12px;background:#efe8db;color:var(--ink);font:inherit;font-size:20px;font-weight:900;cursor:pointer}
+.ftl{font-weight:800;color:var(--soft)}.fth{display:block;margin-top:6px;color:var(--soft);font-size:12px;font-weight:600}
+#addBody .frow.ftimes>.ftb{flex:0 0 44px;width:44px}#addBody .frow.ftimes>input{flex:0 0 72px;width:72px}#addBody .frow.ftimes>.ftl{flex:1}
+/* r-dec23b: zoomed-country popout = same card as the main-map country popup; left edge on the gear; compact collapsed sheet */
+@media (max-width:599px){
+  body.incountry #dockLb{left:20px!important;width:auto!important;min-width:220px;max-width:calc(100vw - 150px);padding:0!important;border-radius:16px;overflow:hidden;background:#fff!important;box-shadow:0 10px 30px rgba(30,25,40,.25)!important}
+  #dockLb .rcard{width:auto!important;min-width:0!important;max-width:none!important}
+  #dockLb .rhead{padding:11px 13px!important;background:#fffaf3!important;border-bottom:1px solid var(--line)!important}
+  #dockLb .rhead small::after{content:none}
+  #dockLb .rbars,#dockLb:not(.exp) .rbars{display:flex!important;max-height:none!important;opacity:1!important;overflow:visible}
+  #dockLb .rb .tr{display:block}
+  .sheet.half.country.mini.tiny{max-height:42px;padding-bottom:0}
+}
+/* r1426: country popout collapse arrow (tap the card or arrow) */
+#dockLb{position:fixed;cursor:pointer}
+#dockLb .rcard{padding-right:18px}
+#dockLb .dkar{position:absolute;top:8px;right:6px;width:22px;height:22px;border:0;border-radius:50%;background:#f3efe7;color:var(--soft);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;transition:transform .2s}
+#dockLb .dkar svg{transform:rotate(-90deg)}
+#dockLb:not(.exp) .dkar svg{transform:rotate(90deg)}
+#dockLb:not(.exp) .rbars{display:none!important}
+#dockLb.exp .rbars{display:flex!important;max-height:400px!important;opacity:1!important}
+#dockLb .rhead small::after{content:none!important}
+#dockLb:not(.exp) .rhead{border-bottom:0;padding-bottom:4px}
+/* r1426: map key on the country map, a touch larger */
+@media(max-width:599px){
+  #cmapKey .fchip{font-size:11px!important;padding:2px 8px 2px 2px!important;gap:4px!important}
+  #cmapKey .tsym{width:16px!important;height:16px!important}
+  #cmapKey .tsym svg{width:10px;height:10px}
+}
+@media(min-width:600px){
+  #cmapKey .fchip{font-size:12.5px!important;padding:4px 11px 4px 5px!important}
+  #cmapKey .tsym{width:19px!important;height:19px!important}
+}
+/* r1426: profile header: pencil on avatar, mini bio, Share my map top right; Friends section with Invite */
+.mehead .avwrap{position:relative;flex:none}
+.mehead .avpen{position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 1px 4px rgba(60,50,40,.2)}
+.mehead .pbio{display:block;width:100%;max-width:220px;box-sizing:border-box;margin:3px 0 0;padding:2px 0;border:0;border-bottom:1px dashed transparent;background:none;font:600 13px Nunito,sans-serif;color:var(--soft);outline:none;border-radius:0}
+.mehead input.pbio::placeholder{color:#b9b2a6;font-weight:600}
+.mehead input.pbio:focus{border-bottom-color:var(--line)}
+.mehead:has(.mebtns){flex-wrap:nowrap!important}
+.mehead .mebtns{order:0!important;flex:none!important;flex-direction:column!important;align-self:flex-start!important}
+.mehead .mebtns .sharesm{flex:none!important;padding:6px 10px!important;font-size:12px!important;gap:5px!important;white-space:nowrap}
+.pfrh{margin-top:18px}
+.card.pfr{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.pfr .pfrl{flex:1;min-width:0;display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.pfr .pfrl::-webkit-scrollbar{display:none}
+.pfr .pfm{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--ink);width:44px}
+.pfr .pfm .av{width:36px;height:36px;font-size:14px}
+.pfr .pfm small{font:800 10.5px Nunito,sans-serif;max-width:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfr .mkinvsm{flex:none;display:inline-flex;align-items:center;gap:4px}
+.pfr .mkinvsm{align-self:center}
+/* r1426: Add trip / I lived here chooser after picking a country */
+#addBody .kmenu{display:flex;gap:8px;margin:-4px 0 12px;padding:6px;background:#fff;border:1.5px solid var(--line);border-radius:16px;box-shadow:0 6px 18px rgba(60,50,40,.12);animation:kmIn .15s ease-out}
+#addBody .kmenu button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:12px;background:var(--bg);color:var(--ink);font:800 14px Nunito,sans-serif;padding:11px 8px;cursor:pointer}
+#addBody .kmenu button:active{background:var(--ink);color:#fff}
+@keyframes kmIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.adf .fimg,.adf .adbadge{width:22px!important;height:22px!important;border-radius:50%!important;object-fit:cover;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.mehead .mebar{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mehead .mebar .sharesm{align-self:auto;white-space:nowrap;padding:6px 10px;font-size:12px}
+.rcard.spop{position:relative}.rcard.spop .pwish{margin-left:auto;align-self:flex-start;flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-size:16px;line-height:1;display:grid;place-items:center;padding:0;cursor:pointer}.rcard.spop .pwish.on{border-color:var(--jeff);color:var(--jeff)}
+.rhead .pwish{margin-left:auto;align-self:flex-start;flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-size:16px;line-height:1;display:grid;place-items:center;padding:0;cursor:pointer}.rhead .pwish.on{border-color:var(--jeff);color:var(--jeff)}

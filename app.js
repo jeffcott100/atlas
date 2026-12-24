@@ -121,6 +121,7 @@ const ICO = {
   crown:'<path d="M4 18h16M4.5 15L3 7l5 4 4-6 4 6 5-4-1.5 8z"/>',
   badge:'<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5L7 21l5-2.5 5 2.5-1.5-7.5"/>',
   chev:'<path d="M9 6l6 6-6 6"/>',
+  pen:'<path d="M4 20l1-4.5L16 4.5a2.1 2.1 0 013 3L8 18.5z"/><path d="M14 6.5l3 3"/>',
   gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M5.5 18.5l1.9-1.9M16.6 7.4l1.9-1.9"/><circle cx="12" cy="12" r="6.6"/>',
   lock:'<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/>',
   tree:'<path d="M12 3l6 8h-3l4 6H5l4-6H6z"/><path d="M12 17v4"/>',
@@ -275,8 +276,8 @@ function setOpen(code){ OPEN = code||null; if(G && G.getLayer && G.getLayer('cfi
 // Open country: leaderboard docked bottom-left instead of a cursor-following card (keeps site dots hoverable).
 function dockLb(){ let d=document.getElementById('dockLb');
   if(!OPEN || !location.hash.startsWith('#/country/')){ if(d) d.remove(); return; }
-  if(!d){ d=document.createElement('div'); d.id='dockLb'; d.onclick=()=>{ if(innerWidth<600) d.classList.toggle('exp'); }; document.body.appendChild(d); }
-  d.innerHTML=resultsHTML(OPEN,false);
+  if(!d){ d=document.createElement('div'); d.id='dockLb'; d.classList.toggle('exp', localStorage.getItem('atlas.dockcol')!=='1'); d.onclick=e=>{ if(e.target.closest('a')) return; const x=d.classList.toggle('exp'); localStorage.setItem('atlas.dockcol', x?'0':'1'); }; document.body.appendChild(d); }
+  d.innerHTML=resultsHTML(OPEN,false)+`<button type="button" class="dkar" aria-label="Collapse or expand">${ico('chev',14,2.6)}</button>`;
   const pos=()=>{ const lg=document.getElementById('legend'); if(!d.isConnected) return; if(innerWidth>=600 && lg && lg.offsetHeight) d.style.bottom=(innerHeight-lg.getBoundingClientRect().top+10)+'px'; else d.style.bottom=''; }; pos(); setTimeout(pos,300); setTimeout(pos,1500); }
 let H2H = null; // {oid, col:{code:color}}
 function h2hColors(oid){ const me=user(ME), o=user(oid), d=vsData(oid), out={};
@@ -297,6 +298,7 @@ function applyBase(){
   G.setPaintProperty('bg','background-color', '#ffffff');
   G.setPaintProperty('cfill','fill-opacity', fillPaint());
   G.setPaintProperty('cfill','fill-color', fillColor());
+  if(G.getLayer('terrbase')){ const tOp=OPEN?['case',['==',['get','code'],OPEN],0,st?.1:.55]:1; G.setPaintProperty('terrbase','fill-opacity',tOp); G.setPaintProperty('terrfill','fill-opacity',OPEN?['case',['==',['get','code'],OPEN],0,.6]:.6); } // country view: own territories (PR, Guam...) show basemap detail like the mainland
   if(G.getLayer('lakes')) G.setPaintProperty('lakes','fill-opacity', st ? 0 : 1);
   G.setPaintProperty('cline','line-width', OPEN ? ['interpolate',['linear'],['zoom'],1,['case',['==',['get','code'],OPEN],2,.6],5,['case',['==',['get','code'],OPEN],2,1.2]] : ['interpolate',['linear'],['zoom'],1,.6,5,1.4]);
   G.setPaintProperty('cline','line-opacity', OPEN ? 0 : st ? .8 : 1);
@@ -350,7 +352,7 @@ function initGlobe(){
     if(SITEHOV || (SITES && G.getLayer('sitept') && G.queryRenderedFeatures([[pt.x-4,pt.y-4],[pt.x+4,pt.y+4]],{layers:['sitept']}).length)){ pop.remove(); pop._code=null; return; }
     const c=code; if(OPEN && c===OPEN){ pop.remove(); pop._code=null; return; } if(pop._code!==c){ pop._code=c; pop.setHTML(resultsHTML(c,false)); } pop.setLngLat(lngLat).addTo(G); };
   const terrAt = pt => { if(!G.getLayer('terrhit')) return null; const t=G.queryRenderedFeatures(pt,{layers:['terrhit']})[0]||(G.getLayer('tsmallhit')&&G.queryRenderedFeatures(pt,{layers:['tsmallhit']})[0]); return t ? t.properties : null; };
-  const terrHTML = (t, tap) => `<div class="rcard"><div class="rhead">${t.ta2&&/^[a-z]{2}$/.test(t.ta2)?`<img class="fimg" src="https://flagcdn.com/w160/${t.ta2}.png" data-fb="${esc(flagSvg(t.code))}" onerror="this.onerror=null;this.src=this.dataset.fb" style="width:30px;height:auto" alt="">`:flagImg(t.code,30)}<div><b>${esc(t.tname)}</b><small>${esc(cname(t.code))}</small></div></div>${tap?`<a class="rview" href="${esc(terrHash(t.code,t.tname))}">View ${esc(t.tname)} ›</a>`:''}</div>`;
+  const terrHTML = (t, tap) => `<div class="rcard"><div class="rhead">${t.ta2&&/^[a-z]{2}$/.test(t.ta2)?`<img class="fimg" src="https://flagcdn.com/w160/${t.ta2}.png" data-fb="${esc(flagSvg(t.code))}" onerror="this.onerror=null;this.src=this.dataset.fb" style="width:30px;height:auto" alt="">`:flagImg(t.code,30)}<div><b>${esc(t.tname)}</b><small>${esc(cname(t.code))}</small></div>${tap?pwish(t.code,t.tname):''}</div>${tap?`<a class="rview" href="${esc(terrHash(t.code,t.tname))}">View ${esc(t.tname)} ›</a>`:''}</div>`;
   const unhover = () => { if(hov!==null) G.setFeatureState({source:'countries',id:hov},{hover:false}); hov=null; G.getCanvas().style.cursor=DARKCUR; pop.remove(); pop._code=null; };
   G.on('mousemove', e=>{ if(touch || SITEHOV) return; const sh = G.getLayer('smallhit') && !terrAt(e.point) ? G.queryRenderedFeatures(e.point,{layers:['smallhit']}) : [];
     if(sh.length){ const p=sh[0].properties; hoverC(p.fid, p.code, e.lngLat, e.point); return; }
@@ -377,8 +379,8 @@ function initGlobe(){
 function resultsHTML(c, tap){
   const b = board(c), rows = S.users.map(u=>({u, s:(b.find(x=>x.uid===u.id)||{score:0}).score})).sort((x,y)=>y.s-x.s);
   const top = b.length ? user(b[0].uid) : null;
-  return `<div class="rcard"><div class="rhead">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><small>${top?`<span class="lcr">${ico('crown',11,2.4)}</span>Most explored by ${top.id===ME?'me':esc(top.name)}`:'Not yet explored'}</small></div></div>
-  ${top?`<div class="rbars">${rows.filter(r=>r.s).map((r,i)=>`<div class="rb${r.s?'':' zero'}${i===0&&r.s?' top':''}">${avOf(r.u)?`<img class="sw swa" src="${avSrc(avOf(r.u))}" style="background:${avBg(r.u)}" alt="">`:`<i class="sw" style="background:${r.u.color}"></i>`}<span class="nm">${esc(r.u.id===ME?'Me':r.u.name)}</span><span class="tr"><span style="width:${Math.max(r.s,0)}%;background:${r.u.color}"></span></span><b>${r.s?pct(r.s):'–'}</b></div>`).join('')}</div>`:''}
+  return `<div class="rcard"><div class="rhead">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><small>${top?`<span class="lcr">${ico('crown',11,2.4)}</span>Most explored by ${top.id===ME?'me':esc(top.name)}`:'Not yet explored'}</small></div>${pwish(c,null)}</div>
+  ${top?`<div class="rbars">${rows.filter(r=>r.s).map((r,i)=>`<div class="rb${i===0?' top':''}"><span class="av rav" style="background:${avBg(r.u)}">${avIn(r.u)}</span><span class="nm">${esc(r.u.id===ME?'Me':dn(r.u))}</span><span class="tr"><span style="width:${Math.max(r.s,0)}%;background:${r.u.color}"></span></span><b>${pct(r.s)}</b></div>`).join('')}</div>`:''}
   ${tap?`<a class="rview" href="#/country/${c}">View ${esc(cname(c))} ›</a>`:''}</div>`;
 }
 // Player view: flag + name labels on that player's explored countries; smaller countries hide on overlap.
@@ -429,7 +431,8 @@ function mobileWorld(on, keep, stay){
   if(!mob){ el.style.height=''; el.style.bottom=''; return; }
   if(on){
     el.style.height=''; const lg=$('#legend');
-    const lt = lg ? lg.getBoundingClientRect().top : innerHeight-120;
+    if(lg && lg.offsetHeight) mobileWorld.lt = lg.getBoundingClientRect().top; // legend is display:none in head to head: reuse its last position, or the card collapses to 0px
+    const lt = mobileWorld.lt || innerHeight-120;
     el.style.bottom=Math.round(innerHeight-lt+8)+'px'; G.resize(); if(window.mapLay) mapLay();
     if(stay) return; // keep current map position when closing a country panel
     if(keep && was) return; // r120: leaving UNESCO/Parks keeps the current view
@@ -516,15 +519,25 @@ function siteRows(){ if(siteRows.r) return siteRows.r; const r = {};
 const kmBetween = (a,b) => { const R=Math.PI/180, dla=(b.lat-a.lat)*R, dlo=(b.lon-a.lon)*R, h=Math.sin(dla/2)**2+Math.cos(a.lat*R)*Math.cos(b.lat*R)*Math.sin(dlo/2)**2; return 2*6371*Math.asin(Math.min(1,Math.sqrt(h))); }; // haversine
 function nearbySites(x, k=3){ const got = badgeEarned(PLAYER||ME)[x.k]; const pool = Object.values(siteRows()).filter(o=>o.k===x.k && o.n!==x.n && o.lat!=null && !got.has(o.n)); // closest sites this person has NOT explored
   return pool.map(o=>[kmBetween(x,o),o]).sort((a,b)=>a[0]-b[0]).slice(0,k).map(a=>a[1]); }
+// Nearby unexplored: closest k places of any type (cities in loaded countries, UNESCO sites, national parks) this person has not explored.
+function nearbyAny(pt, skip, k=3){ const SV=PLAYER||ME, E=badgeEarned(SV), out=[];
+  Object.values(siteRows()).forEach(o=>{ if(o.lat==null||o.n===skip||E[o.k].has(o.n)) return; out.push({t:'s',n:o.n,lat:o.lat,lon:o.lon,o}); });
+  Object.keys(CITYDATA).forEach(code=>{ const sel=myPlaces(code,SV); top100(code).slice(0,Math.max(cityN(code),30)).forEach(c=>{ if(c[1]==null||c[0]===skip||hasPlace(code,sel,c[0])) return; out.push({t:'c',n:c[0],code,lat:c[1],lon:c[2]}); }); });
+  return out.map(o=>[kmBetween(pt,o),o]).sort((a,b)=>a[0]-b[0]).slice(0,k).map(a=>a[1]); }
+function nearbyHTML(nb){ return nb.length?`<div class="sxl">Nearby unexplored</div><div class="nchips">${nb.map((o,i)=>`<button type="button" class="nchip" data-i="${i}">${o.t==='s'?`<img src="${esc(badgeSrc(o.o.ico))}" alt="">${esc(shortName(o.n))}`:`${pinBadge(o.code,o.n,'City',TYPES.City.c)}${esc(o.n)}`}</button>`).join('')}</div>`:''; }
+function nearbyWire(el, nb){ el.querySelectorAll('.nchip').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const o=nb[+b.dataset.i]; if(!o) return; const to=[o.lon,o.lat]; G.easeTo({center:to, duration:600}); if(o.t==='s'){ nbDot(o.o); openSitePop(o.n,to); } else openCityPop(o.code,o.n,to); }); }
 const shortName = n => { if(PLACE_SHORT[n]) return PLACE_SHORT[n]; let t=ptxt(n).replace(/^(The|Historic Centre of( the)?|Historic Center of|Old Town of|Old City of|Ancient City of|Archaeological Site of)\s+/i,'').replace(/\s*\(.*?\)\s*/g,' ').trim(); t=t.split(/,| and | – | - | \/ |: /)[0].trim(); return t.length>30 ? t.slice(0,28).trim()+'…' : t; };
 const PLACE_SHORT = {'The 20th-Century Architecture of Frank Lloyd Wright':'Frank Lloyd Wright','Mont-Saint-Michel and its Bay':'Mont-Saint-Michel','Palace and Park of Versailles':'Versailles','The Loire Valley between Sully-sur-Loire and Chalonnes':'Loire Valley','Independence Hall':'Independence Hall'};
+// Wish-list star for any map pop-out (country, city, UNESCO, park, territory)
+const pwish=(c,n)=>{ if(!c) return ''; const on=window.MKWISH?MKWISH.is(c,n):false; return `<button type="button" class="pwish${on?' on':''}" data-wc="${esc(c)}" data-wn="${esc(n||'')}" aria-label="${on?'On wish list':'Add to wish list'}">${on?'★':'☆'}</button>`; };
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('.pwish'); if(!b||!window.MKWISH) return; e.preventDefault(); e.stopPropagation(); const on=MKWISH.toggle(b.dataset.wc,b.dataset.wn||null); b.classList.toggle('on',on); b.textContent=on?'★':'☆'; b.setAttribute('aria-label',on?'On wish list':'Add to wish list'); },true);
 function siteCardX(n){ const x = siteRows()[n]; if(!x) return ''; const I = INFO ? (x.k==='np' ? INFO.p : INFO.s)[n] : null;
   const mine = badgeEarned(ME)[x.k].has(n), SV = PLAYER||ME, theirs = SV===ME ? mine : badgeEarned(SV)[x.k].has(n);
   const tag = x.k==='np' ? '<span class="cat natural">National park</span>' : x.cat==='N' ? '<span class="cat natural">Natural</span>' : x.cat==='M' ? '<span class="cat mixed">Mixed</span>' : '<span class="cat cultural">Cultural</span>';
   const yr = I && I[0] ? `<span>${x.k==='np'?'Established':'Inscribed'} ${I[0]}</span>` : '';
-  const nb = nearbySites(x);
-  return `<div class="rcard spop"><img class="bico" src="${esc(badgeSrc(x.ico))}" alt="" width="44" height="44" style="flex:none;width:44px;height:44px"><div><b>${esc(x.k==='np'?ptxt(n):n)}</b><small><span class="sxfl">${(x.codes||[]).map(c=>flagImg(c,18)).join('')}</span>${esc(x.where)}</small></div></div>
-<div class="sx"><div class="sxtags">${tag}${yr}</div>${I&&I[1]?`<p>${esc(I[1])}</p>`:''}${nb.length?`<div class="sxl">Nearby unexplored sites</div><div class="nchips">${nb.map(o=>`<button type="button" class="nchip" data-n="${esc(o.n)}"><img src="${esc(badgeSrc(o.ico))}" alt="">${esc(shortName(o.n))}</button>`).join('')}</div>`:''}${window.MKFR?MKFR((x.codes||[])[0],n):''}${RO()?'':`<button type="button" class="btn sxbtn${mine?' done':''}">${mine?'✓ Explored':'Mark explored'}</button>`}</div>`; }
+  const nb = nearbyAny(x, n); siteCardX.nb = nb;
+  return `<div class="rcard spop"><img class="bico" src="${esc(badgeSrc(x.ico))}" alt="" width="44" height="44" style="flex:none;width:44px;height:44px"><div><b>${esc(x.k==='np'?ptxt(n):n)}</b><small><span class="sxfl">${(x.codes||[]).map(c=>flagImg(c,18)).join('')}</span>${esc(x.where)}</small></div>${pwish((x.codes||[])[0],n)}</div>
+<div class="sx"><div class="sxtags">${tag}${yr}</div>${I&&I[1]?`<p>${esc(I[1])}</p>`:''}${nearbyHTML(nb)}${window.MKFR?MKFR((x.codes||[])[0],n):''}${RO()?'':`<button type="button" class="btn sxbtn${mine?' done':''}">${mine?'✓ Explored':'Mark explored'}</button>`}</div>`; }
 // City pop-out card: badge, name, flag, country, detail (population rank).
 let CITYPOP=null;
 const ordEn = k => k+(k%100>=11&&k%100<=13?'th':['th','st','nd','rd'][k%10]||'th');
@@ -534,18 +547,20 @@ function cityCardX(code,n){ const l=CITYDATA[code]||[], i=l.findIndex(c=>c[0]===
   const fmt=v=>v>=1e6?(+(v/1e6).toFixed(1))+'M':v>=1e3?Math.round(v/1e3)+'K':String(v);
   const tags=['<span class="cat city">City</span>', pop?`<span>Pop. ${fmt(pop)}</span>`:'', i>=0?`<span>#${i+1} by population</span>`:''].join('');
   const desc = i>=0 ? `${n} is ${i===0?'the most':'the '+ordEn(i+1)+' most'} populous city in ${theName(code)}.` : '';
-  const nb = cityNearby(code,n), nx = cityNearby(code,n,3,true);
-  return `<div class="rcard spop">${pinBadge(code,n,'City',TYPES.City.c)}<div><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))}</small></div></div><div class="sx"><div class="sxtags">${tags}</div>${desc?`<p>${esc(desc)}</p>`:''}${nb.length?`<div class="sxl">Nearby unexplored cities</div><div class="nchips">${nb.map(c=>`<button type="button" class="nchip" data-n="${esc(c[0])}">${pinBadge(code,c[0],'City',TYPES.City.c)}${esc(c[0])}</button>`).join('')}</div>`:''}${nx.length?`<div class="sxl">Nearby explored cities</div><div class="nchips">${nx.map(c=>`<button type="button" class="nchip" data-n="${esc(c[0])}">${pinBadge(code,c[0],'City',TYPES.City.c)}${esc(c[0])}</button>`).join('')}</div>`:''}${window.MKFR?MKFR(code,n):''}${RO()?'':`<button type="button" class="btn sxbtn${me?' done':''}">${me?'✓ Explored':'Mark explored'}</button>`}</div>`; }
+  const nb = r&&r[1]!=null ? nearbyAny({lat:r[1],lon:r[2]}, n) : []; cityCardX.nb = nb;
+  return `<div class="rcard spop">${pinBadge(code,n,'City',TYPES.City.c)}<div><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))}</small></div>${pwish(code,n)}</div><div class="sx"><div class="sxtags">${tags}</div>${desc?`<p>${esc(desc)}</p>`:''}${nearbyHTML(nb)}${window.MKFR?MKFR(code,n):''}${RO()?'':`<button type="button" class="btn sxbtn${me?' done':''}">${me?'✓ Explored':'Mark explored'}</button>`}</div>`; }
 function cityToggle(code,n,on){ if(RO()) return;
   if(on){ const ts=S.trips.filter(t=>t.user===ME&&t.country===code&&!t.lived).sort((a,b)=>String(b.start).localeCompare(String(a.start))); if(ts.length) ts[0].places=[...(ts[0].places||[]),n]; else S.trips.push({id:'p'+Date.now(),user:ME,country:code,start:new Date().toISOString().slice(0,10),weeks:1,places:[n]}); }
   else S.trips.filter(t=>t.user===ME&&t.country===code).forEach(t=>t.places=(t.places||[]).filter(p=>p!==n));
   save(); refresh(); if(on) try{ rateNew(code, n); }catch(e){} }
 function openCityPop(code,n,ll){ if(SITEPOP) SITEPOP.remove(); if(!CITYPOP) CITYPOP=new maplibregl.Popup({closeButton:false, closeOnClick:false, offset:8, maxWidth:'300px', className:'rpop'});
   CITYPOP.setMaxWidth('300px'); CITYPOP.setLngLat(ll).setHTML(cityCardX(code,n)).addTo(G); const el=CITYPOP.getElement(); if(!el) return; el.classList.add('sxpop');
-  el.querySelectorAll('.nchip').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const c=(CITYDATA[code]||[]).find(x=>x[0]===b.dataset.n); if(!c) return; const to=[c[2],c[1]]; G.easeTo({center:to, duration:600}); openCityPop(code,c[0],to); });
+  nearbyWire(el, cityCardX.nb||[]);
   const bt=el.querySelector('.sxbtn'); if(bt) bt.onclick=e=>{ e.stopPropagation(); const on=!hasPlace(code,myPlaces(code),n); cityToggle(code,n,on); toast(on?`✓ ${n} added`:`${n} removed`); openCityPop(code,n,ll); }; }
 // Any map pop-out card closes on a tap/click outside it (markers open their own).
-document.addEventListener('pointerdown', e=>{ const t=e.target; if(!t.closest || t.closest('.maplibregl-popup') || t.closest('.pmk') || t.closest('.nbdot')) return; if(CITYPOP&&CITYPOP.isOpen()) CITYPOP.remove(); if(SITEPOP&&SITEPOP._pin) SITEPOP.remove(); }, true);
+// A drag/pan/pinch keeps it open: only a short, still tap closes it.
+let _popDn=null; document.addEventListener('pointerdown', e=>{ const t=e.target; if(!t.closest || t.closest('.maplibregl-popup') || t.closest('.pmk') || t.closest('.nbdot')){ _popDn=null; return; } _popDn = (_popDn&&_popDn.id!==e.pointerId) ? {multi:1} : {id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now()}; }, true);
+document.addEventListener('pointerup', e=>{ const d=_popDn; _popDn=null; if(!d||d.multi||d.id!==e.pointerId||Math.hypot(e.clientX-d.x,e.clientY-d.y)>8||Date.now()-d.t>600) return; if(CITYPOP&&CITYPOP.isOpen()) CITYPOP.remove(); if(SITEPOP&&SITEPOP._pin) SITEPOP.remove(); }, true);
 // Nearby unexplored chip: just an unfilled dot at the site's location, no popup.
 let NBDOT=null;
 function nbDot(o){ if(NBDOT){ NBDOT.remove(); NBDOT=null; } if(!o) return; const d=document.createElement('div'); d.className='nbdot'; d.title=o.n; d.addEventListener('click',ev=>{ ev.stopPropagation(); openSitePop(o.n,[o.lon,o.lat]); }); NBDOT=new maplibregl.Marker({element:d}).setLngLat([o.lon,o.lat]).addTo(G); NBDOT._n=o.n; if(!nbDot.b){ nbDot.b=1; addEventListener('hashchange',()=>nbDot(null)); } }
@@ -553,7 +568,7 @@ function openSitePop(n, ll){ if(!SITEPOP){ SITEPOP=new maplibregl.Popup({closeBu
   sp.setMaxWidth('300px'); sp.setLngLat(ll).setHTML(siteCardX(n)).addTo(G); sp._pin = n; const el = sp.getElement(); if(!el) return; el.classList.add('sxpop');
   const ct=el.querySelector('.maplibregl-popup-content'), lim=Math.min(innerHeight,...['#legend','#nav'].map(s=>{ const b=document.querySelector(s); if(!b||!b.offsetParent&&getComputedStyle(b).position!=='fixed') return innerHeight; const q=b.getBoundingClientRect(); return q.height?q.top:innerHeight; }))-8; if(ct){ const tp=Math.max(70,...['#layers','#siteKey'].map(s=>{ const b=document.querySelector(s); if(!b||!b.offsetHeight||getComputedStyle(b).visibility==='hidden') return 0; const q=b.getBoundingClientRect(); return q.bottom>0&&q.bottom<innerHeight/2?q.bottom+8:0; })); ct.style.maxHeight=Math.max(160,lim-tp-14)+'px'; ct.style.overflowY='auto'; }
   requestAnimationFrame(()=>{ const r=el.getBoundingClientRect(), vh=innerHeight, vw=innerWidth, top=Math.max(70,...['#layers','#siteKey'].map(s=>{ const b=document.querySelector(s); if(!b||!b.offsetHeight||getComputedStyle(b).visibility==='hidden') return 0; const q=b.getBoundingClientRect(); return q.bottom>0&&q.bottom<innerHeight/2?q.bottom+8:0; })), bot=innerHeight-lim; let dy=0, dx=0; if(r.top<top) dy=r.top-top; else if(r.bottom>vh-bot) dy=Math.min(r.bottom-(vh-bot), r.top-top); if(r.left<8) dx=r.left-8; else if(r.right>vw-8) dx=r.right-(vw-8); if(dx||dy) G.panBy([dx,dy],{duration:300}); });
-  el.querySelectorAll('.nchip').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const o=siteRows()[b.dataset.n]; if(!o) return; nbDot(o); G.easeTo({center:[o.lon,o.lat], duration:600}); openSitePop(o.n,[o.lon,o.lat]); });
+  nearbyWire(el, siteCardX.nb||[]);
   const bt = el.querySelector('.sxbtn'); if(bt) bt.onclick=e=>{ e.stopPropagation(); const on = !badgeEarned(ME)[x.k].has(n); setBadge({n, codes:x.codes, cat:x.k==='un'?x.cat:undefined}, on); toast(on?`✓ ${shortName(n)} added`:`${shortName(n)} removed`); if(SITES) setSites(SITES); openSitePop(n, ll); }; }
 function siteOpen(n){ const x = siteRows()[n]; if(!x) return; const go = () => { G.flyTo({center:[x.lon,x.lat], zoom:Math.max(G.getZoom(),4.5), duration:900}); setTimeout(()=>openSitePop(n), 950); };
   const want = x.k==='np' ? 'parks' : 'unesco'; if(SITES!==want){ location.hash = '#/'+want; setTimeout(go, 400); } else go(); }
@@ -585,7 +600,7 @@ function setSites(kind){
     G.on('mouseleave','sitept',()=>{ SITEHOV=0; if(matchMedia('(hover: none)').matches) return; G.getCanvas().style.cursor=''; if(!sp._pin) sp.remove(); });
   }
   const FC = SITES ? siteFC(SITES) : null; G.getSource('sites').setData(SITES ? {type:'FeatureCollection', features:FC.features.filter(f=>SITEALL||f.properties.me)} : {type:'FeatureCollection',features:[]});
-  if(SITES){ const n=FC.features, me=n.filter(f=>f.properties.me).length; const shown=SITEALL?n.length:me, who=PLAYER&&PLAYER!==ME?esc(dn(user(PLAYER)))+"'s ":''; $('#siteKey').innerHTML=`<div class="skr skr1"><span class="skshow${PLAYER&&PLAYER!==ME?' skwho':''}"${PLAYER&&PLAYER!==ME?` style="--c:${user(PLAYER).color}"`:''}>Showing ${shown} ${who}site${shown===1?'':'s'}</span><span class="seg sk"><button data-v="0"${SITEALL?'':' class="on"'}>Visited</button><button data-v="1"${SITEALL?' class="on"':''}>All</button></span></div><div class="skr skr2"><span><i class="on" style="background:${col}"></i>Explored ${me}</span><span><i style="border-color:${col}"></i>Not yet ${n.length-me}</span><a href="#/badges">Badges ›</a></div>`;
+  if(SITES){ const n=FC.features, me=n.filter(f=>f.properties.me).length; const shown=SITEALL?n.length:me, who=PLAYER&&PLAYER!==ME?esc(dn(user(PLAYER)))+"'s ":''; $('#siteKey').innerHTML=`<div class="skr skr1"><span class="seg sk"><button data-v="0"${SITEALL?'':' class="on"'}>Visited</button><button data-v="1"${SITEALL?' class="on"':''}>All</button></span><a class="skbadge" href="#/badges">${ico('badge',14)}Badges</a></div><div class="skr skr2"><span><i class="on" style="background:${col}"></i>Explored ${me}</span><span><i style="border-color:${col}"></i>Not yet ${n.length-me}</span></div>`;
     $('#siteKey').querySelectorAll('.sk button').forEach(b=>b.onclick=()=>{ SITEALL=b.dataset.v==='1'; setSites(SITES); }); }
   document.body.classList.toggle('sites', !!SITES);
   applyBase(); buildLabels();
@@ -596,7 +611,7 @@ function setPlayer(uid, fromPop){ closePop(); const np = uid && (fromPop || uid!
 function renderLegend(){
   const lg = $('#legend'); if(!lg) return;
   lg.classList.toggle('filtered', !!PLAYER);
-  lg.innerHTML = `<button class="pchip${PLAYER?'':' on'}" data-u="">All</button>` + S.users.map(u=>`<button class="pchip${PLAYER===u.id?' on':''}${PLAYER&&PLAYER!==u.id?' dim':''}" data-u="${u.id}">${avOf(u)?`<img class="pav" src="${avSrc(avOf(u))}" style="background:${avBg(u)}" alt="">`:`<i style="background:${u.color}"></i>`}${esc(dn(u))}</button>`).join('');
+  lg.innerHTML = `<button class="pchip${PLAYER?'':' on'}" data-u="">All</button>` + S.users.slice().sort((a,b)=>(b.id===ME)-(a.id===ME)||dn(a).localeCompare(dn(b))).map(u=>`<button class="pchip${PLAYER===u.id?' on':''}${PLAYER&&PLAYER!==u.id?' dim':''}" data-u="${u.id}">${avOf(u)?`<img class="pav" src="${avSrc(avOf(u))}" style="background:${avBg(u)}" alt="">`:`<i style="background:${u.color}"></i>`}${esc(dn(u))}</button>`).join('');
   lg.querySelectorAll('.pchip').forEach(b=>b.onclick=()=>setPlayer(b.dataset.u||null));
   let card = $('#pcard'); if(!card){ card=document.createElement('div'); card.id='pcard'; document.body.appendChild(card); }
   if(!PLAYER){ card.hidden=true; return; }
@@ -619,14 +634,16 @@ function countryAt(lat,lng){
 // ---------- sheet / routing ----------
 const sheet = $('#sheet'), body = $('#sheetBody');
 let MAP = null;
-function openSheet(html, mode){ if(MAP){ MAP.remove(); MAP=null; } clearGlobeMarkers(); body.style.removeProperty('--uc'); const keep=sheet.classList.contains('mini') && /country/.test(mode) && sheet.dataset.h===location.hash; body.innerHTML = html; sheet.className = 'sheet '+mode+(keep?' mini':''); sheet.dataset.h=location.hash; sheet.scrollTop = 0; }
+function openSheet(html, mode){ const st0=(sheet.dataset.h===location.hash&&!sheet.classList.contains('hidden'))?sheet.scrollTop:0; if(MAP){ MAP.remove(); MAP=null; } clearGlobeMarkers(); body.style.removeProperty('--uc'); const keep=sheet.classList.contains('mini') && /country/.test(mode) && sheet.dataset.h===location.hash; body.innerHTML = html; sheet.className = 'sheet '+mode+(keep?' mini':'')+(keep&&sheet.classList.contains('tiny')?' tiny':''); sheet.dataset.h=location.hash; sheet.scrollTop = st0; }
 // Mobile: country panel grip — tap toggles minimised, drag down minimises, drag up expands.
 (function(){ let y0=null, moved=false;
   const ok=e=>innerWidth<600 && sheet.classList.contains('country') && sheet.classList.contains('half') && e.target.closest && e.target.closest('.sheethead') && !e.target.closest('button,a,input,select');
-  const set=m=>{ sheet.classList.toggle('mini',m); if(m) sheet.scrollTop=0; };
+  // three heights: full -> mini -> tiny (just the grip row), so the map can be seen almost whole
+  const set=m=>{ sheet.classList.toggle('mini',!!m); sheet.classList.toggle('tiny',m===2); if(m) sheet.scrollTop=0; };
+  const lvl=()=>sheet.classList.contains('tiny')?2:sheet.classList.contains('mini')?1:0;
   sheet.addEventListener('pointerdown',e=>{ if(!ok(e)) return; y0=e.clientY; moved=false; });
-  sheet.addEventListener('pointermove',e=>{ if(y0==null) return; const d=e.clientY-y0; if(Math.abs(d)>30){ moved=true; set(d>0); y0=null; } });
-  sheet.addEventListener('pointerup',()=>{ if(y0!=null && !moved) set(!sheet.classList.contains('mini')); y0=null; });
+  sheet.addEventListener('pointermove',e=>{ if(y0==null) return; const d=e.clientY-y0; if(Math.abs(d)>30){ moved=true; const l=lvl(); set(d>0?Math.min(2,l+1):Math.max(0,l-1)); y0=e.clientY; } });
+  sheet.addEventListener('pointerup',()=>{ if(y0!=null && !moved) set(lvl()?0:1); y0=null; });
   sheet.addEventListener('pointercancel',()=>{ y0=null; }); })();
 function closeSheet(){ if(MAP){ MAP.remove(); MAP=null; } clearGlobeMarkers(); sheet.className = 'sheet hidden'; }
 $('#sheetClose').onclick = () => location.hash = '#/';
@@ -640,12 +657,12 @@ function navState(){ const st=history.state; if(!st || st.d==null){ history.repl
 function updateBack(){ const hh=location.hash.replace(/^#\/?/,''); const root=(!hh||hh==='unesco'||hh==='parks') && !(typeof H2H!=='undefined'&&H2H); document.body.classList.toggle('canback', !root); }
 function goBack(){ if(((history.state&&history.state.d)||0)>0) history.back(); else location.hash='#/'; }
 addEventListener('popstate', e=>{ const st=e.state; if(st && st.d!=null){ navState.last=st.d; const pl=(st.pe||0)===PEPOCH?(st.player||null):null; if(pl!==PLAYER) setPlayer(pl, true); updateBack(); } });
-window.MK={get S(){return S},get ALLU(){return ALLU},ME,user,avIn,avBg,dn,esc,cname,flagImg,circFlag:c=>circFlag(c),art:(c,n)=>rateArt(c,n),banner:c=>bannerUrl(c),openSheet,closeSheet:()=>closeSheet(),toast,ico,stats,allCountries,curG,gMembers,counted,body:()=>body,continentOf,cityToggle:(c,n,on)=>cityToggle(c,n,on),hasMine:(c,n)=>hasPlace(c,myPlaces(c),n),get WISH(){return WISH},setWish:w=>{WISH=w;saveWish();}};
+window.MK={ptype:(c,n)=>typeOf(c,n),isWhc:(c,n)=>{ const a=aliasOf(c); return whcOf(c).includes(n)||Object.keys(a).some(o=>a[o]===n); },get S(){return S},get ALLU(){return ALLU},ME,user,avIn,avBg,dn,esc,cname,flagImg,circFlag:c=>circFlag(c),placeFlag:(c,n)=>(n&&terrFlagImg(c,n))||circFlag(c),isTerr:(c,n)=>isTerrPlace(c,n),art:(c,n)=>rateArt(c,n),banner:c=>bannerUrl(c),openSheet,closeSheet:()=>closeSheet(),toast,ico,stats,allCountries,curG,gMembers,counted,body:()=>body,continentOf,cityToggle:(c,n,on)=>cityToggle(c,n,on),hasMine:(c,n)=>hasPlace(c,myPlaces(c),n),hasUser:(c,n,uid)=>{ if(hasPlace(c,myPlaces(c,uid),n)) return true; try{ const E=badgeEarned(uid); return !!((E.un&&E.un.has(n))||(E.np&&E.np.has(n))); }catch(e){ return false; } },get WISH(){return WISH},setWish:w=>{WISH=w;saveWish();}};
 function route(){
   const h = location.hash.replace(/^#\/?/,'').split('/');
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on', a.dataset.r === (h[0]||'home') ));
   closeMenu();
-  if(window.MKROUTE && window.MKROUTE(h)) return;
+  if(window.MKROUTE && (navState(h), document.body.classList.remove('sheetroot','lbsheet'), window.MKROUTE(h))) return; // social routes (#/place, #/friend…) need a history depth too, or Back jumps to the world map
   if(H2H && h[0]!=='compare' && !(h[0]==='country')) setH2H(null);
   if(LBRET && !['compare','country','leaderboard'].includes(h[0])) LBRET=null;
   navState(h); document.querySelectorAll('#layers a').forEach(a=>a.classList.toggle('on', a.dataset.l===(['unesco','parks'].includes(h[0])?h[0]:'')));
@@ -685,9 +702,9 @@ function h2hHTML(code){ const b=board(code);
 function redrawH2H(root, code){ const h=root.querySelector('#h2h'); if(!h) return; const open=[...h.querySelectorAll('details.bdx')].map(d=>d.open); h.innerHTML=h2hHTML(code); h.querySelectorAll('details.bdx').forEach((d,i)=>{ if(open[i]) d.open=true; }); }
 // Pin popup badge: the place's own badge image, falling back to the type icon circle.
 function pinBadge(code,n,t,c){ const fb=`<span class="sbadge" style="background:${c}">${symSvg(t,16)}</span>`, st=`flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover`;
-  if(t==='City'){ const f=(window.CITYIMG||{})[code+'|'+n]; if(f) return `<img class="bico" src="assets/citybadges/${esc(f)}" alt="" width="44" height="44" style="${st}" onerror="this.style.visibility='hidden'">`; return fb; }
+  if(t==='City'){ const f=cityFile(code,n); if(f) return `<img class="bico" src="assets/citybadges/${esc(f)}" alt="" width="44" height="44" style="${st}" onerror="this.style.visibility='hidden'">`; return fb; }
   let r=null; try{ r=(siteRows()||{})[n]; }catch(e){} if(r&&r.ico) return `<img class="bico" src="${esc(badgeSrc(r.ico))}" alt="" width="44" height="44" style="${st}">`; return fb; }
-const cityImg = (code,n) => { const f=(window.CITYIMG||{})[code+'|'+n]; return f?`<img class="cimg" src="assets/citybadges/${esc(f)}" alt="" loading="lazy" width="22" height="22" style="width:22px;height:22px;vertical-align:middle;margin-right:4px;border-radius:50%" onerror="this.remove()">`:''; };
+const cityImg = (code,n) => { const f=cityFile(code,n); return f?`<img class="cimg" src="assets/citybadges/${esc(f)}" alt="" loading="lazy" width="22" height="22" style="width:22px;height:22px;vertical-align:middle;margin-right:4px;border-radius:50%" onerror="this.remove()">`:''; };
 const cityN = code => (window.CITYN||{})[code] || 10;
 const topCities = code => { const R=(window.CITYRANK||{})[code], T=top100(code); if(!R) return T.slice(0,cityN(code)); const m=new Map(T.map(c=>[c[0],c])); return R.map(n=>m.get(n)||[n]).slice(0,cityN(code)); };
 const cityTotal = code => cityN(code);
@@ -710,7 +727,7 @@ const terrNames = c => TNAMES[c]||'';
 function heroInfo(code){
   const b = board(code), mine = b.find(x=>x.uid===ME), L = b[0] && user(b[0].uid);
   return `<div class="info"><div class="fwrow">${flagImg(code,48)}</div><div class="nrow"><h2>${esc(cname(code))}</h2>${L?b.length?(()=>{ const o=b.map(x=>user(x.uid)).filter(Boolean); return `<span class="lead cont shav">${o.slice(0,5).map(u=>`<span class="lav" data-tip="${esc(dn(u))}" style="background:${avBg(u)}">${avOf(u)?`<img src="${avSrc(avOf(u))}" alt="">`:esc(u.name[0])}</span>`).join('')}${o.length>5?`<span class="lav lmore">+${o.length-5}</span>`:''}</span>`; })():'':''}</div>${NOCOUNT.has(code)?`<div class="terrtag">${code==='ATA'?'Continent':'Disputed territory'}</div>`:''}
-    <div class="prow">${mine&&mine.livedMo?`<span class="lead lived">${ico('pin',13,2.2)} Lived here · ${livedLabel(mine.livedMo)}</span>`:''}${(()=>{ if(!mine) return ''; const sc=S.users.map(u=>{ const s=stats(u.id,code); return s?s.score:0; }), pc=Math.ceil(100*(1+sc.filter(n=>n>mine.score).length)/sc.length); return pc<=20?`<span class="lead toppill">${ico('crown',13,2.4)} Top ${pc}% of Atlas users</span>`:''; })()}${L?`<span class="lgrp"><span class="lead most"><span class="lav" data-tip="${esc(dn(L))}" style="background:${avBg(L)}">${avOf(L)?`<img src="${avSrc(avOf(L))}" alt="">`:esc(L.name[0])}</span>${ico('crown',13,2.4)} ${b[0].uid===ME?'You lead':esc(L.name)+' leads'} · ${pct(b[0].score)}</span></span>`:`<span class="lead"><i style="background:#ddd"></i>Not yet explored</span>`}</div></div>`;
+    <div class="prow">${mine&&mine.livedMo?`<span class="lead lived">${ico('pin',13,2.2)} Lived here · ${livedLabel(mine.livedMo)}</span>`:''}${(()=>{ if(!mine) return ''; const sc=S.users.map(u=>{ const s=stats(u.id,code); return s?s.score:0; }), pc=Math.ceil(100*(1+sc.filter(n=>n>mine.score).length)/sc.length); return pc<=25?`<span class="lead toppill">${ico('crown',13,2.4)} Top ${pc}% of Atlas users</span>`:''; })()}${L?`<span class="lgrp"><span class="lead most"><span class="lav" data-tip="${esc(dn(L))}" style="background:${avBg(L)}">${avOf(L)?`<img src="${avSrc(avOf(L))}" alt="">`:esc(L.name[0])}</span>${ico('crown',13,2.4)} ${b[0].uid===ME?'You lead':esc(L.name)+' leads'} · ${pct(b[0].score)}</span></span>`:`<span class="lead"><i style="background:#ddd"></i>Not yet explored</span>`}</div></div>`;
 }
 function showCountry(code){
   const nc = normCode(code); if(nc!==code && BYCODE[nc]){ location.replace('#/country/'+nc); return; }
@@ -826,6 +843,10 @@ const TERRLIST = {USA:['Puerto Rico','Guam','U.S. Virgin Islands','American Samo
   AUS:['Norfolk Island','Christmas Island','Cocos (Keeling) Islands','Heard Island and McDonald Islands','Ashmore and Cartier Islands','Coral Sea Islands'],
   NZL:['Cook Islands','Niue','Tokelau','Ross Dependency'], CHN:['Hong Kong','Macao'], ESP:['Canary Islands','Ceuta','Melilla'], PRT:['Azores','Madeira'], FIN:['Åland Islands']};
 const TERRT = {c:'#0e9bb0'};
+// Each territory flies its own flag (circle flag by ISO2) wherever the parent's flag badge would show.
+const TERRISO = {'Puerto Rico':'pr','Guam':'gu','U.S. Virgin Islands':'vi','American Samoa':'as','Northern Mariana Islands':'mp','Gibraltar':'gi','Bermuda':'bm','Cayman Islands':'ky','British Virgin Islands':'vg','Turks and Caicos Islands':'tc','Anguilla':'ai','Montserrat':'ms','Falkland Islands':'fk','Saint Helena, Ascension and Tristan da Cunha':'sh','Pitcairn Islands':'pn','British Indian Ocean Territory':'io','South Georgia and the South Sandwich Islands':'gs','Jersey':'je','Guernsey':'gg','Isle of Man':'im','French Guiana':'gf','Réunion':'re','Martinique':'mq','Guadeloupe':'gp','Mayotte':'yt','French Polynesia':'pf','New Caledonia':'nc','Wallis and Futuna':'wf','Saint Pierre and Miquelon':'pm','Saint Barthélemy':'bl','Saint Martin':'mf','French Southern and Antarctic Lands':'tf','Aruba':'aw','Curaçao':'cw','Sint Maarten':'sx','Bonaire':'bq','Greenland':'gl','Faroe Islands':'fo','Svalbard':'sj','Bouvet Island':'bv','Norfolk Island':'nf','Christmas Island':'cx','Cocos (Keeling) Islands':'cc','Heard Island and McDonald Islands':'hm','Cook Islands':'ck','Niue':'nu','Tokelau':'tk','Hong Kong':'hk','Macao':'mo','Åland Islands':'ax'};
+const terrFlagSrc = (code, n) => { const a = (TERRLIST[code]||[]).includes(n) && TERRISO[n]; return a ? `assets/flags-circle/${a}.svg` : ''; };
+const terrFlagImg = (code, n) => { const a = terrFlagSrc(code,n); return a ? `<img class="fimg" src="${a}" data-fb="https://flagcdn.com/w160/${TERRISO[n]}.png" onerror="this.onerror=null;this.src=this.dataset.fb" alt="${esc(n)}">` : ''; };
 // Each territory has its own postcard illustration (assets/territories/<slug>.webp), same style as country banners. Never the parent's.
 const terrSlug = n => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const isTerrPlace = (code, n) => (TERRLIST[code]||[]).includes(n);
@@ -856,7 +877,8 @@ function showTerr(code, n, solo){
     rerender(); }; }
   if(!G) return; G.stopSpin && G.stopSpin(); clearGlobeMarkers(); terrPaint([]); if(ts.length){ let g=null; if(fs.length){ const ps=fs.flatMap(f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates), big=ps.reduce((a,x)=>ringArea(x[0])>ringArea(a[0])?x:a)[0]; let X=0,Y=0; big.forEach(q=>{X+=q[0];Y+=q[1];}); g=[Y/big.length,X/big.length]; } else g=geoOf(code,n); if(g){ const el=document.createElement('div'); el.className='pmk v'; el.style.setProperty('--c',TERRT.c); GMK.push(new maplibregl.Marker({element:el}).setLngLat([g[1],g[0]]).addTo(G)); } }
   const pad = innerWidth<600 ? {top:40, bottom:Math.round(innerHeight*.44), left:16, right:16} : innerWidth<900 ? {top:70, bottom:Math.round(innerHeight*.55), left:20, right:20} : {top:90, bottom:60, left:40, right:480};
-  if(fs.length){ const b=mainBounds({type:'MultiPolygon', coordinates:fs.flatMap(f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates)}); try{ G.fitBounds(b, {padding:pad, duration:1200, maxZoom:innerWidth<600?9:8}); }catch(e){} }
+  if(fs.length){ let ps=fs.flatMap(f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates); { const cen=r=>{ let X=0,Y=0; r.forEach(q=>{X+=q[0];Y+=q[1];}); return [X/r.length,Y/r.length]; }, ar=r=>Math.abs(ringArea(r))*Math.cos(cen(r)[1]*Math.PI/180), big=ps.reduce((a,x)=>ar(x[0])>ar(a[0])?x:a), c0=cen(big[0]); ps=ps.filter(p=>{ const c=cen(p[0]); return Math.hypot(c[0]-c0[0],c[1]-c0[1])<4; }); } // scattered island groups (e.g. Saint Helena, Ascension, Tristan da Cunha): zoom to the main island, not the whole ocean
+    const b=mainBounds({type:'MultiPolygon', coordinates:ps}); try{ G.fitBounds(b, {padding:pad, duration:1200, maxZoom:innerWidth<600?10:9}); }catch(e){} }
   else { const g=geoOf(code,n); if(g) G.flyTo({center:[g[1],g[0]], zoom:6, duration:1200}); }
 }
 const GROUPS = [['City','🏙️ Cities'],['UNESCO','🏛️ UNESCO sites'],['Nature','🌲 <span class="lgl">National parks &amp; nature</span><span class="lgs">Parks &amp; nature</span>'],['Terr','🏝️ Territories']];
@@ -900,7 +922,7 @@ function placeCards(code, sel){ if(!counted(code)) return '';
     const more = k==='City' ? topCities(code).map(c=>c[0]).filter(n=>!l.some(x=>x[0]===n)).map(n=>[n,'']) : [], full = l.concat(more), ord = azSort(full), key = code+'|'+k, SA = SHOWALL.has(key), ALLB = more.length;
     return `<details class="pgrp${SA?' showall':''}" data-g="${k}"${k==='City'?` data-tot="${Math.max(cityN(code),full.length)}"`:''}${TOP?' data-top="1"':''}${gi===0?' open':''}>${(h=>ALLB&&k==='City'?h.replace('</summary>',`<button type="button" class="gall gtop" data-key="${esc(key)}" data-lbl="Show all ${Math.max(cityN(code),full.length)}">${SA?'Show top 10':`Show all ${Math.max(cityN(code),full.length)}`}</button></summary>`):(ALLB||TOP)&&k!=='City'?h.replace('</summary>',`<button type="button" class="gall gtop" data-key="${esc(key)}" data-lbl="Show all ${full.length}">${SA?'Show top 10':`Show all ${full.length}`}</button></summary>`):h)(grpHead(lbl, l.filter(on).length, k==='City'?Math.max(cityN(code),full.length):full.length))}<div class="pchips">${ord.map(it=>{ const [n,x]=it, TA = TOP ? (top10.has(it)?' data-top="1"':(SA?'':' hidden')) : ALLB ? (top10.has(it)?' data-top="1"':(on(it)||SA?'':' hidden')) : '', T=k==='Terr'?TERRT:TYPES[k==='City'?'City':k==='UNESCO'?'UNESCO':'Parks & nature'], NAT=k==='Nature'?' nat':''; return x
       ? `<button type="button" class="pcard xch${NAT}${on(it)?' on':''}"${TA} data-x="${esc(n)}" data-k="${x}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}</button>`
-      : `<button type="button" class="pcard${NAT}${on(it)?' on':''}"${TA} data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' ⭐':''}</button>`; }).join('')}</div>${k==='City'?citySearch(code):TOP?topSearch(k,code):''}</details>`; }).join('')}</div>`;
+      : `<button type="button" class="pcard${NAT}${on(it)?' on':''}"${TA} data-p="${esc(n)}" style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span>${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' '+(window.ATLAS_RI?ATLAS_RI('star',15):''):''}</button>`; }).join('')}</div>${k==='City'?citySearch(code):TOP?topSearch(k,code):''}</details>`; }).join('')}</div>`;
 }
 // Jurisdictions (states/provinces) and US National Parks: tick-off lists, saved per user, not scored
 const extraOf = (code, k) => new Set(((S.extra||{})[code+'|'+k])||[]);
@@ -957,19 +979,19 @@ function drawCountryMap(code, b){
     tsel.forEach(n=>{ const fs=terrFeat(code,n); fs.forEach(f=>tn.push(f.properties.tname)); if(mapFilter.off.has('Terr')) return;
       let g=null; if(fs.length){ const ps=fs.flatMap(f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates), big=ps.reduce((a,x)=>ringArea(x[0])>ringArea(a[0])?x:a)[0]; let X=0,Y=0; big.forEach(q=>{X+=q[0];Y+=q[1];}); g=[Y/big.length,X/big.length]; } else g=geoOf(code,n);
       if(!g) return; const el=document.createElement('div'); el.className='pmk v'; el.style.setProperty('--c',TERRT.c);
-      const pp=new maplibregl.Popup({closeButton:false, offset:8, maxWidth:'240px', className:'rpop'}).setHTML(`<div class="rcard spop"><span class="sbadge" style="background:${TERRT.c}">🏝️</span><div><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))}</small></div></div>`);
+      const pp=new maplibregl.Popup({closeButton:false, offset:8, maxWidth:'240px', className:'rpop'}).setHTML(`<div class="rcard spop"><span class="sbadge" style="background:${TERRT.c}">🏝️</span><div><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))}</small></div>${pwish(code,n)}</div>`);
       const mk=new maplibregl.Marker({element:el}).setLngLat([g[1],g[0]]).setPopup(pp).addTo(G); GMK.push(mk);
-      if(!matchMedia('(hover: none)').matches){ el.addEventListener('mouseenter',()=>{ if(!pp.isOpen()) mk.togglePopup(); }); el.addEventListener('mouseleave',()=>{ if(pp.isOpen()) mk.togglePopup(); }); } });
+      if(!matchMedia('(hover: none)').matches){ el.addEventListener('mouseenter',()=>{ if(!pp.isOpen()) mk.togglePopup(); }); el.addEventListener('mouseleave',()=>setTimeout(()=>{ const pe=pp.getElement(); if(pp.isOpen()&&!(pe&&pe.matches(':hover'))){ mk.togglePopup(); } else if(pe&&!pe._lv){ pe._lv=1; pe.addEventListener('mouseleave',()=>{ if(pp.isOpen()) mk.togglePopup(); pe._lv=0; },{once:true}); } },120)); } });
     terrPaint([]); // territories added as places show as a dot only, never a shaded polygon
     items.filter(x=>!tsel.includes(x.n)).sort((a,c)=>a.me-c.me).forEach(({n,g,t,me})=>{
       if(!g) return; const T = TYPES[t]; if(!T) return;
       if(mapFilter.off.has(t) || (!me && !mapFilter.all)) return;
       const el = document.createElement('div'); el.className='pmk '+(me?'v':''); el.style.setProperty('--c',T.c);
       const SV=PLAYER||ME, who=badgeOwners([code],n).filter(u=>u.id!==SV).map(u=>u.id===ME?'Me':u.name).join(', ');
-      const html=`<div class="rcard spop">${pinBadge(code,n,t,T.c)}<div><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))}</small></div></div>`;
+      const html=`<div class="rcard spop">${pinBadge(code,n,t,T.c)}<div><b>${esc(n)}</b><small><span class="sxfl">${flagImg(code,18)}</span>${esc(cname(code))}</small></div>${pwish(code,n)}</div>`;
       const pp=new maplibregl.Popup({closeButton:false, offset:8, maxWidth:'240px', className:'rpop'}).setHTML(html);
       const mk=new maplibregl.Marker({element:el}).setLngLat([g[1],g[0]]).setPopup(pp).addTo(G); GMK.push(mk);
-      if(!matchMedia('(hover: none)').matches){ el.addEventListener('mouseenter',()=>{ if(!pp.isOpen()) mk.togglePopup(); }); el.addEventListener('mouseleave',()=>{ if(pp.isOpen()) mk.togglePopup(); }); }
+      if(!matchMedia('(hover: none)').matches){ el.addEventListener('mouseenter',()=>{ if(!pp.isOpen()) mk.togglePopup(); }); el.addEventListener('mouseleave',()=>setTimeout(()=>{ const pe=pp.getElement(); if(pp.isOpen()&&!(pe&&pe.matches(':hover'))){ mk.togglePopup(); } else if(pe&&!pe._lv){ pe._lv=1; pe.addEventListener('mouseleave',()=>{ if(pp.isOpen()) mk.togglePopup(); pe._lv=0; },{once:true}); } },120)); }
       if(t==='City' && !siteRows()[n]) el.addEventListener('click',ev=>{ ev.stopPropagation(); setTimeout(()=>{ if(pp.isOpen()) mk.togglePopup(); openCityPop(code,n,[g[1],g[0]]); },0); }); // cities: full pop-out card like UNESCO / parks
       if(siteRows()[n]) el.addEventListener('click',ev=>{ ev.stopPropagation(); setTimeout(()=>{ if(pp.isOpen()) mk.togglePopup(); if(!SITEPOP){ SITEPOP=new maplibregl.Popup({closeButton:false, closeOnClick:false, offset:8, maxWidth:'240px', className:'rpop'}); SITEPOP.on('close',()=>{ SITEPOP._pin=null; }); } openSitePop(n,[g[1],g[0]]); },0); }); // UNESCO / US park dots open the full description card
     });
@@ -1059,16 +1081,17 @@ let cSort='pct';
 function showProfile(uid){
   const u = user(uid) || user(ME), cs = allCountries().filter(c=>stats(u.id,c)).map(c=>({c,s:stats(u.id,c),b:board(c)})).sort((a,b)=>b.s.score-a.s.score);
   const weeks = cs.reduce((a,x)=>a+x.s.weeks,0);
-  let html = `<div class="row mehead"><div class="av" style="background:${avBg(u)};width:52px;height:52px;font-size:22px">${avIn(u,0)}</div><div style="flex:1;min-width:0"><h2 style="margin:0" class="pname">${esc(dn(u))}${u.born?`<img class="pflag" src="${flagUrl(u.born)}" alt="">`:''}</h2></div>${u.id===ME?`<div class="mebtns"><button class="sharesm" id="shareSm" onclick="location.hash='#/share'">${ico('plane',14,2.4)} Share my map</button><button class="sharesm editpf" id="editPf" onclick="location.hash='#/editprofile'">${ico('user',14,2.4)} Edit profile</button></div>`:''}</div>${u.id!==ME?`<button class="btn" id="viewMap">🗺️ View ${esc(dn(u))}'s map</button><button class="btn ghost" onclick="location.hash='#/compare/${u.id}'">⚔️ Compare 1v1</button>`:''}
-   ${(()=>{ const all=S.users.map(x=>allCountries().filter(c=>counted(c)&&stats(x.id,c)).length), cn=cs.filter(x=>counted(x.c)).length, pc=Math.ceil(100*(1+all.filter(n=>n>cn).length)/all.length); return `<div class="bpct">${ico('crown',16,2.4)}<span>Top <b>${pc}%</b> of Atlas users · ${cn} countries</span></div>`; })()}
+  let html = `<div class="row mehead"><div class="avwrap"><div class="av" style="background:${avBg(u)};width:52px;height:52px;font-size:22px">${avIn(u,0)}</div>${u.id===ME?`<button type="button" class="avpen" id="editPf" aria-label="Edit profile" onclick="location.hash='#/editprofile'">${ico('pen',12,2.4)}</button>`:''}</div><div style="flex:1;min-width:0"><h2 style="margin:0" class="pname">${esc(dn(u))}${u.born?`<img class="pflag" src="${flagUrl(u.born)}" alt="">`:''}</h2>${u.id===ME?`<input type="text" class="pbio" id="pBio" maxlength="25" placeholder="Add a short bio" value="${esc(u.bio||'')}" aria-label="Short bio, up to 25 characters" enterkeyhint="done">`:u.bio?`<div class="pbio">${esc(u.bio)}</div>`:''}${u.id===ME?`<div class="mebar"><button type="button" class="sharesm" onclick="location.hash='#/invite'">${ico('plus',14,2.6)} Invite</button><button type="button" class="sharesm" id="shareSm" onclick="location.hash='#/share'">${ico('plane',14,2.4)} Share my map</button><button type="button" class="sharesm" onclick="location.hash='#/editprofile'">${ico('pen',13,2.4)} Edit profile</button></div>`:''}</div></div>${u.id!==ME?`<button class="btn" id="viewMap">🗺️ View ${esc(dn(u))}'s map</button><button class="btn ghost" onclick="location.hash='#/compare/${u.id}'">⚔️ Compare 1v1</button>`:''}
+   ${(()=>{ const all=S.users.map(x=>allCountries().filter(c=>counted(c)&&stats(x.id,c)).length), cn=cs.filter(x=>counted(x.c)).length, pc=Math.ceil(100*(1+all.filter(n=>n>cn).length)/all.length); return pc<=25?`<div class="bpct">${ico('crown',16,2.4)}<span>Top <b>${pc}%</b> of Atlas users · ${cn} countries</span></div>`:''; })()}
    <div class="stat stat3"><div><b>${cs.filter(x=>counted(x.c)).length}</b><small>Visited</small></div><div><b>${new Set(cs.map(x=>continentOf(x.c))).size}</b><small>Continents</small></div></div>`;
-  if(u.id===ME) html += `<button class="btn" onclick="location.hash='#/recap'">${ico('cal',18,2.4)} My year recap</button>` + (n=>`<a class="torate" href="#/torate"><span class="trs">⭐</span><b>To rate</b><em>${n?n:'All rated'}</em><span class="trc">›</span></a>`)(rateBacklog().length) + statsHTML() + milestonesHTML() + wishHTML();
+  if(u.id===ME) html += `<button class="btn" onclick="location.hash='#/recap'">${ico('cal',18,2.4)} My year recap</button>` + (fr=>`<h3 class="lbl pfrh">Friends <em class="cnt">${fr.length}</em></h3><div class="card pfr"><div class="pfrl">${fr.map(x=>`<a class="pfm" href="#/profile/${x.id}"><span class="av" style="background:${avBg(x)}">${avIn(x)}</span><small>${esc(dn(x))}</small></a>`).join('')}</div><button type="button" class="sharesm mkinvsm" onclick="location.hash='#/invite'">${ico('plus',14,2.6)} Invite</button></div>`)(gMembers(curG()).filter(x=>x.id!==ME)) + (n=>`<a class="torate" href="#/torate"><span class="trs">${(window.ATLAS_RI?ATLAS_RI('star',15):'')}</span><b>To rate</b><em>${n?n:'All rated'}</em><span class="trc">›</span></a>`)(rateBacklog().length) + statsHTML() + milestonesHTML() + wishHTML();
   if(u.id===ME) html += `<label for="bornSel">Birth country</label><select id="bornSel" class="bornsel"><option value="">Not set</option>${countryOptions(u.born||'').replace(/ selected/g,'').replace(u.born?`value="${u.born}"`:'@@',`value="${u.born}" selected`)}</select>`;
   html += `<h3>Countries</h3><div class="seg csort">${[['pct','% explored'],['az','A to Z']].map(([k,l])=>`<button type="button" data-m="${k}" class="${cSort===k?'on':''}">${l}</button>`).join('')}</div><div class="clist">` + (cSort==='az'?[...cs].sort((a,b)=>cname(a.c).localeCompare(cname(b.c))):cs).map(({c,s,b})=>{ const lead=b[0].uid===u.id; return `<div class="card" data-c="${c}" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub csub">${s.livedMo?`<span class="clived">${ico('house',12,2.4)} Lived ${s.livedMo>=12?+(s.livedMo/12).toFixed(s.livedMo%12?1:0)+'y':s.livedMo+'mo'}</span>`:''}${(n=>n||!s.livedMo?`${s.livedMo?' · ':''}${pl(n,'trip')} · ${pl(+s.weeks.toFixed(1),'week')}`:'')(S.trips.filter(t=>t.user===u.id&&t.country===c&&!t.lived).length)}</div></div><div class="score" style="font-size:16px">${pct(s.score)}</div></div></div>`; }).join('') + `</div>`;
   if(u.id===ME){
     html += `<button class="btn ghost" id="resetBtn">Reset demo data</button>`;
   }
   openSheet(html,'full'); bindYChart(body);
+  const bio=body.querySelector('#pBio'); if(bio){ const sv=()=>{ const v=bio.value.trim().slice(0,25); if(v!==(user(ME).bio||'')){ user(ME).bio=v; save(); toast(v?'Bio saved':'Bio cleared'); } }; bio.onchange=sv; bio.onblur=sv; bio.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); bio.blur(); } }; }
   const vm=$('#viewMap'); if(vm) vm.onclick=()=>{ const go=()=>setPlayer(u.id); if(location.hash==='#/'||location.hash===''){ closeSheet(); go(); } else { addEventListener('hashchange',()=>setTimeout(go,30),{once:true}); location.hash='#/'; } };
   const csg=body.querySelector('.csort'), cl=body.querySelector('.clist'); if(csg&&cl) csg.addEventListener('click',e=>{ const b=e.target.closest('button[data-m]'); if(!b||b.dataset.m===cSort) return; cSort=b.dataset.m; csg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); const ord=(cSort==='az'?[...cs].sort((a,b)=>cname(a.c).localeCompare(cname(b.c))):cs).map(x=>x.c); ord.forEach(c=>{ const el=cl.querySelector('.card[data-c="'+c+'"]'); if(el) cl.appendChild(el); }); });
   body.querySelectorAll('[data-unwish]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); WISH=WISH.filter(x=>x!==b.dataset.unwish); saveWish(); showProfile(ME); });
@@ -1077,7 +1100,7 @@ function showProfile(uid){
 }
 
 // ---------- wishlist page ----------
-function showWishlist(){ openSheet(`<h2>Wish list</h2><div class="sub">Countries you want to visit next.</div>`+wishHTML().replace(/^<h3>.*?<\/h3>/,''),'full');
+function showWishlist(){ openSheet(`<h2>Wish list</h2><div class="sub">Places you want to explore next.</div>`+wishHTML().replace(/^<h3>.*?<\/h3>/,''),'full');
   body.querySelectorAll('[data-unwish]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); WISH=WISH.filter(x=>x!==b.dataset.unwish); saveWish(); showWishlist(); }); }
 // ---------- my groups ----------
 function showGroups(){
@@ -1196,7 +1219,7 @@ const myCountries = uid => allCountries().filter(c=>counted(c)&&stats(uid||ME,c)
 function firstYears(uid){ const y={}; S.trips.filter(t=>t.user===(uid||ME)).forEach(t=>{ const yr=+String(t.start).slice(0,4); if(!y[t.country]||yr<y[t.country]) y[t.country]=yr; }); return y; }
 function wishHTML(){
   const l = WISH.filter(c=>BYCODE[c]), wp = window.MKWISHP ? MKWISHP() : '';
-  return `<h3>${ico('star',16,2.4)} Wishlist <em class="cnt">${l.length}</em></h3>` + (l.length ? `<div class="wlist">${l.map(c=>`<div class="card wrow" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(continentOf(c))}${stats(ME,c)?' · Explored':''}</div></div><button class="wx" data-unwish="${c}" aria-label="Remove">✕</button></div></div>`).join('')}</div>` : `<div class="card sub wempty">${ico('star',18,2)} Star a country from its page to save it here. </div>`) + wp;
+  return `<h3>${ico('star',16,2.4)} Wishlist <em class="cnt">${l.length}</em></h3>` + (l.length ? `<div class="wlist">${l.map(c=>`<div class="card wrow" onclick="location.hash='#/country/${c}'"><div class="row">${flagImg(c,30)}<div><b>${esc(cname(c))}</b><div class="sub">${esc(continentOf(c))}${stats(ME,c)?' · Explored':''}</div></div><button class="wx" data-unwish="${c}" aria-label="Remove">✕</button></div></div>`).join('')}</div>` : `<div class="card sub wempty">${ico('star',18,2)} Tap the star on any country, city, UNESCO site, park or territory to save it here. </div>`) + wp;
 }
 function statsHTML(){
   const cs = myCountries(), conts = new Set(allCountries().filter(c=>stats(ME,c)).map(continentOf).filter(c=>CONT7.includes(c))), pctW = cs.length/195*100;
@@ -1206,7 +1229,7 @@ function statsHTML(){
   const rows = S.users.map(u=>({u,n:myCountries(u.id).length})).sort((a,b)=>b.n-a.n), rank = rows.findIndex(r=>r.u.id===ME)+1;
   return `<h3>${ico('globe',16,2.4)} Stats</h3><div class="stx">
    <div class="card sring"><svg viewBox="0 0 42 42" width="74" height="74"><circle cx="21" cy="21" r="16" fill="none" stroke="#f1eadf" stroke-width="6"/><circle cx="21" cy="21" r="16" fill="none" stroke="var(--jeff)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(pctW/100*100.5).toFixed(1)} 100.5" transform="rotate(-90 21 21)"/></svg><div><b>${f1(pctW)}%</b><small>of the world</small><div class="sub">${cs.length} of 195 countries</div></div></div>
-   <div class="card"><div class="shd"><b>${conts.size}<span>/7</span></b><small>continents</small></div><div class="c7">${CONT7.map(c=>`<span class="${conts.has(c)?'on':''}">${c.replace('North ','N. ').replace('South ','S. ')}</span>`).join('')}</div></div>
+   <div class="card"><div class="shd"><b>${conts.size}<span>/7</span></b><small>continents</small></div><div class="c7">${[...CONT7].sort((a,b)=>(conts.has(b)-conts.has(a))||a.localeCompare(b)).map(c=>`<span class="${conts.has(c)?'on':''}">${c.replace('North ','N. ').replace('South ','S. ')}</span>`).join('')}</div></div>
    <div class="card ychart"><div class="shd"><small>New countries by year</small></div>${ys.length?`<div class="ybars">${bars.map(y=>{ const n=years[y]||0, l=byYr[y]||[]; return `<button type="button" class="yb" data-y="${y}" data-n="${n}" data-c="${esc(l.map(cname).join(', '))}" aria-label="${y}: ${n} new"><b>${n}</b><i style="height:${n/mx*100}%"></i><span>${bars.length>9?"'"+String(y).slice(2):y}</span></button>`; }).join('')}</div><div class="xl">Year of first visit</div><div class="ytip" hidden></div>`:'<div class="sub">No trips yet</div>'}</div></div>`;
 }
 function bindYChart(root){ const ch=root.querySelector('.ychart'); if(!ch) return; const tip=ch.querySelector('.ytip');
@@ -1369,12 +1392,34 @@ function pkSearch(q){ const box=$('#pkRes'); if(!box) return; q=q.trim().toLower
   box.querySelectorAll('.pkres').forEach(b=>b.onclick=()=>{ pickToggle(b.dataset.c); const q=$('#pkQ'); q.value=''; box.innerHTML=''; q.focus(); }); }
 const needBorn = () => !(ALLU.find(x=>x.id===ME)||{}).born;
 function bornNag(){ const pb=$('#pkBorn'); toast('Pick your birth country first'); if(pb){ pb.classList.add('bad'); pb.focus(); } }
+// First-run onboarding: 1) pick your color (themes the rest of onboarding + app) 2) pick an avatar (built-in set, no upload) 3) countries 4) details. Saved to the profile.
+const ONBS='atlas.onbStyle';
+function showOnbStyle(step){ if(PICK) endPick(); const u=user(ME), taken={}; ALLU.filter(x=>x.id!==ME).forEach(x=>taken[x.color.toLowerCase()]=x.name);
+  const theme=c=>document.documentElement.style.setProperty('--jeff', LT(c));
+  if(step==='color'){
+    openSheet(`<div class="pkstep">Step 1 of 4</div><h2>Welcome to Atlas! Pick your color</h2><div class="sub">It colors your map and the app. Change it anytime in Profile.</div>
+     <div class="swatches onbsw2">${PALETTE.map(c=>{ const t=taken[c.toLowerCase()]; return `<button class="sw${u.color.toLowerCase()===c?' on':''}${t?' taken':''}" data-c="${c}" style="--c:${LT(c)}" ${t?`disabled title="Taken by ${esc(t)}" aria-label="${c}, taken by ${esc(t)}"`:`aria-label="${c}"`}></button>`; }).join('')}</div>
+     <button class="btn" id="onbNext">Next</button>`,'full onb1');
+    body.querySelectorAll('.sw:not([disabled])').forEach(b=>b.onclick=()=>{ user(ME).color=b.dataset.c; theme(b.dataset.c); save(); body.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b)); });
+    $('#onbNext').onclick=()=>{ location.hash='#/start/avatar'; }; return; }
+  const cur=localStorage.getItem('atlas.avatar')||'';
+  openSheet(`<div class="pkstep">Step 2 of 4</div><h2>Pick your avatar</h2><div class="sub">How friends see you on Atlas.</div>
+   <div class="pfav"><div class="av" style="background:${avBg(u)}">${avIn(u,0)}</div></div>
+   <div class="avpick">${[...AVATARS,...AVICONS].map(k=>`<button class="avo${cur===k?' on':''}" data-a="${k}"><img src="${avSrc(k)}" style="background:${u.color}" alt="${k}"></button>`).join('')}</div>
+   <button class="btn" id="onbNext">Next</button><button class="btn ghost" id="onbBack">‹ Back</button>`,'full');
+  body.querySelectorAll('.avo').forEach(b=>b.onclick=()=>{ localStorage.setItem('atlas.avatar',b.dataset.a); if(typeof preAv==='function') preAv(); body.querySelectorAll('.avo').forEach(x=>x.classList.toggle('on',x===b)); const pa=body.querySelector('.pfav'); if(pa) pa.innerHTML=`<div class="av" style="background:${avBg(user(ME))}">${avIn(user(ME),0)}</div>`; });
+  $('#onbBack').onclick=()=>{ location.hash='#/start/color'; };
+  $('#onbNext').onclick=()=>{ localStorage.setItem(ONBS,'1'); save(); refresh(); location.hash='#/start/pick'; };
+}
 function showStart(step){
+  const first0=!S.trips.some(t=>t.user===ME);
+  if(step==='color'||step==='avatar') return showOnbStyle(step);
+  if(!step && first0 && !localStorage.getItem(ONBS) && !localStorage.getItem('atlas.onb')) return location.replace('#/start/color');
   if(step==='details' && needBorn()) step='';
   if(step==='details' && PICK && PICK.size) return startDetails();
   if(!PICK) PICK=new Set(); document.body.classList.add('picking'); pickLayer();
   const first=!S.trips.some(t=>t.user===ME);
-  openSheet(`<div class="pkstep">Step 1 of 2</div><h2>${first?'Welcome to Atlas! Where have you been?':'Add countries fast'}</h2>
+  const ob=first&&localStorage.getItem(ONBS); openSheet(`<div class="pkstep">${ob?'Step 3 of 4':'Step 1 of 2'}</div><h2>${first?(ob?'Where have you been?':'Welcome to Atlas! Where have you been?'):'Add countries fast'}</h2>
    <div class="sub">Search, or tap countries on the map. Details like dates and places are optional.</div>
    ${needBorn()?`<label class="pkborn" for="pkBorn"><span>Where were you born? <em>required</em></span><select id="pkBorn" class="bornsel"><option value="">Pick your birth country…</option>${countryOptions('').replace(/ selected/g,'')}</select></label>`:''}
    <div class="pksearch">${ico('globe',18,2.2)}<input id="pkQ" type="search" placeholder="Search a country…" autocomplete="off"></div><div id="pkRes"></div>
@@ -1392,9 +1437,9 @@ const yrStart = (yr, d) => !yr ? d : String(d).slice(0,4)===String(yr) ? d : yr+
 function startDetails(){
   const l=[...PICK], U=lv=>lv?[['m','months'],['y','years']]:[['w','weeks'],['m','months']];
   const opts=lv=>U(lv).map(([v,t])=>`<option value="${v}"${v===(lv?'y':'w')?' selected':''}>${t}</option>`).join('');
-  openSheet(`<div class="pkstep">Step 2 of 2 · optional</div><h2>Any details?</h2><div class="sub">How long you stayed, or mark where you lived. Defaults are fine, edit later anytime.</div>
+  openSheet(`<div class="pkstep">${!S.trips.some(t=>t.user===ME)&&localStorage.getItem(ONBS)?'Step 4 of 4':'Step 2 of 2'} · optional</div><h2>Any details?</h2><div class="sub">How long you stayed, or mark where you lived. Defaults are fine, edit later anytime.</div>
    <div class="pkdet">${l.map(c=>`<div class="card pkd" data-c="${c}"><div class="row">${flagImg(c,26)}<b>${esc(cname(c))}</b></div><div class="pkf"><input type="number" class="pkn" min="1" step="1" value="1" inputmode="numeric" aria-label="How long"><select class="pku" aria-label="Unit">${opts(false)}</select><label class="pkl"><input type="checkbox" class="pklv"> Lived here</label><select class="pky" aria-label="Year you first went">${yrOpts()}</select></div></div>`).join('')}</div>
-   <button class="btn" id="pkSave">Save ${l.length} ${l.length===1?'country':'countries'}</button><button class="btn ghost" id="pkBack">‹ Back to picking</button>`, 'full pick');
+   <button class="btn" id="pkSave">Save ${l.length} ${l.length===1?'country':'countries'}</button><button class="btn ghost" id="pkBack">‹ Back to picking</button>`, 'full pick pkdetails');
   body.querySelectorAll('.pklv').forEach(cb=>cb.onchange=()=>{ const d=cb.closest('.pkd'); d.querySelector('.pku').innerHTML=opts(cb.checked); d.querySelector('.pkn').value=1; });
   $('#pkBack').onclick=()=>location.hash='#/start';
   $('#pkSave').onclick=()=>{ const today=new Date().toISOString().slice(0,10); const ts=[...body.querySelectorAll('.pkd')].map((d,i)=>{ const lv=d.querySelector('.pklv').checked, v=Math.max(1,+d.querySelector('.pkn').value||1), u=d.querySelector('.pku').value, yr=d.querySelector('.pky').value;
@@ -1415,7 +1460,7 @@ function countryEdit(code){
   const sel = myPlaces(code), G = siteGroupItems(code, sel), p = placesOf(code), Y0 = mine.length ? +String(mine[0].start).slice(0,4) : null;
   const s2 = (cls, list, v) => `<select class="pku ${cls}">${list.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('')}</select>`;
   const on = ([n,x]) => x ? extraOf(code,x).has(n) : hasPlace(code,sel,n);
-  const chip = (it,T) => { const [n,x]=it; return `<button type="button" class="pcard${x?' xch':''}${on(it)?' on':''}" ${x?`data-x="${esc(n)}" data-k="${x}"`:`data-p="${esc(n)}"`} style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span><span class="pnm">${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' ⭐':''}</span></button>`; };
+  const chip = (it,T) => { const [n,x]=it; return `<button type="button" class="pcard${x?' xch':''}${on(it)?' on':''}" ${x?`data-x="${esc(n)}" data-k="${x}"`:`data-p="${esc(n)}"`} style="--c:${T.c};--l:${mix(T.c,.85)};--d:${dark(T.c)}"><span class="pchk">✓</span><span class="pnm">${esc(ptxt(n))}${(p.iconic||[]).includes(n)?' '+(window.ATLAS_RI?ATLAS_RI('star',15):''):''}</span></button>`; };
   const grp = ([k,lbl]) => { const l=G[k], T=k==='Terr'?TERRT:TYPES[k==='Nature'?'Parks & nature':k]; if(!l.length && k!=='City') return '';
     return `<div class="onbg" data-k="${k}"><div class="onbgh"><h3 class="lbl">${lbl} <em class="cnt">${l.length}</em></h3>${l.length?'<button type="button" class="chip oall">Select all</button>':''}</div>${k==='City'?`<div class="pksearch onbcq">${ico('globe',16,2.2)}<input type="search" class="cq" placeholder="Search cities" autocomplete="off"></div><div class="cres"></div>`:k==='UNESCO'&&l.length>6?grpSearchHTML(k,code):''}<div class="pchips">${l.map(it=>chip(it,T)).join('')}</div></div>`; };
   openSheet(`<h2>${mine.length?'Edit trips':'Log a trip'}</h2><div class="sub">Rough is fine. A country can have both.</div>
@@ -1474,29 +1519,39 @@ function countryEdit(code){
 // Single taps never pop the deck: newly marked places queue (localStorage); from the next calendar day a small "N places to rate" pill opens a batched deck.
 const RQK='atlas.rateq', today=()=>{ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 const rqLoad=()=>{ try{ return JSON.parse(localStorage.getItem(RQK))||[]; }catch(e){ return []; } }, rqSave=q=>localStorage.setItem(RQK,JSON.stringify(q));
-function rqLive(){ if(!window.AtlasRate) return []; return rqLoad().filter(x=>!AtlasRate.get(x.c,x.n) && (x.k ? extraOf(x.c,x.k).has(x.n) : hasPlace(x.c, myPlaces(x.c, ME), x.n))); }
+function rqLive(){ if(!window.AtlasRate) return []; const sn=new Set(); return rqLoad().filter(x=>{ const id=x.c+'|'+canonOf(x.c,x.n); if(sn.has(id)) return false; sn.add(id); return true; }).filter(x=>!AtlasRate.get(x.c,x.n) && (x.k ? extraOf(x.c,x.k).has(x.n) : hasPlace(x.c, myPlaces(x.c, ME), x.n))); }
 // 'Ask me to rate' setting: 'each' (default) opens one deck of every unrated place right after logging; 'daily' asks once at the start of the day for what was logged before today.
 const RMK='atlas.rateMode', rateMode=()=>localStorage.getItem(RMK)==='daily'?'daily':'each';
-const rqAdd=(code,n,k)=>{ if(!window.AtlasRate || !n || AtlasRate.get(code,n)) return; const q=rqLoad(); if(!q.some(x=>x.c===code&&x.n===n)){ q.push({c:code,n,k:k||'',d:today()}); rqSave(q); } };
-let RATET=null; const rateSoon=ms=>{ clearTimeout(RATET); RATET=setTimeout(()=>{ if(document.getElementById('rateDeck')||document.getElementById('onb')) return rateBadge(); ratePrompt(); }, ms); };
-function ratePrompt(){ const due=rateDue(); if(!due.length) return rateBadge(); let p=document.getElementById('ratePrompt'); if(!p){ p=document.createElement('div'); p.id='ratePrompt'; p.setAttribute('role','dialog'); document.body.appendChild(p); }
-  const n=due.length, last=due[due.length-1]; p.innerHTML=`<b>Rate ${n===1?esc(ptxt(last.n)):n+' places'} now?</b><div class="rpb"><button type="button" class="rpl">Later</button><button type="button" class="rpy">⭐ Rate now</button></div>`;
-  const x=()=>{ p.remove(); rateBadge(); }; p.querySelector('.rpl').onclick=x; p.querySelector('.rpy').onclick=()=>{ p.remove(); openRateQueue(); }; clearTimeout(p._t); p._t=setTimeout(()=>{ if(p.isConnected) x(); },9000); }
+const rqAdd=(code,n,k)=>{ if(!window.AtlasRate || !n || AtlasRate.get(code,n)) return; const q=rqLoad(); if(!q.some(x=>x.c===code&&canonOf(code,x.n)===canonOf(code,n))){ q.push({c:code,n,k:k||'',d:today()}); rqSave(q); } };
+// Never prompt while the user is picking places/countries (onboarding picker, add/edit trip); 'Later' snoozes the prompt for 4 hours.
+const RSK='atlas.rateSnooze', rateSnoozed=()=>Date.now() < (+localStorage.getItem(RSK)||0), ratePicking=()=>!!document.getElementById('onb') || ['start','add','edit'].includes(location.hash.replace(/^#\/?/,'').split('/')[0]);
+let RATET=null; const rateSoon=ms=>{ clearTimeout(RATET); RATET=setTimeout(()=>{ if(document.getElementById('rateDeck')||ratePicking()||rateSnoozed()) return rateBadge(); ratePrompt(); }, ms); };
+addEventListener('hashchange', ()=>{ const p=document.getElementById('ratePrompt'); if(p && ratePicking()) p.remove(); });
+function ratePrompt(){ if(ratePicking()||rateSnoozed()) return rateBadge(); const due=rateDue(); if(!due.length) return rateBadge(); let p=document.getElementById('ratePrompt'); if(!p){ p=document.createElement('div'); p.id='ratePrompt'; p.setAttribute('role','dialog'); document.body.appendChild(p); }
+  const n=due.length, last=due[due.length-1]; p.innerHTML=`<b>Rate ${n===1?esc(ptxt(last.n)):n+' places'} now?</b><div class="rpb"><button type="button" class="rpl">Later</button><button type="button" class="rpy">${(window.ATLAS_RI?ATLAS_RI('star',15):'')} Rate now</button></div>`;
+  const x=()=>{ p.remove(); rateBadge(); }; p.querySelector('.rpl').onclick=()=>{ localStorage.setItem(RSK, String(Date.now()+4*3600e3)); x(); }; p.querySelector('.rpy').onclick=()=>{ p.remove(); openRateQueue(); }; clearTimeout(p._t); p._t=setTimeout(()=>{ if(p.isConnected) x(); },9000); }
 function rateNew(code, n, k){ rqAdd(code,n,k); if(rateMode()==='each') rateSoon(2500); rateBadge(); }
 function rateDue(){ if(rateMode()==='each') return rqLive(); const t=today(); return rqLive().filter(x=>x.d<t); }
 function rateBadge(){ let b=document.getElementById('rateBadge'); const due=(typeof RO==='function'&&RO())?[]:rateDue();
   if(!due.length || document.getElementById('rateDeck') || document.getElementById('onb')){ if(b) b.remove(); return; }
   if(!b){ b=document.createElement('button'); b.type='button'; b.id='rateBadge'; b.onclick=openRateQueue; document.body.appendChild(b); }
-  b.innerHTML=`<span class="rbs">⭐</span>${due.length} place${due.length===1?'':'s'} to rate`; }
+  b.innerHTML=`<span class="rbs">${(window.ATLAS_RI?ATLAS_RI('star',15):'')}</span>${due.length} place${due.length===1?'':'s'} to rate`; }
 const rateSym = t => { const k=t==='City'?'City':t==='UNESCO'?'UNESCO':'National park', c=(TYPES[t]||TYPES['Parks & nature']).c; return 'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="${c}"/><g transform="translate(5.5 5.5) scale(.54)" color="#fff">${SYM[k]}</g></svg>`); };
 // The place's own art: territory illustration, city badge, UNESCO / park badge. Never the parent country's banner.
+// City badge lookup tolerant of display variants: "Washington, D.C." -> Washington, "New York City" -> New York, accents.
+function cityFile(code, n){ const I=window.CITYIMG||{}; if(!n) return ''; if(I[code+'|'+n]) return I[code+'|'+n];
+  const f=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const AL={'CHE|Old Bern':'Bern','IND|New Delhi':'Delhi','SOM|Mogadishu Old Town':'Mogadishu','SOL|Berbera Old Town':'Berbera','SAH|Dakhla Old Town':'Dakhla','CYN|North Nicosia':'Nicosia'}; if(AL[code+'|'+n]) n=AL[code+'|'+n];
+  const v=[n, n.split(',')[0], n.replace(/\s+(City|D\.?C\.?)$/i,''), n.split(',')[0].replace(/\s+City$/i,'')].map(f);
+  if(!cityFile.ix||cityFile.src!==I){ cityFile.src=I; cityFile.ix={}; Object.keys(I).forEach(k=>{ const i=k.indexOf('|'); cityFile.ix[k.slice(0,i)+'|'+f(k.slice(i+1))]=I[k]; }); }
+  for(const x of v){ const hit=cityFile.ix[code+'|'+x]; if(hit) return hit; } return ''; }
 function rateArt(code, n){ if(isTerrPlace(code,n)) return terrArt(n);
-  const ci=(window.CITYIMG||{})[code+'|'+n], t=typeOf(code,n); if(t==='City'&&ci) return 'assets/citybadges/'+ci;
+  const ci=cityFile(code,n), t=typeOf(code,n); if(t==='City'&&ci) return 'assets/citybadges/'+ci;
   const R=siteRows(), off=Object.keys(aliasOf(code)).find(o=>aliasOf(code)[o]===n), r=R[n]||(off&&R[off]); if(r&&r.ico) return badgeSrc(r.ico);
   const pb=(window.PLACE_BADGES||{})[n]; if(pb) return badgeSrc(pb); if(ci) return 'assets/citybadges/'+ci;
   if(code==='USA'&&isNatPark(code,n)) return badgeSrc(npIcon(n));
   return rateSym(t); }
-const rateH = () => ({typeOf, cname, iso2, bannerUrl, ptxt, npIcon, avSrc, art:rateArt, sym:g=>g==='City'?rateSym('City'):g==='UNESCO'?rateSym('UNESCO'):g==='Nature'?rateSym('Parks & nature'):'', isTerr:isTerrPlace, me:user(ME), countries:allCountries().filter(c=>stats(ME,c)).length, nplaces:S.trips.filter(t=>t.user===ME).reduce((a,t)=>a+(t.places||[]).length,0)});
+const rateH = () => ({typeOf, cname, iso2, bannerUrl, ptxt, npIcon, avSrc, art:rateArt, sym:g=>g==='City'?rateSym('City'):g==='UNESCO'?rateSym('UNESCO'):g==='Nature'?rateSym('Parks & nature'):'', isTerr:isTerrPlace, terrFlag:terrFlagSrc, me:user(ME), countries:allCountries().filter(c=>stats(ME,c)).length, nplaces:S.trips.filter(t=>t.user===ME).reduce((a,t)=>a+(t.places||[]).length,0)});
 // One deck with every place waiting to be rated, across all countries.
 function openRateQueue(){ clearTimeout(RATET); const due=rateDue(); if(!due.length) return rateBadge();
   const b=document.getElementById('rateBadge'); if(b) b.remove();
@@ -1504,19 +1559,41 @@ function openRateQueue(){ clearTimeout(RATET); const due=rateDue(); if(!due.leng
   AtlasRate.open({groups, mode:'place', onClose:()=>rateBadge(), h:rateH()}); }
 function flushRate(){}
 // Persistent 'To rate' backlog: every place I've logged that has no rating yet, rateable anytime.
-function rateBacklog(){ if(!window.AtlasRate) return []; const out=[], seen=new Set(), add=(c,n,k)=>{ const id=c+'|'+n; if(!n||seen.has(id)||AtlasRate.get(c,n)) return; seen.add(id); out.push({c,n,k:k||''}); };
+function rateBacklog(){ if(!window.AtlasRate) return []; const out=[], seen=new Set(), add=(c,n,k)=>{ const id=c+'|'+canonOf(c,n); if(!n||seen.has(id)||AtlasRate.get(c,n)) return; seen.add(id); out.push({c,n,k:k||''}); };
   [...new Set(S.trips.filter(t=>t.user===ME).map(t=>t.country))].forEach(c=>{ myPlaces(c,ME).forEach(n=>add(c,n)); ['np','nat'].forEach(k=>extraOf(c,k).forEach(n=>add(c,n,k))); });
   return out; }
 function openRateList(list){ if(!list.length) return; const cs=[...new Set(list.map(x=>x.c))], groups=cs.map(c=>{ const g=list.filter(x=>x.c===c); return {code:c, places:g.filter(x=>!x.k).map(x=>x.n), extras:g.filter(x=>x.k).map(x=>[x.n,x.k])}; });
   AtlasRate.open({groups, mode:'place', onClose:()=>{ rateBadge(); syncToRate(); if(/^#\/torate/.test(location.hash)) showToRate(); }, h:rateH()}); }
 function syncToRate(){ const a=document.querySelector('#nav a[data-r="profile"]'); if(!a) return; const n=(typeof RO==='function'&&RO())?0:rateBacklog().length; let c=a.querySelector('.trchip'); if(!n){ if(c) c.remove(); return; } if(!c){ c=document.createElement('span'); c.className='trchip'; a.appendChild(c); } c.textContent=''; c.title=n+' to rate'; c.setAttribute('aria-label',n+' to rate'); }
-function showToRate(){ const l=rateBacklog(), cs=[...new Set(l.map(x=>x.c))].sort((a,b)=>cname(a).localeCompare(cname(b)));
-  openSheet(`<h2>To rate</h2><div class="sub">${l.length?`${pl(l.length,'place')} to rate. Tap one, or rate them all.`:'Nothing left to rate. New places land here until you rate them.'}</div>${l.length?`<button class="btn" id="trAll">⭐ Rate all ${l.length}</button>`:''}<div class="trlist">${cs.map(c=>`<h3 class="trh">${flagImg(c,18)} ${esc(cname(c))}<em>${l.filter(x=>x.c===c).length}</em></h3>${l.filter(x=>x.c===c).map(x=>`<button type="button" class="trrow" data-c="${c}" data-n="${esc(x.n)}" data-k="${x.k}"><img src="${esc(rateArt(c,x.n))}" alt=""><span>${esc(ptxt(x.n))}</span><i>Rate ›</i></button>`).join('')}`).join('')}</div>`,'full');
+// Rate screen: 'To rate' on top, 'Your ratings' below; both collapsible, filtered by category. Past ratings change in place.
+let RTCAT='all'; const RTOPEN={todo:true, done:true}; let RTEDIT='';
+const RTCATS=[['all','All'],['City','Cities'],['UNESCO','UNESCO'],['Nature','Parks & nature'],['Territory','Territories']];
+function rateMine(){ if(!window.AtlasRate) return []; const all=AtlasRate.all(), out=[];
+  Object.keys(all).forEach(k=>{ const i=k.indexOf('|'), c=k.slice(0,i), n=k.slice(i+1); if(c&&n) out.push({c,n,v:all[k]}); }); return out; }
+function showToRate(){ const R=window.AtlasRate, RH=rateH(), CC={}, cat=x=>CC[x.c+'|'+x.n]||(CC[x.c+'|'+x.n]=(R&&R.cat?R.cat(x.c,x.n,x.k,RH):'')||'Nature');
+  const todoAll=rateBacklog(), doneAll=rateMine(), cats=RTCATS.filter(([k])=>k==='all'||todoAll.concat(doneAll).some(x=>cat(x)===k));
+  if(!cats.some(([k])=>k===RTCAT)) RTCAT='all';
+  const f=l=>RTCAT==='all'?l:l.filter(x=>cat(x)===RTCAT), l=f(todoAll), d=f(doneAll);
+  const byC=(arr,row)=>[...new Set(arr.map(x=>x.c))].sort((a,b)=>cname(a).localeCompare(cname(b))).map(c=>`<h3 class="trh">${flagImg(c,18)} ${esc(cname(c))}<em>${arr.filter(x=>x.c===c).length}</em></h3>${arr.filter(x=>x.c===c).sort((a,b)=>ptxt(a.n).localeCompare(ptxt(b.n))).map(row).join('')}`).join('');
+  const sec=(k,t,n,inner)=>`<button type="button" class="bsec bsect rtsec${RTOPEN[k]?' open':''}" data-s="${k}" aria-expanded="${!!RTOPEN[k]}"><span>${t} <em>${n}</em></span><span class="bsecchev">›</span></button>${RTOPEN[k]?`<div class="rtbody">${inner}</div>`:''}`;
+  const todoRow=x=>`<button type="button" class="trrow" data-c="${x.c}" data-n="${esc(x.n)}" data-k="${x.k}"><img src="${esc(rateArt(x.c,x.n))}" alt=""><span>${esc(ptxt(x.n))}</span><i>Rate ›</i></button>`;
+  const V=['love','rec','neutral','no'], id=x=>x.c+'|'+x.n;
+  const doneRow=x=>{ const ed=RTEDIT===id(x); return `<div class="rtdone${ed?' ed':''}"><button type="button" class="trrow rtr" data-id="${esc(id(x))}" aria-expanded="${ed}"><img src="${esc(rateArt(x.c,x.n))}" alt=""><span>${esc(ptxt(x.n))}</span><i class="rtv rtv-${x.v}">${R.ICO[x.v]||''} ${R.LBL[x.v]||''}</i></button>${ed?`<div class="rtpick">${V.map(v=>`<button type="button" class="${v===x.v?'on':''}" data-id="${esc(id(x))}" data-v="${v}">${R.ICO[v]}<small>${R.LBL[v]}</small></button>`).join('')}</div>`:''}</div>`; };
+  const sc=body&&body.scrollTop;
+  openSheet(`<h2>Rate</h2><div class="sub">${todoAll.length?`${pl(todoAll.length,'place')} to rate.`:'Nothing left to rate.'} Tap a past rating to change it.</div>
+   <div class="seg rtcat">${cats.map(([k,t])=>`<button type="button" data-k="${k}" class="${RTCAT===k?'on':''}">${t}</button>`).join('')}</div>
+   ${sec('todo','To rate',l.length,l.length?`<button class="btn" id="trAll">${(window.ATLAS_RI?ATLAS_RI('star',15):'')} Rate all ${l.length}</button><div class="trlist">${byC(l,todoRow)}</div>`:`<div class="sub rtnone">${todoAll.length?'Nothing to rate in this category.':'Nothing left to rate. New places land here until you rate them.'}</div>`)}
+   ${sec('done','Your ratings',d.length,d.length?`<div class="trlist">${byC(d,doneRow)}</div>`:`<div class="sub rtnone">No ratings${RTCAT==='all'?' yet':' in this category'}.</div>`)}`,'full');
+  if(sc) body.scrollTop=sc;
+  body.querySelectorAll('.rtcat button').forEach(b=>b.onclick=()=>{ RTCAT=b.dataset.k; RTEDIT=''; showToRate(); });
+  body.querySelectorAll('.rtsec').forEach(b=>b.onclick=()=>{ RTOPEN[b.dataset.s]=!RTOPEN[b.dataset.s]; showToRate(); });
   const b=$('#trAll'); if(b) b.onclick=()=>openRateList(l);
-  body.querySelectorAll('.trrow').forEach(r=>r.onclick=()=>openRateList([{c:r.dataset.c,n:r.dataset.n,k:r.dataset.k}])); }
+  body.querySelectorAll('.trrow:not(.rtr)').forEach(r=>r.onclick=()=>openRateList([{c:r.dataset.c,n:r.dataset.n,k:r.dataset.k}]));
+  body.querySelectorAll('.rtr').forEach(r=>r.onclick=()=>{ RTEDIT=RTEDIT===r.dataset.id?'':r.dataset.id; showToRate(); });
+  body.querySelectorAll('.rtpick button').forEach(p=>p.onclick=()=>{ const k=p.dataset.id, i=k.indexOf('|'); R.set(k.slice(0,i),k.slice(i+1),p.dataset.v); RTEDIT=''; toast('Rating updated'); showToRate(); syncToRate(); rateBadge(); }); }
 addEventListener('hashchange',()=>setTimeout(syncToRate,300)); setTimeout(syncToRate,2600);
 // Once a day: at the start of the day, open the deck for everything logged before today.
-function rateDaily(){ if(rateMode()!=='daily' || document.getElementById('onb') || document.getElementById('rateDeck')) return; const t=today(); if(localStorage.getItem('atlas.rateAsked')===t || !rateDue().length) return; localStorage.setItem('atlas.rateAsked',t); openRateQueue(); }
+function rateDaily(){ if(rateMode()!=='daily' || ratePicking() || rateSnoozed() || document.getElementById('rateDeck')) return; const t=today(); if(localStorage.getItem('atlas.rateAsked')===t || !rateDue().length) return; localStorage.setItem('atlas.rateAsked',t); openRateQueue(); }
 addEventListener('hashchange',()=>setTimeout(rateBadge,300)); setTimeout(rateBadge,2500); setTimeout(rateDaily,3000); setInterval(()=>{ rateBadge(); rateDaily(); },60000);
 function rateAfterSave(code, places, start){ if(!window.AtlasRate) return; (places||[]).forEach(n=>rqAdd(code,n)); ['np','nat'].forEach(k=>extraOf(code,k).forEach(n=>rqAdd(code,n,k)));
   if(rateMode()==='each') rateSoon(600); else rateBadge(); }
@@ -1536,16 +1613,20 @@ function showAdd(pre){
   addMode==='manual' ? manualForm(pre, EDIT) : addMode==='tl' ? timelineForm() : scanForm();
 }
 function manualForm(pre, prefill){
-  const code = pre || (prefill&&prefill.country) || 'ITA';
+  const code = pre || (prefill&&prefill.country) || '';
   const box = $('#addBody');
-  box.innerHTML = `<div class="fcard"><label for="fCountry">Country</label><select id="fCountry">${countryOptions(code)}</select></div>
-   <div class="fcard"><label for="fWeeks" id="fLenL">How long</label><div class="frow"><input type="number" id="fWeeks" min="0.1" step="0.5" value="${(prefill&&prefill.weeks)||1}" inputmode="decimal"><select id="fUnit"></select></div>
-    <label class="fcheck"><input type="checkbox" id="fLived"><span class="box">✓</span><span><b>Lived here</b><small>Count it as time living in the country, in months or years</small></span></label></div>
+  box.innerHTML = `<div class="fcard"><label for="fCountry">Country</label><select id="fCountry"><option value="" disabled${code?'':' selected'}>Choose a country</option>${countryOptions(code)}</select></div>
+   <div class="fcard" id="fTripC"><label for="fWeeks" id="fLenL">How long</label><div class="frow"><input type="number" id="fWeeks" min="0.1" step="0.5" value="${(prefill&&prefill.weeks)||1}" inputmode="decimal"><select id="fUnit"><option value="d">days</option><option value="w" selected>weeks</option></select></div>
+    <div id="fTimesC"><label for="fTimes">Times visited</label><div class="frow ftimes"><button type="button" class="ftb" data-d="-1" aria-label="One fewer trip">−</button><input type="number" id="fTimes" min="1" max="50" step="1" value="1" inputmode="numeric"><button type="button" class="ftb" data-d="1" aria-label="Add another trip">+</button><span class="ftl">trip</span></div><small class="fth">Been more than once? Each visit counts as its own trip.</small></div></div>
+   <div class="fcard" id="fLivedC"><label class="fcheck"><input type="checkbox" id="fLived"><span class="box">✓</span><span><b>Lived here</b><small>Count it as time living in the country, in months or years</small></span></label>
+    <div class="frow" id="fLvRow" style="display:none"><input type="number" id="fLvN" min="1" step="1" value="1" inputmode="decimal" aria-label="How long you lived there"><select id="fLvU"><option value="m">months</option><option value="y" selected>years</option></select></div></div>
    <div class="fcard"><label for="fYear">Year you first went <small style="font-weight:600;color:var(--soft)">optional</small></label><select id="fYear">${yrOpts(prefill&&(prefill.year||(prefill.start&&String(prefill.start).slice(0,4)))||null).replace('>Year you first went<','>Not set<')}</select></div>
    <div class="fcard fpl"><label>Places visited</label><div id="fPlaces"></div></div>
    <button class="btn" id="fSave">Save trip</button><div id="fPreview" class="sub" style="margin-top:10px;text-align:center"></div>`;
   const draw = () => {
-    const c = $('#fCountry').value, p = placesOf(c);
+    const c = $('#fCountry').value; $('#fSave').disabled = !c;
+    if(!c){ $('#fPlaces').innerHTML = '<div class="sub" style="width:100%">Choose a country to pick places.</div>'; return; }
+    const p = placesOf(c);
     $('#fPlaces').innerHTML = placeCards(c, new Set(prefill&&prefill.places||[]));
     const tg = ch => { ch.classList.toggle('on'); ch.classList.remove('pop'); void ch.offsetWidth; ch.classList.add('pop'); };
     $('#fPlaces').querySelectorAll('.pcard').forEach(ch=>ch.onclick=()=>tg(ch));
@@ -1553,20 +1634,29 @@ function manualForm(pre, prefill){
     if(!PLACES[c]) $('#fPlaces').insertAdjacentHTML('beforeend','<div class="sub" style="width:100%">Placeholder list for this country (real lists coming).</div>');
   };
   const lv = () => $('#fLived').checked;
-  const units = () => { $('#fUnit').innerHTML = (lv()?[['m','months'],['y','years']]:[['w','weeks'],['m','months']]).map(([v,l],i)=>`<option value="${v}"${i===(lv()?1:0)?' selected':''}>${l}</option>`).join(''); $('#fWeeks').value = 1; $('#fLenL').textContent = lv()?'How long you lived there':'How long'; if(!(prefill&&prefill.id)) $('#fSave').textContent = lv()?'Save lived here':'Save trip'; };
+  const units = () => { $('#fLvRow').style.display = lv() ? '' : 'none'; $('#fTripC').style.display = lv() ? 'none' : ''; $('#fTimesC').style.display = lv()||(prefill&&prefill.id) ? 'none' : ''; tl(); };
+  const nT = () => lv()||(prefill&&prefill.id) ? 1 : Math.min(50,Math.max(1,Math.round(+$('#fTimes').value||1)));
+  const tl = () => { const n=nT(); $('.ftl').textContent = n===1?'trip':'trips'; $('#fLenL').textContent = n>1?'How long each trip':'How long'; if(!(prefill&&prefill.id)) $('#fSave').textContent = lv()?'Save lived here':n>1?`Save ${n} trips`:'Save trip'; };
+  $('#fTimes').oninput = tl; $('#fTimes').onchange = () => { $('#fTimes').value = nT(); tl(); };
+  body.querySelectorAll('.ftb').forEach(b=>b.onclick=()=>{ $('#fTimes').value = Math.min(50,Math.max(1,nT()+(+b.dataset.d))); tl(); });
   $('#fLived').onchange = units; units();
-  if(prefill && prefill.id){ if(prefill.lived){ $('#fLived').checked=true; units(); const y=prefill.lived%12===0; $('#fUnit').value=y?'y':'m'; $('#fWeeks').value=y?prefill.lived/12:prefill.lived; } else { const w=+prefill.weeks||1, m=w>=8&&Math.abs(w/4.35-Math.round(w/4.35))<0.05; $('#fUnit').value=m?'m':'w'; $('#fWeeks').value=m?Math.round(w/4.35):+w.toFixed(1); } $('#fSave').textContent='Save changes'; }
-  $('#fCountry').onchange = draw; draw();
+  if(prefill && prefill.id){ if(prefill.lived){ $('#fLived').checked=true; units(); const y=prefill.lived%12===0; $('#fLvU').value=y?'y':'m'; $('#fLvN').value=y?prefill.lived/12:prefill.lived; } else { const w=+prefill.weeks||1, dd=Math.max(1,Math.round(w*7)), wk=dd%7===0; $('#fUnit').value=wk?'w':'d'; $('#fWeeks').value=wk?dd/7:dd; } $('#fSave').textContent='Save changes'; }
+  // Picking a country first asks what this entry is: a trip, or somewhere you lived.
+  const kindMenu = () => { if(prefill&&prefill.id) return; const old=box.querySelector('.kmenu'); if(old) old.remove(); const fc=$('#fCountry').closest('.fcard');
+    fc.insertAdjacentHTML('afterend',`<div class="kmenu" role="menu"><button type="button" data-k="trip" role="menuitem">${ico('plane',16,2.4)}<span>Add trip</span></button><button type="button" data-k="lived" role="menuitem">${ico('house',16,2.4)}<span>I lived here</span></button></div>`);
+    const km=box.querySelector('.kmenu'); km.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{ $('#fLived').checked = bt.dataset.k==='lived'; units(); km.remove(); ($('#fLived').checked?$('#fLivedC'):$('#fTripC')).scrollIntoView({block:'nearest',behavior:'smooth'}); }); };
+  $('#fCountry').onchange = () => { draw(); if($('#fCountry').value) kindMenu(); }; draw(); if(code) kindMenu();
   $('#fSave').onclick = () => {
-    const t = {id:'t'+Date.now(), user:ME, country:normCode($('#fCountry').value), start:yrStart($('#fYear').value,(prefill&&prefill.start)||new Date().toISOString().slice(0,10)), ...($('#fYear').value?{year:+$('#fYear').value}:{}), ...(()=>{ const v=Math.max(0.1,+$('#fWeeks').value||1), u=$('#fUnit').value;
-        return lv() ? {weeks:0, lived:Math.max(1,Math.round(u==='y'?v*12:v))} : {weeks:+(u==='m'?v*4.35:v).toFixed(2)}; })(),
+    if(!$('#fCountry').value){ toast('Choose a country first'); $('#fCountry').focus(); return; }
+    const t = {id:'t'+Date.now(), user:ME, country:normCode($('#fCountry').value), start:yrStart($('#fYear').value,(prefill&&prefill.start)||new Date().toISOString().slice(0,10)), ...($('#fYear').value?{year:+$('#fYear').value}:{}), ...(()=>{ const v=Math.max(0.1,+$('#fWeeks').value||1), u=$('#fUnit').value, lvv=Math.max(0.1,+$('#fLvN').value||1);
+        return lv() ? {weeks:0, lived:Math.max(1,Math.round($('#fLvU').value==='y'?lvv*12:lvv))} : {weeks:+(u==='d'?v/7:v).toFixed(2)}; })(),
       places:[...$('#fPlaces').querySelectorAll('.pcard.on:not(.xch)')].map(c=>c.dataset.p)};
     S.extra=S.extra||{}; ['np','nat'].forEach(k=>{ const b=[...$('#fPlaces').querySelectorAll(`.xch[data-k="${k}"]`)]; if(b.length) S.extra[t.country+'|'+k]=b.filter(x=>x.classList.contains('on')).map(x=>x.dataset.x); });
     const before = board(t.country)[0], firstTime = t.user===ME && !stats(ME, t.country);
     if(EDIT){ t.id=EDIT.id; const i=S.trips.findIndex(x=>x.id===EDIT.id); EDIT=null; if(i>=0) S.trips[i]=t; else S.trips.push(t); save(); refresh(); toast('Trip updated'); location.hash='#/country/'+t.country; return; }
-    S.trips.push(t); save(); refresh();
+    const times = nT(); S.trips.push(t); for(let k=1;k<times;k++) S.trips.push({...t, id:t.id+'r'+k, places:[]}); save(); refresh();
     const after = board(t.country)[0];
-    toast(after.uid===t.user && (!before || before.uid!==t.user) ? `👑 ${dn(user(t.user))==="Me"?"You are":user(t.user).name+" is"} now the top explorer of ${cname(t.country)} in ${curG().name}!` : 'Trip saved');
+    toast(after.uid===t.user && (!before || before.uid!==t.user) ? `👑 ${dn(user(t.user))==="Me"?"You are":user(t.user).name+" is"} now the top explorer of ${cname(t.country)} in ${curG().name}!` : 'Trip saved'+(times>1?` · ${times} trips`:''));
     location.hash = (firstTime ? '#/new/' : '#/country/')+t.country;
     rateAfterSave(t.country, t.places, t.start);
   };
@@ -1680,6 +1770,19 @@ function badgeOwners(codes, name){ // users with a trip to one of these countrie
   return S.users.filter(u=>S.trips.some(t=>t.user===u.id && codes.includes(t.country) && (t.places||[]).some(p=>{ const q=bnorm(p); return q===nn || (q.length>=5 && (nn.includes(q) || q.includes(nn))); })));
 }
 const NP_WHC = {'Carlsbad Caverns':'Carlsbad Caverns National Park','Everglades':'Everglades National Park','Grand Canyon':'Grand Canyon National Park','Great Smoky Mountains':'Great Smoky Mountains National Park','Hawaiʻi Volcanoes':'Hawaii Volcanoes National Park','Mammoth Cave':'Mammoth Cave National Park','Mesa Verde':'Mesa Verde National Park','Olympic':'Olympic National Park','Redwood':'Redwood National and State Parks','Yellowstone':'Yellowstone National Park','Yosemite':'Yosemite National Park','Glacier':'Waterton Glacier International Peace Park','Glacier Bay':'Kluane / Wrangell-St. Elias / Glacier Bay / Tatshenshini-Alsek','Wrangell–St. Elias':'Kluane / Wrangell-St. Elias / Glacier Bay / Tatshenshini-Alsek'};
+// One linked place per real place: a park that is also a UNESCO site (or a curated name and its official UNESCO name) shares one rating.
+const CANON = {}; // code -> {name: canonicalName}
+function canonMap(code){ if(CANON[code]) return CANON[code]; const m={}, link=(a,b)=>{ if(!a||!b||a===b) return; const ra=m[a]||a, rb=m[b]||b; if(ra===rb) return; Object.keys(m).forEach(k=>{ if(m[k]===rb) m[k]=ra; }); m[rb]=ra; m[a]=ra; m[b]=ra; };
+  const ali=aliasOf(code); Object.keys(ali).forEach(off=>link(ali[off],off));
+  const whc=whcOf(code), same=(a,b)=>{ const x=pnorm(a), y=pnorm(b); return x===y || (x.length>=5 && y.length>=5 && (x.includes(y)||y.includes(x))); };
+  let pairs=[]; if(code==='USA') pairs=Object.entries(NP_WHC); else { const NP=(window.NAT_PARKS||{})[code]; if(NP) NP.list.forEach(p=>whc.filter(w=>same(p,w)).forEach(w=>pairs.push([p,w]))); }
+  const cnt=k=>pairs.filter(x=>x[k]===undefined).length, bw={}, bp={}; pairs.forEach(([p,w])=>{ bw[w]=(bw[w]||0)+1; bp[p]=(bp[p]||0)+1; });
+  pairs.filter(([p,w])=>bw[w]===1&&bp[p]===1).forEach(([p,w])=>link(p,w)); // one-to-one only: a UNESCO site spanning several parks stays separate
+  return CANON[code]=m; }
+const canonOf = (code, n) => (canonMap(code)[n]) || n;
+const canonGroup = (code, n) => { const m=canonMap(code), c=canonOf(code,n); return [c, ...Object.keys(m).filter(k=>m[k]===c&&k!==c)]; };
+window.ATLAS_CANON = { of:canonOf, group:canonGroup };
+if(window.AtlasRate && AtlasRate.migrate) setTimeout(()=>{ AtlasRate.migrate(); }, 0);
 // a park that is also a UNESCO site counts for both badges
 function badgeEarned(uid){ const npSel = uid===ME ? extraOf('USA','np') : new Set(), np = new Set(), un = new Set();
   (window.US_NP_GEO||[]).forEach(r=>{ if(npSel.has(r[0]) || badgeOwners(['USA'],r[0]).some(u=>u.id===uid)) np.add(r[0]); });
@@ -1727,11 +1830,12 @@ function showBadges(keep){
   const srt = grp ? [...list].sort((a,b)=>ckey(a).localeCompare(ckey(b)) || (badgeSort==='az'?0:(b.me-a.me)) || a.n.localeCompare(b.n)) : badgeSort==='az' ? [...list].sort((a,b)=>a.n.localeCompare(b.n)) : badgeSort==='country' ? [...list].sort((a,b)=>(a.where||'').localeCompare(b.where||'')||a.n.localeCompare(b.n)) : [...list.filter(x=>x.me), ...list.filter(x=>!x.me)];
   const lkey = x => { const c=(x.n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^(The)\s+/i,'')[0]||'#'; return /[a-z]/i.test(c)?c.toUpperCase():'#'; }, byN=(a,b)=>a.n.localeCompare(b.n), show = [...list.filter(x=>x.me).sort(byN), ...list.filter(x=>!x.me).sort((a,b)=>lkey(a).localeCompare(lkey(b))||byN(a,b))], got = list.filter(x=>x.me).length;
   const ctys = [...new Set(un.flatMap(x=>x.codes.map(normCode)))].map(c=>[c, cname(c)]).sort((a,b)=>a[1].localeCompare(b[1]));
+  const bsx=(k,t,n,inner,can)=>{ const c=can&&badgeOpen.has(k); return can?`<button type="button" class="bsec bsect${c?'':' open'}" data-x="${k}" aria-expanded="${!c}"><span>${t} <em>${n}</em></span><span class="bsecchev">›</span></button>${c?'':inner}`:`<h4 class="bsec">${t} <em>${n}</em></h4>${inner}`; };
   const npGot = np.filter(x=>x.me).length, unGot = un.filter(x=>x.me).length;
   openSheet(`<h2>Badge collection</h2><div class="sub">Collect a badge for every UNESCO World Heritage site and US National Park you visit.${ro?'':' Tap a badge to mark it visited.'} Parks that are also UNESCO sites count for both.</div>
    <h3 class="lbgh lbtop bsel"><button type="button" class="gpill" id="bTab" aria-haspopup="listbox" aria-expanded="false"><span>${badgeTab==='np'?'🌲 US National Parks':'🏛️ UNESCO'}</span><em class="bsn">${badgeTab==='np'?npGot+' / '+np.length:unGot+' / '+un.length}</em><svg class="gcar" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="gsw" id="bTabSw" role="listbox" hidden>${[['np','🌲 US National Parks',npGot+' / '+np.length],['un','🏛️ UNESCO',unGot+' / '+un.length]].map(([k,l,c])=>`<button type="button" role="option" data-b="${k}" class="${badgeTab===k?'on':''}"><span>${l}</span><em class="bsn">${c}</em>${badgeTab===k?'<b>✓</b>':''}</button>`).join('')}</div>
    
-   <div class="pgroup"><h3>${badgeTab==='np'?'🌲 US National Parks':'🏛️ UNESCO World Heritage'}${badgeCty&&badgeTab==='un'?' · '+esc(cname(badgeCty)):''}${(()=>{ const k=badgeTab==='np'?'np':'un', all=S.users.map(u=>badgeEarned(u.id)[k].size), me=badgeTab==='np'?npGot:unGot, pc=Math.ceil(100*(1+all.filter(n=>n>me).length)/all.length); return `<em>${got} / ${list.length}</em>`+(me?`<span class="bcpct">${ico('crown',12,2.4)}Top ${pc}%</span>`:''); })()}</h3><div class="bbar"><i style="width:${list.length?got/list.length*100:0}%"></i></div><div class="bsearch"><span class="bsi">🔎</span><input id="bQ" type="search" placeholder="${badgeTab==='np'?'Search parks':'Search sites or countries'}" value="${esc(badgeQ)}" autocomplete="off" aria-label="${badgeTab==='np'?'Search US National Parks':'Search UNESCO sites or countries'}">${badgeCty&&badgeTab==='un'?`<button class="bcty" id="bCtyX">${flagImg(badgeCty,16)} ${esc(cname(badgeCty))} ✕</button>`:''}</div>${(()=>{ const auto = !!qn || !!badgeCty, nm = badgeTab==='np'?'parks':'sites', vis=show.filter(x=>x.me), unx=show.filter(x=>!x.me); if(!show.length) return `<div class="sub" style="padding:16px 0">No ${nm} match.</div>`; if(badgeTab==='np'){ const sk=x=>{ const st=NP_ST[np.indexOf(x)]||''; return st.split(' · ')[0]; }, sn=k=>ST_FULL[k]||k, sf=k=>{ const a=k==='American Samoa'?'as':k==='US Virgin Islands'?'vi':'us-'+k.toLowerCase(); return `<img class="bstf" src="https://flagcdn.com/w40/${a}.png" alt="" width="20" height="14" loading="lazy">`; }; const sec=(arr,pre,def)=>{ const ks=[...new Set(arr.map(sk))].sort((a,b)=>sn(a).localeCompare(sn(b))); return ks.map(k=>{ const g=arr.filter(x=>sk(x)===k).sort(byN), o=auto||(def?!badgeOpen.has(pre+k):badgeOpen.has(pre+k)); return `<button type="button" class="bchead${o?' open':''}" data-k="${esc(pre+k)}">${sf(k)}<b>${esc(sn(k))}</b><em>${g.length}</em><span class="bchev">›</span></button><div class="bgrid"${o?'':' hidden'}>${o?g.map(x=>tok(x,show.indexOf(x))).join(''):''}</div>`; }).join(''); }; return `<h4 class="bsec">Explored <em>${vis.length}</em></h4>${vis.length?sec(vis,'~SE',true):`<div class="sub">No ${nm} explored yet.</div>`}<h4 class="bsec">To be explored <em>${unx.length}</em></h4>${sec(unx,'~SU',false)}`; } const eo = auto || !badgeOpen.has('~E'); let h=`<button type="button" class="bchead${eo?' open':''}" data-k="~E"><span class="bnoflag">✓</span><b>Explored</b><em>${vis.length}</em><span class="bchev">›</span></button><div class="bgrid"${eo?'':' hidden'}>${eo?vis.map(x=>tok(x,show.indexOf(x))).join('')||`<div class="sub">No ${nm} explored yet.</div>`:''}</div>`; const cks=[...new Set(unx.map(ckey))].sort((p,q)=>p.localeCompare(q)), L=[...new Set(cks.map(k=>lkey({n:k})))]; h+=`<h4 class="bsec">All unexplored <em>${unx.length}</em></h4>`+(L.length>3?`<div class="baz">${L.map(l=>`<a data-l="${l}">${l}</a>`).join('')}</div>`:''); const seenL=new Set(); cks.forEach(k=>{ const g=unx.filter(x=>ckey(x)===k).sort(byN), o=auto||badgeOpen.has('~C'+k), c=g[0].codes.length?normCode(g[0].codes[0]):'', l=lkey({n:k}), aid=seenL.has(l)?'':(seenL.add(l),` id="bL-${l}"`); h+=`<button type="button" class="bchead${o?' open':''}"${aid} data-k="${esc('~C'+k)}">${c?flagImg(c,20):`<span class="bnoflag">${symSvg('UNESCO',14)}</span>`}<b>${esc(k)}</b><em>${g.length}</em><span class="bchev">›</span></button><div class="bgrid"${o?'':' hidden'}>${o?g.map(x=>tok(x,show.indexOf(x))).join(''):''}</div>`; }); return h; })()}</div>`, 'full');
+   <div class="pgroup"><h3>${badgeTab==='np'?'🌲 US National Parks':'🏛️ UNESCO World Heritage'}${badgeCty&&badgeTab==='un'?' · '+esc(cname(badgeCty)):''}${(()=>{ const k=badgeTab==='np'?'np':'un', all=S.users.map(u=>badgeEarned(u.id)[k].size), me=badgeTab==='np'?npGot:unGot, pc=Math.ceil(100*(1+all.filter(n=>n>me).length)/all.length); return `<em>${got} / ${list.length}</em>`+(me&&pc<=25?`<span class="bcpct">${ico('crown',12,2.4)}Top ${pc}%</span>`:''); })()}</h3><div class="bbar"><i style="width:${list.length?got/list.length*100:0}%"></i></div><div class="bsearch"><span class="bsi">🔎</span><input id="bQ" type="search" placeholder="${badgeTab==='np'?'Search parks':'Search sites or countries'}" value="${esc(badgeQ)}" autocomplete="off" aria-label="${badgeTab==='np'?'Search US National Parks':'Search UNESCO sites or countries'}">${badgeCty&&badgeTab==='un'?`<button class="bcty" id="bCtyX">${flagImg(badgeCty,16)} ${esc(cname(badgeCty))} ✕</button>`:''}</div>${(()=>{ const auto = !!qn || !!badgeCty, nm = badgeTab==='np'?'parks':'sites', vis=show.filter(x=>x.me), unx=show.filter(x=>!x.me); if(!show.length) return `<div class="sub" style="padding:16px 0">No ${nm} match.</div>`; if(badgeTab==='np'){ const sk=x=>{ const st=NP_ST[np.indexOf(x)]||''; return st.split(' · ')[0]; }, sn=k=>ST_FULL[k]||k, sf=k=>{ const a=k==='American Samoa'?'as':k==='US Virgin Islands'?'vi':'us-'+k.toLowerCase(); return `<img class="bstf" src="https://flagcdn.com/w40/${a}.png" alt="" width="20" height="14" loading="lazy">`; }; const sec=(arr,pre,def)=>{ const ks=[...new Set(arr.map(sk))].sort((a,b)=>sn(a).localeCompare(sn(b))); return ks.map(k=>{ const g=arr.filter(x=>sk(x)===k).sort(byN), o=auto||(def?!badgeOpen.has(pre+k):badgeOpen.has(pre+k)); return `<button type="button" class="bchead${o?' open':''}" data-k="${esc(pre+k)}">${sf(k)}<b>${esc(sn(k))}</b><em>${g.length}</em><span class="bchev">›</span></button><div class="bgrid"${o?'':' hidden'}>${o?g.map(x=>tok(x,show.indexOf(x))).join(''):''}</div>`; }).join(''); }; return bsx('~XE','Explored',vis.length,vis.length?sec(vis,'~SE',true):`<div class="sub">No ${nm} explored yet.</div>`,vis.length>0)+bsx('~XU','To be explored',unx.length,sec(unx,'~SU',false),unx.length>0); } const azb=(arr,pre,def,ap)=>{ const cks=[...new Set(arr.map(ckey))].sort((p,q)=>p.localeCompare(q)), L=[...new Set(cks.map(k=>lkey({n:k})))], seenL=new Set(); let h=L.length>3?`<div class="baz" data-p="${ap}">${L.map(l=>`<a data-l="${l}">${l}</a>`).join('')}</div>`:''; cks.forEach(k=>{ const g=arr.filter(x=>ckey(x)===k).sort(byN), o=auto||(def?!badgeOpen.has(pre+k):badgeOpen.has(pre+k)), c=g[0].codes.length?normCode(g[0].codes[0]):'', l=lkey({n:k}), aid=seenL.has(l)?'':(seenL.add(l),` id="${ap}-${l}"`); h+=`<button type="button" class="bchead${o?' open':''}"${aid} data-k="${esc(pre+k)}">${c?flagImg(c,20):`<span class="bnoflag">${symSvg('UNESCO',14)}</span>`}<b>${esc(k)}</b><em>${g.length}</em><span class="bchev">›</span></button><div class="bgrid"${o?'':' hidden'}>${o?g.map(x=>tok(x,show.indexOf(x))).join(''):''}</div>`; }); return h; }; return bsx('~XE','Explored',vis.length,vis.length?azb(vis,'~CE',true,'bE'):`<div class="sub">No ${nm} explored yet.</div>`,vis.length>0)+bsx('~XU','All unexplored',unx.length,unx.length?azb(unx,'~C',false,'bL'):'',unx.length>0); })()}</div>`, 'full');
   if(SITES!==(badgeTab==='np'?'parks':'unesco')){ SITEALL=true; setSites(badgeTab==='np'?'parks':'unesco'); } else setSites(SITES);
   if(!keep) badgeFocus();
   document.querySelectorAll('.bgrid .badge').forEach(b=>b.onclick=()=>toggleBadge(show[+b.dataset.i]));
@@ -1739,7 +1843,8 @@ function showBadges(keep){
   const bq=$('#bQ'); let bqt; if(bq){ if(showBadges.qf){ bq.focus(); bq.setSelectionRange(bq.value.length,bq.value.length); showBadges.qf=false; } bq.oninput=()=>{ clearTimeout(bqt); bqt=setTimeout(()=>{ badgeQ=bq.value; badgeMore=0; showBadges.qf=true; showBadges(true); }, 220); }; }
   const bx=$('#bCtyX'); if(bx) bx.onclick=()=>{ badgeCty=''; badgeMore=0; showBadges(); };
   document.querySelectorAll('.bchead').forEach(b=>b.onclick=()=>{ const k=b.dataset.k; if(qn||badgeCty) return; badgeOpen.has(k)?badgeOpen.delete(k):badgeOpen.add(k); const st=$('#sheet')?$('#sheet').scrollTop:0; showBadges(true); if($('#sheet')) $('#sheet').scrollTop=st; });
-  document.querySelectorAll('.baz a').forEach(a=>a.onclick=()=>{ const t=document.getElementById('bL-'+a.dataset.l), sh=$('#sheet'); if(t&&sh){ const z=$('.baz'); sh.scrollTop += t.getBoundingClientRect().top - sh.getBoundingClientRect().top - (z?z.offsetHeight:0) - 8; } });
+  document.querySelectorAll('.bsect').forEach(b=>b.onclick=()=>{ const k=b.dataset.x; badgeOpen.has(k)?badgeOpen.delete(k):badgeOpen.add(k); const st=$('#sheet')?$('#sheet').scrollTop:0; showBadges(true); if($('#sheet')) $('#sheet').scrollTop=st; });
+  document.querySelectorAll('.baz a').forEach(a=>a.onclick=()=>{ const z=a.parentNode, t=document.getElementById(z.dataset.p+'-'+a.dataset.l), sh=$('#sheet'); if(t&&sh){ sh.scrollTop += t.getBoundingClientRect().top - sh.getBoundingClientRect().top - (z?z.offsetHeight:0) - 8; } });
   const bs=$('#bSort'); if(bs) bs.onchange=()=>{ badgeSort=bs.value; badgeMore=0; showBadges(true); };
   const m=$('#bMore'); if(m) m.onclick=()=>{ const st=$('#sheet')?$('#sheet').scrollTop:0; badgeMore++; showBadges(true); if($('#sheet')) $('#sheet').scrollTop=st; };
 }
@@ -1760,8 +1865,7 @@ function showEditProfile(){
 }
 function showSettings(){
   const me=user(ME), un=localStorage.getItem('pp_user')||'jeff.atlas', em=localStorage.getItem('pp_email')||'traveler@example.com';
-  openSheet(`<h2>Settings</h2><div class="sub">Your account.</div>
-   <h3 class="lbl">Profile</h3><button class="btn ghost" onclick="location.hash='#/editprofile'">${ico('user',18,2.4)} Edit profile</button>
+  openSheet(`<h2>Settings</h2>
    <h3 class="lbl">Ratings</h3><label for="setRate">Ask me to rate</label><select id="setRate"><option value="each"${rateMode()==='each'?' selected':''}>After each place I log</option><option value="daily"${rateMode()==='daily'?' selected':''}>Once a day</option></select>
    <h3 class="lbl">Notifications</h3><div class="ntogs">${[['group','Group messages','New messages in your group chats'],['friends','Friends logging travels','When a friend logs a new trip or place'],['rate','Places to rank and rate','Reminders for places waiting for your rating']].map(([k,l,d])=>`<label class="ntog"><span><b>${l}</b><small>${d}</small></span><input type="checkbox" data-n="${k}"${localStorage.getItem('pp_notif_'+k)==='0'?'':' checked'}><i aria-hidden="true"></i></label>`).join('')}</div>
    <h3 class="lbl">Account</h3><label for="setUser">Username</label><input id="setUser" value="${esc(un)}" autocomplete="username">
@@ -1780,7 +1884,7 @@ function drawMenu(){
   const mb = $('#menuBody');
   const g = curG(), cur = location.hash.split('/')[1]||'';
   const it = (h,ic,l,sm) => `<a class="mitem${cur===h.split('/')[1]?' on':''}" href="${h}"><span class="mic">${ic}</span><span class="mtx2"><b>${l}</b>${sm?`<small>${sm}</small>`:''}</span>${ico('chev',16,2.4)}</a>`;
-  mb.innerHTML = `<h3 class="mlbl">You</h3><div class="mlist">${it('#/editprofile',ico('user',18,2.2),'Profile','Picture, name, color')}${it('#/recap',ico('cal',18,2.2),'Year recap','Shareable card of your year')}${it('#/wishlist',ico('star',18,2.2),'Wish list',pl(WISH.filter(c=>BYCODE[c]).length,'country','countries'))}${it('#/settings',ico('gear',18,2.2),'Settings','Username, password, account')}</div>
+  mb.innerHTML = `<h3 class="mlbl">You</h3><div class="mlist">${it('#/editprofile',ico('user',18,2.2),'Profile','Picture, name, color')}${it('#/recap',ico('cal',18,2.2),'Year recap','Shareable card of your year')}${it('#/wishlist',ico('star',18,2.2),'Wish list',pl(WISH.filter(c=>BYCODE[c]).length+(()=>{ try{ return (JSON.parse(localStorage.getItem('atlas.wishp'))||[]).length; }catch(e){ return 0; } })(),'place'))}${it('#/settings',ico('gear',18,2.2),'Settings','Username, password, account')}</div>
    <h3 class="mlbl">Groups</h3><a class="mgroup" href="#/groups"><span class="mgav">${S.users.slice(0,4).map(u=>`<span class="av" style="background:${avBg(u)}">${avIn(u)}</span>`).join('')}</span><span class="mtx2"><small>Current group</small><b>${esc(g.name)}</b><small>${pl(S.users.length,'member')}</small></span>${ico('chev',16,2.4)}</a>
    <div class="mlist">${it('#/groups',ico('user',18,2.2),'My groups',pl(GRPS.length,'group'))}</div>`;
 }
@@ -1848,4 +1952,5 @@ window.__passport = { stats, board, summary, placesOf, get S(){ return S; } };
   window.mapLay=lay; addEventListener('resize',lay); let wasMob=innerWidth<600; addEventListener('resize',()=>{ const m=innerWidth<600; if(m!==wasMob){ wasMob=m; try{ renderHdr(); }catch(e){} } }); addEventListener('hashchange',()=>{ lay(); setTimeout(lay,60); setTimeout(lay,400); });
   const t=document.getElementById('top'); if(t && window.ResizeObserver) new ResizeObserver(lay).observe(t); lay(); setTimeout(lay,800); setTimeout(lay,2500);
 })();
+
 

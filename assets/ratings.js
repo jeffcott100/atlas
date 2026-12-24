@@ -1,11 +1,27 @@
 // Trip ratings swipe deck: after a trip is saved, rate each place once (❤️ / 👍 / 🆗 / 👎). localStorage only, never scored.
 (function(){
 const RK='atlas.ratings';
+// App-style line icons for ratings + the rate star (replace native emoji so they match the deck's icon set). Shared via window.ATLAS_RI.
+const RIP={love:'<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0112 7.2a4.3 4.3 0 017.5 2.6C19.5 15.4 12 20 12 20z" fill="currentColor" fill-opacity=".22"/>',
+  rec:'<path d="M7.5 11v9h-3.5v-9zM7.5 11l3.8-7c1.5 0 2.5 1.2 2.1 2.7L12.6 10h5.6a2 2 0 012 2.3l-1.2 5.9a2.2 2.2 0 01-2.2 1.8H7.5"/>',
+  no:'<g transform="rotate(180 12 12)"><path d="M7.5 11v9h-3.5v-9zM7.5 11l3.8-7c1.5 0 2.5 1.2 2.1 2.7L12.6 10h5.6a2 2 0 012 2.3l-1.2 5.9a2.2 2.2 0 01-2.2 1.8H7.5"/></g>',
+  neutral:'<circle cx="12" cy="12" r="8.6"/><path d="M8.6 14.6h6.8"/><circle cx="9.2" cy="9.8" r=".6" fill="currentColor"/><circle cx="14.8" cy="9.8" r=".6" fill="currentColor"/>',
+  star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill="currentColor" fill-opacity=".25"/>'};
+const RIC={love:'#d9534f',rec:'#2c8a45',neutral:'#8a8494',no:'#6a6480',star:'#d9a520'};
+const RI=(k,sz=20,col)=>RIP[k]?`<svg class="rico rico-${k}" viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="color:${col||RIC[k]};vertical-align:middle;flex:none" aria-hidden="true">${RIP[k]}</svg>`:'';
+window.ATLAS_RI=RI;
 const load=()=>{ try{ return JSON.parse(localStorage.getItem(RK))||{}; }catch(e){ return {}; } };
-const store=(code,n,v)=>{ const d=load(), k=code+'|'+n; v?d[k]=v:delete d[k]; localStorage.setItem(RK,JSON.stringify(d)); };
+const CN=()=>window.ATLAS_CANON, cof=(c,n)=>CN()?CN().of(c,n):n, grp=(c,n)=>CN()?CN().group(c,n):[n];
+// A linked place (park + UNESCO site, curated + official name) keeps ONE rating under its canonical key.
+const store=(code,n,v)=>{ const d=load(), k=code+'|'+cof(code,n); grp(code,n).forEach(a=>{ if(code+'|'+a!==k) delete d[code+'|'+a]; }); if(v){ delete d[k]; d[k]=v; } else delete d[k]; localStorage.setItem(RK,JSON.stringify(d)); };
+const getR=(code,n)=>{ const d=load(); const v=d[code+'|'+cof(code,n)]; if(v) return norm(v); const g=grp(code,n); for(let i=g.length-1;i>=0;i--){ const x=d[code+'|'+g[i]]; if(x) return norm(x); } return null; };
+// One-time merge of duplicate keys already stored: the latest-written (last in insertion order) wins; the original object is backed up, nothing is lost.
+function migrate(){ if(!CN()) return 0; const d=load(), out={}, ks=Object.keys(d); let moved=0;
+  ks.forEach(k=>{ const i=k.indexOf('|'), c=k.slice(0,i), n=k.slice(i+1), ck=c+'|'+cof(c,n); if(ck!==k) moved++; if(ck in out){ moved++; delete out[ck]; } out[ck]=d[k]; });
+  if(!moved) return 0; if(!localStorage.getItem('atlas.ratingsBak')) localStorage.setItem('atlas.ratingsBak',JSON.stringify(d)); localStorage.setItem(RK,JSON.stringify(out)); return moved; }
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GR={Territory:['#7fd0c8','#e2f4f1'],City:['#7fb7d6','#dcecf3'],UNESCO:['#b9a6d6','#eeeaf3'],Nature:['#8fc9a0','#e3f3e6']};
-const ICO={'love':'❤️','rec':'👍','no':'👎','neutral':'🆗'}, LBL={love:'Loved',rec:'Liked',neutral:'Okay',no:'Not for me'};
+const ICO={love:RI('love',18),rec:RI('rec',18),no:RI('no',18),neutral:RI('neutral',18)}, LBL={love:'Loved',rec:'Liked',neutral:'Okay',no:'Not for me'};
 const norm=v=>v==='skipped'||v==='skip'?'neutral':v;
 let WHCI=null, H={};
 const typeOf=(c,n)=>H.typeOf(c,n), cname=c=>H.cname(c), iso2=c=>H.iso2(c), ptxt=n=>H.ptxt?H.ptxt(n):n, avSrc=k=>H.avSrc(k), bannerUrl=c=>H.bannerUrl?H.bannerUrl(c):'', npIcon=n=>H.npIcon?H.npIcon(n):'';
@@ -16,8 +32,9 @@ function artOf(code,n,grp){ if(grp==='City'){ const ci=(window.CITYIMG||{})[code
   return (H.sym&&H.sym(grp,code,n)) || flagSrc(code); }
 const flagSrc=code=>{ const a=iso2(code); return a?'assets/flags-circle/'+a+'.svg':''; };
 // Build cards: trip places (cities / UNESCO / nature) + parks & natural sites ticked with the trip.
+function cropSt(src){ const m=String(src||'').match(/assets\/(.+)$/), c=m&&(window.BADGECROP||{})[m[1]]; return c?` style="transform:translate(${c[1]}%,${c[2]}%) scale(${c[0]})"`:''; }
 function items(code,places,extras,out=[],seen=new Set()){
-  const add=(n,grp,kind)=>{ if(!n||seen.has(code+'|'+n)) return; seen.add(code+'|'+n); out.push({c:code,n,grp,kind,art:artOf(code,n,grp),sym:H.sym?H.sym(grp,code,n):''}); };
+  const add=(n,grp,kind)=>{ if(!n||seen.has(code+'|'+cof(code,n))) return; seen.add(code+'|'+cof(code,n)); out.push({c:code,n,grp,kind,art:artOf(code,n,grp),sym:H.sym?H.sym(grp,code,n):''}); };
   (places||[]).forEach(n=>{ const t=typeOf(code,n), w=whcIco(n);
     if(H.isTerr&&H.isTerr(code,n)) add(n,'Territory','🏝️ Territory');
     else if(t==='City') add(n,'City','🏙️ City');
@@ -29,7 +46,7 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
   const CS=[...new Set(P.map(p=>p.c))], code=CS[0], MC=CS.length>1;
   const PM=o.mode==='place', N=P.length, cn=MC?CS.length+' countries':cname(code), fl=MC?'':flagSrc(code), d=new Date(String(o.start||'').length>=7?String(o.start).slice(0,10)+'T12:00':Date.now()), dt=isNaN(d)?new Date():d;
   const mon=dt.toLocaleDateString('en-US',{month:'long',year:'numeric'}), short=dt.toLocaleDateString('en-US',{month:'short',year:'numeric'});
-  const R0=load(), R=P.map(p=>norm(R0[p.c+'|'+p.n])||'neutral'); let i=0;
+  const R0=load(), R=P.map(p=>getR(p.c,p.n)||'neutral'); let i=0;
   const me=H.me, mc=H.countries||0, mp=H.nplaces||0;
   const ak=localStorage.getItem('atlas.avatar');
   const head=cls=>`<div class="trip ${cls}">${fl?`<img class="tf" src="${fl}" alt="">`:''}<div><b>${E(cn)} · ${N} place${N===1?'':'s'}</b>${MC?'':E(mon)}</div></div>`;
@@ -38,13 +55,13 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
    <div class="screen"><div class="top"><button class="x" data-a="close" aria-label="Close">✕</button><h1>${PM?'Rate your place'+(N===1?'':'s'):'Rate your trip'}</h1><div class="prog"></div></div>
     <div class="bar"><i></i></div><div class="glg" aria-label="Gestures"><span>👉 <b>Right</b> Liked</span><span>👈 <b>Left</b> Not for me</span><span>👇 <b>Down</b> Okay</span><span>👆👆 <b>Double tap</b> Love</span></div>
     <div class="deck"></div>
-    <div class="acts"><button class="n" data-a="left" aria-label="Not for me">👎</button><button class="s" data-a="neutral" aria-label="Okay">🆗</button><button class="y" data-a="right" aria-label="Liked">👍</button><button class="lv" data-a="love" aria-label="Loved">❤️</button></div>
+    <div class="acts"><button class="n" data-a="left" aria-label="Not for me">${RI('no',28)}</button><button class="s" data-a="neutral" aria-label="Okay">${RI('neutral',24)}</button><button class="y" data-a="right" aria-label="Liked">${RI('rec',28)}</button><button class="lv" data-a="love" aria-label="Loved">${RI('love',30)}</button></div>
 
     <div class="tut" role="dialog" aria-label="How to rate"><div class="tbox"><h2>How to rate</h2><p>Swipe the card, or use the buttons below it.</p>
-     <div class="tg"><div class="tr"><div class="tm"><i class="tc sr"></i><em class="tf">👉</em></div><div><b>Swipe right</b><span>👍 Liked it</span></div></div>
-     <div class="tr"><div class="tm"><i class="tc sl"></i><em class="tf">👈</em></div><div><b>Swipe left</b><span>👎 Not for me</span></div></div>
-     <div class="tr"><div class="tm"><i class="tc sd"></i><em class="tf">👇</em></div><div><b>Swipe down</b><span>🆗 Okay</span></div></div>
-     <div class="tr"><div class="tm"><i class="tc dt"></i><em class="tf tap">👆</em><em class="th">❤️</em></div><div><b>Double tap photo</b><span>❤️ Loved it</span></div></div></div>
+     <div class="tg"><div class="tr"><div class="tm"><i class="tc sr"></i><em class="tf">👉</em></div><div><b>Swipe right</b><span>${RI('rec',16)} Liked it</span></div></div>
+     <div class="tr"><div class="tm"><i class="tc sl"></i><em class="tf">👈</em></div><div><b>Swipe left</b><span>${RI('no',16)} Not for me</span></div></div>
+     <div class="tr"><div class="tm"><i class="tc sd"></i><em class="tf">👇</em></div><div><b>Swipe down</b><span>${RI('neutral',16)} Okay</span></div></div>
+     <div class="tr"><div class="tm"><i class="tc dt"></i><em class="tf tap">👆</em><em class="th">${RI('love',22)}</em></div><div><b>Double tap photo</b><span>${RI('love',16)} Loved it</span></div></div></div>
      <button class="cta" data-a="tutok">Got it</button><label class="tno"><input type="checkbox"> Don't show again</label></div></div>
     <div class="panel hide" data-p="entry">${head('ptrip')}<div class="big">✅</div><h2>${PM?'Added to your map!':'Trip saved!'}</h2><p>Rate ${N} place${N===1?'':'s'}. Saved as you go.</p><div class="thumbs">${P.map(p=>`<img src="${E(p.art)}" alt="">`).join('')}</div><button class="cta" data-a="start">Start swiping</button><button class="later" data-a="close">Maybe later</button></div>
     <div class="panel tall hide" data-p="done"></div></div></div>`;
@@ -54,9 +71,9 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
   const close=()=>{ root.remove(); document.removeEventListener('keydown',key); if(o.onClose) setTimeout(o.onClose,50); };
   const key=e=>{ if(e.key==='Escape') close(); else if(!$('[data-p=entry]').classList.contains('hide')||!$('[data-p=done]').classList.contains('hide')) return; else if(e.key==='ArrowLeft') fly('left'); else if(e.key==='ArrowRight') fly('right'); };
   document.addEventListener('keydown',key);
-  function mk(k){ const p=P[k], c=document.createElement('div'), g=GR[p.grp]||GR.City, fl=flagSrc(p.c), cn=cname(p.c);
-    c.className='card'; c.innerHTML=`<div class="ph" style="background:linear-gradient(160deg,${g[0]},${g[1]})"><span class="kind">${E(p.kind)}</span><button class="heart ${R[k]==='love'?'on':''}" title="Loved it" aria-label="Loved it">❤️</button><img class="art" src="${E(p.art||p.sym)}" alt=""></div><div class="bd">${fl?`<img class="flag" src="${fl}" alt="">`:''}<div class="nm"><h3 title="${E(ptxt(p.n))}">${E(ptxt(p.n))}</h3><div class="when">${E(cn)}</div></div></div>`;
-    const h=c.querySelector('.heart'); h.addEventListener('pointerdown',e=>e.stopPropagation()); h.onclick=e=>{ e.stopPropagation(); h.classList.add('on'); fly('love'); }; return c; }
+  function mk(k){ const p=P[k], c=document.createElement('div'), g=GR[p.grp]||GR.City, fl=(H.terrFlag&&H.terrFlag(p.c,p.n))||flagSrc(p.c), cn=cname(p.c);
+    c.className='card'; c.innerHTML=`<div class="ph" style="background:linear-gradient(160deg,${g[0]},${g[1]})"><span class="kind">${E(p.kind)}</span><span class="artw"><img class="art" src="${E(p.art||p.sym)}" alt=""${cropSt(p.art)}></span></div><div class="bd">${fl?`<img class="flag" src="${fl}" alt="">`:''}<div class="nm"><h3 title="${E(ptxt(p.n))}">${E(ptxt(p.n))}</h3><div class="when">${E(cn)}</div></div></div>`;
+    return c; }
   function render(){ deck.innerHTML=''; $('.prog').textContent=Math.min(i+1,N)+'/'+N; $('.bar i').style.width=(i/N*100)+'%';
     if(i>=N) return finish(); if(i+1<N){ const u=mk(i+1); u.classList.add('under'); deck.append(u); } const c=mk(i); deck.append(c); drag(c); }
   const stamps=()=>{};
@@ -65,7 +82,7 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
     const mv=dir==='left'?'left':'right'; if(dir==='left'||dir==='right') stamps(c,mv==='right'?120:-120); ;
     c.style.transition='transform .4s ease-in,opacity .4s'; c.style.transform=dir==='neutral'?'translateY(120%) scale(.9)':mv==='right'?'translate(160%,-10%) rotate(25deg)':'translate(-160%,-10%) rotate(-25deg)'; c.style.opacity=0;
     const u=deck.querySelector('.under'); if(u){ u.style.transition='transform .3s'; u.style.transform='none'; } setTimeout(()=>{ i++; render(); },380); }
-  function pop(){ const h=document.createElement('div'); h.className='hpop'; h.textContent='❤️'; deck.append(h); setTimeout(()=>h.remove(),900); }
+  function pop(){ const h=document.createElement('div'); h.className='hpop'; h.innerHTML=RI('love',64); deck.append(h); setTimeout(()=>h.remove(),900); }
   function drag(c){ let sx,sy,on=false,dx=0,dy=0;
     c.addEventListener('pointerdown',e=>{ on=true; sx=e.clientX; sy=e.clientY; c.setPointerCapture(e.pointerId); c.style.transition='none'; });
     c.addEventListener('pointermove',e=>{ if(!on) return; dx=e.clientX-sx; dy=e.clientY-sy; c.style.transform=`translate(${dx}px,${Math.max(0,dy)*.6}px) rotate(${dx/14}deg)`; stamps(c,dx); });
@@ -79,5 +96,5 @@ function open(o){ H=o.h||{}; const G=o.groups||[{code:o.code,places:o.places,ext
   root.addEventListener('click',e=>{ const a=e.target.closest('[data-a]'); if(!a) return; const v=a.dataset.a;
     if(v==='tutok'){ const t=$('.tut'); if(t.querySelector('input').checked) localStorage.setItem('atlas.rateTutOff','1'); t.remove(); return; } if(v==='close') close(); else if(v==='start'){ $('[data-p=entry]').classList.add('hide'); i=0; render(); } else fly(v); });
   render(); }
-window.AtlasRate={open, LBL, ICO, get:(code,n)=>norm(load()[code+'|'+n])||null};
+window.AtlasRate={open, LBL, ICO, get:getR, migrate, set:(c,n,v)=>{ if(LBL[v]) store(c,n,v); }, cat:(c,n,k,h)=>{ if(h) H=h; const it=items(c,k?[]:[n],k?[[n,k]]:[])[0]; return it?it.grp:''; }, all:()=>{ const d=load(), o={}; Object.keys(d).forEach(k=>{ const v=norm(d[k]); if(v) o[k]=v; }); return o; }};
 })();
