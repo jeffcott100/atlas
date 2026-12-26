@@ -1,0 +1,88 @@
+// Atlas cloud: Supabase auth + persistence. Signed out = local demo. Signed in = your data loads from and saves to Supabase.
+(function(){
+const FROM_CONFIRM=/[?&]welcome=1/.test(location.search)||/type=signup/.test(location.hash); // arrived from the signup confirmation email: never adopt leftover local/demo data
+const SB=window.supabase.createClient('https://zqgmtlkcdhnnohljudmv.supabase.co','sb_publishable_04nS_R5Zj7YXHrbyN1SCPw_3AmvDQgO');
+window.ATLAS_SB=SB;
+const SYNC=k=>/^(passport\.v2|atlas\.|pp_)/.test(k) && !/^atlas\.(rl|rateAsked)$/.test(k);
+const APPS=['app.js?v=20261226154109','assets/social.js?v=20261226154109','assets/dropdown.js?v=20261226154109'];
+const boot=()=>{ (function next(i){ if(i>=APPS.length) return; const s=document.createElement('script'); s.src=APPS[i]; s.onload=()=>next(i+1); document.body.appendChild(s); })(0); };
+let uid=null, timer=null, ready=false;
+const snapshot=()=>{ const o={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(SYNC(k)) o[k]=localStorage.getItem(k); } return o; };
+async function push(){ if(!uid) return; const st=snapshot(); if(!st['passport.v2']) return; let P={}; try{ P=JSON.parse(st['passport.v2']||'{}'); }catch(e){}
+  const me=(P.users||[]).find(u=>u.id==='jeff')||{};
+  const r1=await SB.from('app_state').upsert({user_id:uid,state:st,updated_at:new Date().toISOString()});
+  const r2=await SB.from('profiles').upsert({id:uid,display_name:me.name||null,username:st.pp_user||null,avatar:st['atlas.avatar']||null,home_country:me.born||null,color:me.color||null,updated_at:new Date().toISOString()});
+  const mine=(P.trips||[]).filter(t=>t.user==='jeff').map(t=>({id:String(t.id),user_id:uid,country:t.country,start_month:t.start?String(t.start):null,weeks:+t.weeks||null,year:t.year?+t.year:null,places:t.places||[],lived:t.lived||null,data:t,updated_at:new Date().toISOString()}));
+  const ids=mine.map(t=>t.id);
+  if(mine.length) await SB.from('trips').upsert(mine);
+  const del=SB.from('trips').delete().eq('user_id',uid); await (ids.length?del.not('id','in','('+ids.map(i=>'"'+i+'"').join(',')+')'):del);
+  const err=r1.error||r2.error; if(!r1.error) _rm.call(localStorage,'atlasDirty'); window.ATLAS_LAST_SYNC=err?('error: '+err.message):new Date().toISOString(); }
+const SBURL='https://zqgmtlkcdhnnohljudmv.supabase.co', SBKEY='sb_publishable_04nS_R5Zj7YXHrbyN1SCPw_3AmvDQgO'; let tok=null;
+SB.auth.onAuthStateChange((e,s)=>{ tok=s&&s.access_token||null; });
+// synchronous flush for pagehide / version reload: keepalive fetch survives unload
+function flush(){ if(!uid||!tok) return; const st=snapshot(); if(!st['passport.v2']) return;
+  try{ fetch(SBURL+'/rest/v1/app_state?on_conflict=user_id',{method:'POST',keepalive:true,headers:{'apikey':SBKEY,'Authorization':'Bearer '+tok,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:uid,state:st,updated_at:new Date().toISOString()})}).catch(()=>{}); }catch(e){} }
+window.ATLAS_FLUSH=()=>{ if(timer){ clearTimeout(timer); timer=null; flush(); } };
+const queue=()=>{ if(!uid||!ready) return; _set.call(localStorage,'atlasDirty',String(Date.now())); clearTimeout(timer); timer=setTimeout(push,1200); };
+const _set=localStorage.setItem.bind(localStorage), _rm=localStorage.removeItem.bind(localStorage);
+Storage.prototype.setItem=function(k,v){ _set.call(this,k,v); if(this===localStorage&&SYNC(k)) queue(); };
+Storage.prototype.removeItem=function(k){ _rm.call(this,k); if(this===localStorage&&SYNC(k)) queue(); };
+addEventListener('pagehide',()=>window.ATLAS_FLUSH());
+addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') window.ATLAS_FLUSH(); });
+function clearLocal(){ Object.keys(snapshot()).forEach(k=>_rm(k)); }
+
+// ---- invite flow: ?invite=<anything> always starts clean: landing -> signup -> onboarding -> map with the demo group ----
+const HOME=location.origin+location.pathname;
+const FRESH=name=>{ const users=JSON.parse(JSON.stringify(window.SEED_USERS)); const me=users.find(u=>u.id==='jeff'); if(me){ me.name=name||'You'; delete me.born; delete me.avatar; }
+  const trips=window.SEED_TRIPS.map((t,i)=>({id:'s'+i,user:t[0],country:t[1],start:t[2],weeks:t[3],places:t[4],...(t[5]&&t[5].lived?{lived:t[5].lived}:{})})).filter(t=>t.user!=='jeff');
+  return JSON.stringify({users,trips,pal:4,lv:1}); };
+const wipeAll=()=>{ Object.keys(localStorage).filter(k=>/^(sb-|passport\.|atlas|pp_)/.test(k)).forEach(k=>_rm(k)); try{ sessionStorage.clear(); }catch(e){} };
+function inviteScreen(){ const F=(window.SEED_USERS||[]).filter(u=>u.id!=='jeff').slice(0,5), host=F[0]||{name:'A friend'};
+  const av=u=>'<span class="ivav" style="background:'+u.color+'">'+(u.avatar?'<img src="assets/avatars/'+u.avatar+(/^p\d/.test(u.avatar)?'.webp':'.svg')+'" alt="">':esc(u.name[0]))+'</span>';
+  const st=document.createElement('style'); st.textContent='#invite{position:fixed;inset:0;z-index:10001;background:linear-gradient(160deg,#fff6ec,#fde3dc);display:flex;align-items:center;justify-content:center;font-family:Nunito,system-ui;color:#2d2a32;overflow:auto}#invite .ivc{width:min(380px,92vw);text-align:center;padding:24px 8px}#invite h1{font-family:Fredoka,system-ui;font-size:28px;margin:14px 0 6px}#invite p{margin:0 0 16px;color:#5a5560}#invite .ivavs{display:flex;justify-content:center;margin:12px 0}#invite .ivav{width:46px;height:46px;border-radius:50%;border:3px solid #fff;margin-left:-10px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;overflow:hidden}#invite .ivav img{width:100%;height:100%;object-fit:cover}#invite form{display:grid;gap:10px;text-align:left}#invite input{padding:13px;border:1px solid #e3d6cc;border-radius:12px;font-size:16px;background:#fff}#invite button{padding:14px;border-radius:14px;border:0;background:#f0705f;color:#fff;font-weight:800;font-size:16px;cursor:pointer}#invite .ivalt{background:transparent;color:#5a5560;font-weight:700}#invite .ivmsg{height:18px;line-height:18px;overflow:hidden;font-size:13px;color:#a00;text-align:center}#invite .ivsub{background:#2d2a32}#invite .ivsub:active{transform:none}#invite .ivpw{position:relative}#invite .ivpw input{width:100%;box-sizing:border-box;padding-right:44px}#invite .ivpw .ivEye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;padding:0;background:transparent;color:#9a949e;display:flex;align-items:center;justify-content:center}#invite .ivlogo{font-family:Fredoka,system-ui;font-size:34px;font-weight:700}';
+  document.head.appendChild(st); const d=document.createElement('div'); d.id='invite'; document.body.appendChild(d);
+  const land=()=>{ d.innerHTML='<div class="ivc"><div class="logo" role="img" aria-label="Atlas"><span aria-hidden="true">Atl<svg class="la"><use href="#lgA"/></svg>s</span></div><div class="ivavs">'+F.map(av).join('')+'</div><h1>'+esc(host.name)+' invited you to Friends</h1><p>'+F.length+' friends are already exploring the world together. Join the group to add your travels!</p><button id="ivJoin">Join the group</button><button class="ivalt" id="ivIn">I already have an account</button></div>';
+    d.querySelector('#ivJoin').onclick=()=>form('up'); d.querySelector('#ivIn').onclick=()=>form('in'); };
+  const form=mode=>{ d.innerHTML='<div class="ivc"><div class="logo" role="img" aria-label="Atlas"><span aria-hidden="true">Atl<svg class="la"><use href="#lgA"/></svg>s</span></div><h1>'+(mode==='up'?'Create your account':'Welcome back')+'</h1><p>'+(mode==='up'?'Joining '+esc(host.name)+' and friends in <b>Friends</b>':'Sign in to join Friends')+'</p><form>'+(mode==='up'?'<input id="ivName" placeholder="First name" required autocomplete="given-name">':'')+'<input id="ivEmail" type="email" placeholder="Email" required autocomplete="email"><div class="ivpw"><input id="ivPw" type="password" placeholder="Password (6+ characters)" minlength="6" required autocomplete="'+(mode==='up'?'new':'current')+'-password"><button type="button" class="ivEye" aria-label="Show password"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div><div class="ivmsg"></div><button type="submit" class="ivsub">'+(mode==='up'?'Sign up':'Sign in')+'</button><button type="button" class="ivalt">‹ Back</button></form></div>';
+    const f=d.querySelector('form'), msg=d.querySelector('.ivmsg'); f.querySelector('.ivalt').onclick=land; const ey=f.querySelector('.ivEye'); ey.onclick=()=>{ const sh=f.ivPw.type==='password'; f.ivPw.type=sh?'text':'password'; ey.setAttribute('aria-label',sh?'Hide password':'Show password'); ey.style.color=sh?'#5a5560':'#9a949e'; };
+    f.onsubmit=async e=>{ e.preventDefault(); const name=mode==='up'?f.ivName.value.trim():'', email=f.ivEmail.value.trim(), password=f.ivPw.value; msg.style.color='#555'; msg.textContent='Working…';
+      const r=mode==='up'?await SB.auth.signUp({email,password,options:{emailRedirectTo:HOME+'?welcome=1',data:{name}}}):await SB.auth.signInWithPassword({email,password});
+      if(r.error){ msg.style.color='#a00'; msg.textContent=r.error.message; return; }
+      if(!r.data.session){ d.innerHTML='<div class="ivc"><div class="logo" role="img" aria-label="Atlas"><span aria-hidden="true">Atl<svg class="la"><use href="#lgA"/></svg>s</span></div><h1>Check your email</h1><p>We sent a confirmation link to <b>'+esc(email)+'</b>. You’ll be redirected to set up your map!</p></div>'; return; }
+      uid=r.data.user.id; tok=r.data.session.access_token; const had=await SB.from('app_state').select('user_id').eq('user_id',uid).maybeSingle();
+      if(!had.data){ _set('passport.v2',FRESH(name)); ready=true; await push(); } location.replace(HOME+(had.data?'#/':'#/start/color')); location.reload(); }; };
+  land(); }
+// account chip + sign-in sheet
+const css=document.createElement('style'); css.textContent='#menu .acctpill{border-radius:999px;box-shadow:none;background:var(--cream2,#f4ecdf)}#menu .acctpill .mic{background:#fff;border-radius:50%}#menu .acctmail{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#menu .mitem.acct{cursor:pointer}#cloudDlg{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}#cloudDlg form{background:#fff;color:#111;border-radius:16px;padding:20px;width:min(340px,90vw);font:14px system-ui;display:grid;gap:10px}#cloudDlg input{padding:10px;border:1px solid #ccc;border-radius:10px;font-size:16px}#cloudDlg button{padding:10px;border-radius:10px;border:0;background:#111;color:#fff;font-weight:600}#cloudDlg .alt{background:#eee;color:#111}#cloudMsg{min-height:1em;font-size:12px;color:#a00}';
+document.head.appendChild(css);
+// account controls live in the left menu (#menuBody), no floating button
+const SV=(d)=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+const IC={user:SV('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'),out:SV('<path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 17l-5-5 5-5M5 12h11"/>'),in:SV('<path d="M9 4H6a2 2 0 00-2 2v12a2 2 0 002 2h3M14 17l5-5-5-5M19 12H8"/>'),plus:SV('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6 1.5 0 3 .3 4.2.9M19 15v6M16 18h6"/>')};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function chip(email){ const row=(a,ic,b,sm)=>'<a class="mitem acct" href="#" data-acct="'+a+'"><span class="mic">'+ic+'</span><span class="mtx2"><b>'+b+'</b>'+(sm?'<small>'+sm+'</small>':'')+'</span></a>';
+  const html='<h3 class="mlbl">Account</h3><div class="mlist" id="acctList">'+(email
+    ? '<div class="mitem acctpill"><span class="mic">'+IC.user+'</span><span class="mtx2"><small>Signed in as</small><b class="acctmail">'+esc(email)+'</b></span></div>'+row('out',IC.out,'Sign out')
+    : row('in',IC.in,'Sign in','Load your saved Atlas')+row('up',IC.plus,'Sign up','Save your travels to any device'))+'</div>';
+  const add=()=>{ const mb=document.getElementById('menuBody'); if(!mb||!mb.firstChild||mb.querySelector('#acctList')) return; mb.insertAdjacentHTML('beforeend',html); };
+  const mb=document.getElementById('menuBody'); if(mb){ new MutationObserver(add).observe(mb,{childList:true}); add(); }
+  document.addEventListener('click',e=>{ const a=e.target.closest&&e.target.closest('[data-acct]'); if(!a) return; e.preventDefault(); const m=a.dataset.acct; m==='out'?signOutAsk():openDlg(m); },true); }
+async function signOutAsk(){ if(!confirm('Sign out? Your travels stay saved in your account.')) return; if(timer){ clearTimeout(timer); await push(); } await SB.auth.signOut(); clearLocal(); location.reload(); }
+function openDlg(mode){ const d=document.createElement('div'); d.id='cloudDlg'; d.innerHTML='<form><b style="font-size:17px">'+(mode==='in'?'Sign in to Atlas':'Save your Atlas')+'</b><span>Create an account so your travels are saved and follow you to any device.</span><input id="ce" type="email" placeholder="Email" required autocomplete="email"><input id="cp" type="password" placeholder="Password (6+ characters)" minlength="6" required autocomplete="current-password"><div id="cloudMsg"></div><button type="submit" data-m="up">Create account</button><button type="button" class="alt" data-m="in">I have an account: sign in</button><button type="button" class="alt" data-m="x">Not now</button></form>';
+  document.body.appendChild(d); const f=d.querySelector('form'), msg=d.querySelector('#cloudMsg');
+  const go=async m=>{ if(m==='x') return d.remove(); const email=f.ce.value.trim(), password=f.cp.value; if(!email||password.length<6){ msg.textContent='Enter an email and a 6+ character password'; return; } msg.style.color='#555'; msg.textContent='Working…';
+    const r=m==='up'?await SB.auth.signUp({email,password}):await SB.auth.signInWithPassword({email,password});
+    if(r.error){ msg.style.color='#a00'; msg.textContent=r.error.message; return; }
+    if(!r.data.session){ msg.style.color='#060'; msg.textContent='Check your email to confirm, then sign in.'; return; }
+    const had=await SB.from('app_state').select('user_id').eq('user_id',r.data.user.id).maybeSingle();
+    uid=r.data.user.id; ready=true; if(!had.data) await push(); else { clearLocal(); } location.reload(); };
+  if(mode==='in'){ const bs=f.querySelectorAll('button'); bs[0].textContent='Sign in'; bs[0].dataset.m='in'; bs[1].textContent='New here? Create account'; bs[1].dataset.m='up'; }
+  f.onsubmit=e=>{ e.preventDefault(); go(f.querySelector('button[type=submit]').dataset.m); }; f.querySelectorAll('button[type=button]').forEach(b=>b.onclick=()=>go(b.dataset.m)); }
+(async()=>{ let email=null;
+  if(new URLSearchParams(location.search).has('invite')){ wipeAll(); history.replaceState(null,'',HOME); const go=()=>inviteScreen(); document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):go(); return; }
+  try{ const {data:{session}}=await SB.auth.getSession();
+    if(!session&&!localStorage.getItem('passport.v2')){ wipeAll(); const go=()=>inviteScreen(); document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):go(); return; } // brand-new visitor: start at the welcome/sign-up flow, not demo data
+    if(session){ window.ATLAS_REAL=true; uid=session.user.id; email=session.user.email; tok=session.access_token; const {data,error}=await SB.from('app_state').select('state,updated_at').eq('user_id',uid).maybeSingle();
+      const dirty=+localStorage.getItem('atlasDirty')||0, localNewer=dirty&&data&&localStorage.getItem('passport.v2')&&dirty>Date.parse(data.updated_at||0);
+      if(!error){ if(localNewer){ ready=true; queue(); } else if(data&&data.state){ clearLocal(); Object.entries(data.state).forEach(([k,v])=>_set(k,v)); } if(!data){ const m=session.user.user_metadata||{}; let P=null; try{ P=JSON.parse(localStorage.getItem('passport.v2')); }catch(e){} if(FROM_CONFIRM||!P||!(P.trips||[]).some(t=>t.user==='jeff'&&/^p/.test(t.id))){ Object.keys(snapshot()).forEach(k=>_rm(k)); _set('passport.v2',FRESH(m.name)); if(!location.hash.replace(/^#\/?/,'')||/access_token/.test(location.hash)||FROM_CONFIRM) history.replaceState(null,'',HOME+'#/start/color'); } } ready=true; if(!data) queue(); } } }catch(e){ console.warn('cloud',e); }
+  const start=()=>{ chip(email); boot(); }; document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start):start(); })();
+})();

@@ -1,4 +1,4 @@
-// ===== Atlas country score (v3.3). Ported from Jeff's approved model. =====
+// ===== Atlas country score (v3.5: living capped low, living x explored share (v4 proposal), per-country calibration). Ported from Jeff's approved model. =====
 // B = share of a country's total importance you have captured (cities by rank + sites by tier).
 // score = 104*B^0.8 + time (presence+days <=20, repeat trips <=5) + living (<=30, grows with years), lightly scaled by B + icon bonus; cap 100.
 window.SCORE3 = (function(){
@@ -35,16 +35,20 @@ window.SCORE3 = (function(){
   const RX = {}; const rx = (o,c) => { const k=o===ICONS?'i'+c:'m'+c; if(!(k in RX)) RX[k] = o[c] ? new RegExp('\\b('+o[c]+')') : null; return RX[k]; };
   const ranks = code => (window.CITYRANK||{})[code] || [];
   function catalog(code, ctx){  // [n cities, t1, t2, t3]
-    if(CAT[code]) return CAT[code];
+    const CN = (window.CITYN||{})[code];
+    if(CAT[code]) return CN ? [CN].concat(CAT[code].slice(1)) : CAT[code];  // city count follows the population-bucket rule
     const n = (window.CITYN||{})[code] || Math.min(10, ranks(code).length || (ctx.p.city||[]).length || 10);
     const t1 = ICONS[code] ? Math.min(3, ICONS[code].split('|').length) : 1;
     const t2 = Math.max(6, ctx.siteList.length - t1);
     return [n, t1, t2, 3*t2];
   }
   // ctx: {p, siteList, all:Set, majorSet:Set(names counted as major), weeks, livedMo, trips}
+  // v5.1: CAL re-solved under v5 so Jeff's anchors hold (FRA=15 per Jeff, Paris week lower, GBR 23, MEX 14, JPN 15, IDN 17); un-anchored countries keep their live v3.6 score. Was: v3.6 per-country breadth calibration (re-anchored for population-bucket city counts) (Jeff's Dec 2026 anchors): >1 = each place is a bigger share of that country
+  const CAL = {BEL:0.869,CHE:1.89,DNK:0.79,SWE:1.255,NOR:0.553,QAT:0.626,MYS:1,JPN:2.423,IND:1.697,ARE:0.486,ARG:0.324,URY:0.439,SGP:0.619,IDN:1.113,SLV:0.459,NGA:0.721,RWA:0.277,KEN:0.437,GTM:0.627,BRB:0.574,MNE:0.603,HRV:0.56,BIH:0.987,SVN:0.674,ITA:1.92,PRT:2.003,DEU:1.784,USA:0.812,CAN:1.304,FRA:0.698,NLD:0.841,GBR:0.60,MEX:0.678,BRA:0.652};
+  const P = window.SCORE3P = Object.assign({b0:0.16, h:1.6, ltau:2.8, home:20, q:3.5, dcap:4, born:1, cm:1, sm:1, gen1:1}, window.SCORE3P||{});
   function score(code, ctx){
     const [n,t1,t2,t3] = catalog(code, ctx), R = ranks(code), RI = {}; R.slice(0,n).forEach((c,i)=>RI[c]=i+1);
-    const ic = rx(ICONS,code), mj = rx(MAJOR,code), gen1 = !ICONS[code] && ctx.p.site && ctx.p.site[0];
+    const ic = rx(ICONS,code), mj = rx(MAJOR,code), gen1 = P.gen1 && !ICONS[code] && ctx.p.site && ctx.p.site[0];
     // Population-proportional cities: visited cities fill the cities category max (the full city mass) by population share,
     // largest city biggest, cascading down. All top-list cities ticked = exactly the category max.
     const POP = ctx.cityPop || {}, TOPN = R.slice(0,n), popOK = TOPN.length && TOPN.every(c=>POP[c]>0), popTot = popOK ? TOPN.reduce((a,c)=>a+POP[c],0) : 0;
@@ -67,18 +71,29 @@ window.SCORE3 = (function(){
     const mass = cm + TW[1]*t1 + TW[2]*t2 + TW[3]*t3, parkGot = TW[2]*pk, siteGot = TW[1]*v1+TW[2]*v2+TW[3]*v3+parkGot, got = cityGot+siteGot;
     // v3.3: small catalogs (e.g. Montenegro, Iceland) use a steeper curve so one trip is not half the country; full completion still = 104.
     const pe = 0.8 + 0.35*Math.max(0, Math.min(1, (60-mass)/32));
-    const B = Math.min(1, got/mass), br = 104*Math.pow(B,pe);
+    const cal = (window.SCORE3CAL||CAL)[code]||1, got2 = cal*(P.cm*cityGot + P.sm*siteGot), B = Math.min(1, got2/mass), br = P.K*Math.pow(B,pe);
     // v3.2 time model: presence/time is only lightly scaled by breadth (g), so trips and living clearly count.
     // Trips: base for being there + days (diminishing) + repeat visits. Living: counts as presence and days, plus a
     // years term that grows past any trips-only total, so lived time always outweighs trips and never lowers the score.
     const tDays = ctx.weeks*7, lDays = ctx.livedMo*30.4, days = tDays + lDays, yrs = ctx.livedMo/12, g = 0.8 + 0.2*Math.min(1,3*B);
     const there = (ctx.trips>0 || ctx.livedMo>0) ? 1 : 0;
-    const dDays = (there*11 + 9*(1-Math.exp(-days/30)))*g, dTrips = 5*(1-Math.exp(-Math.max(0,ctx.trips-1)/1.5))*g;
+    const dDays = (there*P.base + P.dcap*(1-Math.exp(-days/30)))*g, dTrips = P.rep*(1-Math.exp(-Math.max(0,ctx.trips-1)/1.5))*g;
     // Home country counts the same as abroad: years lived add up to 30 either way.
-    const lived = 30*(1-Math.exp(-yrs/2.5))*g;
-    const icon = 6*(1-Math.exp(-v1/0.7));
-    const parts = {cities: got? br*cityGot/got : 0, sites: (got? br*(siteGot-parkGot)/got : 0)+icon, parks: got? br*parkGot/got : 0, depth:dDays, freq:dTrips, born:0, lived, icon};
-    return {B, parts, score: Math.min(100, br+dDays+dTrips+lived+icon), tiers:{t1,t2,t3,v1,v2,v3,n,mass}, icons};
+    // v4 (proposal): living is a bonus multiplied by how much of the country you have explored.
+    // E = the larger of breadth B and the raw population share of the cities you have been to, so a lifetime in
+    // Singapore (one city = the country) earns nearly all of it and a decade in Miami only a sliver.
+    const popShare = cmass ? Math.min(1, cityGot/cmass) : 0, E = Math.max(B, popShare);
+    // v5 (proposal): the score is how much of the country you have covered.
+    // Breadth coverage H = Hill curve of B (half the country at B=b0). Living fills a "home area" of fixed size:
+    // L = (1-e^(-years/ltau)) * min(1, home/mass)^q, so a micro-state fills up while one city in a huge country barely moves.
+    // Total coverage C = 1-(1-H)(1-L). Time adds at most dcap; birth country adds a flat +1.
+    const X = Math.pow(B/P.b0, P.h), H = X/(1+X);
+    const L = (1-Math.exp(-yrs/P.ltau))*Math.pow(Math.min(1, P.home/mass), P.q), C = 1-(1-H)*(1-L);
+    const covB = 100*H, lived = 100*C - covB, born = ctx.home ? P.born : 0;
+    const dDays2 = P.dcap*(1-Math.exp(-days/30));
+    const raw = P.cm*cityGot + P.sm*siteGot;  // split covB by raw share (CAL scales both sides, so parts sum to covB)
+    const parts = {cities: raw? covB*P.cm*cityGot/raw : 0, sites: raw? covB*P.sm*(siteGot-parkGot)/raw : 0, parks: raw? covB*P.sm*parkGot/raw : 0, depth:dDays2, freq:0, born, lived, icon:0};
+    return {B, parts, score: Math.min(100, 100*C+dDays2+born), tiers:{t1,t2,t3,v1,v2,v3,n,mass}, icons};
   }
   return {score, cw, CAT, ICONS};
 })();
