@@ -121,7 +121,9 @@ input,select{width:100%;background:#fff;border:2px solid var(--line);color:var(-
 #celebrate .kick{font-weight:800;font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--soft)}
 #celebrate .num{font-family:'Fredoka';font-size:20px;font-weight:600;margin-top:4px}
 #celebrate h1{font-family:'Fredoka';font-size:38px;font-weight:700;line-height:1.05;margin:4px 0 10px}
-#celebrate .bigflag{width:120px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.15);margin-top:-6px;animation:pop .7s .15s cubic-bezier(.3,1.6,.5,1) both}
+#celebrate .cwrap{position:relative;width:min(300px,80vw);margin:6px auto 18px}
+#celebrate .cwrap .banner.big{margin:0 auto}
+#celebrate .bigflag{position:absolute;right:-10px;bottom:-10px;z-index:3;width:64px;height:auto;border-radius:8px;border:3px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.2);animation:pop .7s .15s cubic-bezier(.3,1.6,.5,1) both}
 #celebrate .msg{font-size:14px;color:var(--soft);max-width:300px;margin:10px auto 0;font-weight:700}
 #celebrate .btn{max-width:320px}
 #celebrate .conf{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
@@ -306,12 +308,11 @@ h3.lbl em{font:800 11px Nunito;letter-spacing:.4px;text-transform:none;color:var
 .badgerow div{flex:1}.badgerow b{display:block;font-weight:900;font-size:16px}.badgerow small{color:#8a6a2a;font-weight:700;font-size:12.5px}
 /* perforated stamp postcards */
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:16px 14px}
-.stampc{position:relative;cursor:pointer;background:#fff;padding:8px 8px 0;transform:rotate(var(--rot,0deg));transition:transform .15s;
+.stampc{position:relative;cursor:pointer;background:#fff;padding:8px 8px 0;transition:transform .15s;
   /* perforations only along the edge: hole pattern on the 6px border band, solid fill for everything inside */
   -webkit-mask:radial-gradient(circle 5px at 5px 5px,#0000 98%,#000) -5px -5px/12px 12px round border-box,linear-gradient(#000 0 0) padding-box;
   mask:radial-gradient(circle 5px at 5px 5px,#0000 98%,#000) -5px -5px/12px 12px round border-box,linear-gradient(#000 0 0) padding-box;
   border:6px solid #fff;filter:drop-shadow(0 3px 6px rgba(80,60,30,.12))}
-.sgrid .stampc:nth-child(3n+1){--rot:-1.2deg}.sgrid .stampc:nth-child(3n+2){--rot:.8deg}
 .stampc:active{transform:scale(.97)}
 .stampc .sart{position:relative;border-radius:4px;overflow:hidden}
 .stampc .simg{aspect-ratio:4/3;background:var(--pa)}.stampc .simg img{width:100%;height:100%;object-fit:cover;display:block}
@@ -567,7 +568,7 @@ body.sites #siteKey{display:flex;position:fixed;left:50%;transform:translateX(-5
 .logo{font:900 30px/1 Nunito,sans-serif;letter-spacing:-.6px;color:#2d2a32;white-space:nowrap;display:inline-block;padding-top:9px}
 .logo .lp{position:relative;display:inline-block}
 .logo .pin{position:absolute;left:50%;top:-.36em;width:.42em;height:.52em;transform:translateX(-50%)}
-.logo .la{display:inline-block;width:.56em;height:.56em;vertical-align:0;margin:0 .02em 0 .03em}
+.logo .la{display:inline-block;width:.64em;height:.64em;vertical-align:-.04em;margin:0 0 0 .11em}
 .logo.sm{font-size:26px}
 .brand{display:flex;flex-direction:column;align-items:center}
 .tagline{font:700 10.5px/1.2 Nunito,sans-serif;white-space:nowrap;letter-spacing:.1px}
@@ -593,6 +594,7 @@ body.canback #mapBack{visibility:visible}
   .burger{width:40px;height:40px;border-radius:14px}
   .brand{align-items:flex-start;min-width:0}
   .logo{font-size:23px;padding-top:7px}
+  .logo .la{margin-left:.135em}
   .tagline{font-size:8.5px;margin-top:2px}
   .counters{max-width:none;flex-wrap:nowrap;gap:4px}
   .counters .pill{min-width:44px;padding:3px 5px}
@@ -1604,3 +1606,80 @@ body.gearopen #mapGear{box-shadow:0 0 0 2px #111,0 2px 10px rgba(80,60,30,.18)!i
 .obl2 .oblx{flex:none;width:28px;height:28px;padding:0;margin:0;border:none;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(80,60,30,.12);color:#555;font-size:20px;line-height:28px;text-align:center;display:flex;align-items:center;justify-content:center;cursor:pointer;align-self:center}
 /* Lived + Top % sit side by side on phones when they fit */
 @media (max-width:480px){.chero .prow{gap:4px}.chero .prow .lead.lived,.chero .prow .lead.toppill{font-size:11px;padding:4px 8px 4px 6px;gap:4px;white-space:nowrap}}
+/* Dec 27: To rate country headers collapse; rating reads as a pill; new group form */
+.trh.trhc{width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 2px;margin:4px 0;font:800 14px Nunito,sans-serif;color:var(--ink);cursor:pointer;text-align:left}
+.trh.trhc em{margin-left:auto}.trh.trhc .bsecchev{font-size:18px;color:var(--soft);transition:transform .2s;margin-left:6px}.trh.trhc.open .bsecchev{transform:rotate(90deg)}
+.trh.trhc:hover span:not(.bsecchev){color:var(--jeff)}
+.rtv.rtpillv{border:1.5px solid var(--line);border-radius:999px;padding:4px 10px;background:#fff;font-style:normal;font-weight:800;font-size:12px}
+.trrow:hover .rtv.rtpillv{border-color:var(--jeff);color:var(--jeff)!important}
+.gnew{margin-top:12px}.gnew>.btn{width:100%;display:flex;align-items:center;justify-content:center;gap:6px}
+.gnewf{display:flex;flex-direction:column;gap:10px;cursor:default}.gnewf .gin{flex:none;width:100%;box-sizing:border-box;padding:8px 10px}
+.gnewbt{display:flex;gap:8px}.gnewbt .btn{flex:1;margin:0}
+.mehead .mebtns.shtr{margin-right:0}
+.trh.trhc{box-sizing:border-box;min-width:0}.trh.trhc>span:not(.bsecchev){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Dec 27: trip / lived entry (Visited · Lived · Both) */
+.tle{text-align:left;margin-top:6px}
+.tle .tlask{font:800 13px Nunito,sans-serif;color:var(--soft);margin:4px 0 -6px}
+.tle .tlseg{margin:10px 0}
+.tle .fcard.tlsec,#addBody .tle .fcard.tlsec{text-align:left;cursor:auto;background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:14px 16px 16px;margin:10px 0;box-shadow:0 2px 10px rgba(80,60,30,.05)}
+.tle[data-m=v] .tllv,.tle[data-m=l] .tlv{display:none}
+.tle:not([data-m=b]) .tlnote{display:none}
+.tle .tlh{font-size:15px;margin-bottom:2px}.tle .tlh b{font-weight:900;display:inline;font-size:15px;margin:0;white-space:normal}
+.tle .tlnote{font-size:12px;font-weight:600;color:var(--soft);margin:2px 0 4px;line-height:1.35}
+.tle .tll1{display:block;margin:12px 0 6px;font:800 12px Nunito,sans-serif;text-transform:uppercase;letter-spacing:.6px;color:var(--soft)}
+.tle select.tly,.tle .adw:has(select.tly){width:100%!important;min-width:0!important;flex:1 1 100%;display:block}
+.tle select.tly{padding:10px 12px;border:2px solid #eee4d6;border-radius:12px;font:700 15px Nunito,sans-serif;background:#fff;color:var(--ink)}
+.tle .frow{display:flex;gap:8px;align-items:center}.tle .frow>.pkn,.tle .frow>select,.tle .frow>.adw{flex:1;min-width:0;width:auto}
+.tle .tlstep{width:100%}.tle .tlstep .ftb{flex:0 0 44px;width:44px;height:44px;border:none!important;outline:none;box-shadow:none}
+.tle .tlstep .ftb:focus{outline:none}.tle .tlstep .ftb:focus-visible{box-shadow:0 0 0 3px rgba(240,138,126,.3)}
+.tle .tlmid{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:44px;border:2px solid #eee4d6;border-radius:12px;background:#fff}
+.tle .tlmid input{width:3.2em;border:0;background:none;text-align:right;font:800 16px Nunito,sans-serif;color:var(--ink);padding:0;-moz-appearance:textfield}
+.tle .tlmid input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.tle .tlmid input:focus{outline:none}
+.tle .tlmid .ftl{font:800 15px Nunito,sans-serif;color:var(--soft);flex:none}
+.tle .fcheck.tlcurl{justify-content:flex-start;text-align:left;margin:12px 0 0!important;text-transform:none;letter-spacing:0;font-size:inherit}
+.tle .fcheck.tlcurl>span:last-child{text-align:left}
+.tle .lvym{margin:0}.tle .lvym input{flex:0 0 72px;width:72px}
+.tle .tlerr{margin:8px 2px 0;color:#c0392b;font:800 13px Nunito,sans-serif}
+.pkd .tle{margin-top:4px}
+.tiles.t5{grid-template-columns:repeat(5,1fr);padding:14px 6px}
+@media (max-width:560px){.tiles.t5 small{font-size:10px;line-height:1.2}.tiles.t5 b{font-size:16px}}
+.tlpanel{margin:14px 0}.tlpanel .tledit{display:block;width:100%;text-align:center;text-decoration:none;box-sizing:border-box}
+/* trip count: one clean field, number + 'trip(s)' inline (no nested input box) */
+.tle .tlmid input.tlvn,#addBody .tle .tlmid input.tlvn,.tle .tlmid input.tlvn:focus{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:0!important;width:2.4em;flex:none;height:auto}
+.tle .tlmid:focus-within{border-color:var(--jeff)}
+.maplibregl-popup.hpop,.maplibregl-popup.hpop *{pointer-events:none}
+/* Nature park badges: ring + check in the park-dot nature green, not gold */
+.badge.pk.on,button.badge.pk.on{border-color:#2f9a5f}.badge.pk .bchk{background:#2f9a5f}
+@media (hover:hover){button.badge.pk:not(.on):not(:disabled):hover{border-color:#2f9a5f}button.badge.pk:not(.on):not(:disabled):hover .bchk.off{border-color:#2f9a5f}}
+.badge.pk .bchk.off{background:#fff}
+
+/* batch4: every profile flag = home map circle (22px, 1px ring, same circle-crop SVG) */
+.pfc{display:inline-flex;flex:none;width:22px;height:22px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.12);background:#fff;vertical-align:middle;line-height:0}
+.pfc .fimg{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;border-radius:0!important;box-shadow:none!important;display:block;margin:0}
+.pname .pflag{display:inline-flex;height:auto;width:auto;margin-left:8px;vertical-align:-3px;box-shadow:none;border-radius:0}
+.adf .fimg{width:22px!important;height:22px!important;border-radius:50%!important;box-shadow:0 0 0 1px rgba(0,0,0,.12)!important}
+/* batch4 item 6: tight name to bio */
+.mehead h2.pname{line-height:1.12!important;margin:0!important}
+.mehead .pbio{margin-top:0!important;padding-top:0!important;padding-bottom:0!important;line-height:1.25}
+/* batch4 item 12: invite icon in group rows, same line-icon style as the rest of the app */
+.gavs .mkgadd .av.ginv{background:#fff!important;border:1.5px solid var(--line,#e6dfd3)!important;color:var(--ink)!important;display:flex;align-items:center;justify-content:center;box-shadow:none!important}
+.gavs .mkgadd{text-decoration:none;color:inherit}
+/* batch4 item 14: current friend group pill on the map, next to All/Me */
+.gmpill{display:flex;align-items:center;gap:5px;font:800 11.5px Nunito,sans-serif;color:var(--soft,#8a8494);background:#ffffffd9;padding:4px 10px;border-radius:999px;border:1.5px solid transparent;box-shadow:0 2px 6px rgba(80,60,30,.08);text-decoration:none;max-width:150px;white-space:nowrap}
+.gmpill span{overflow:hidden;text-overflow:ellipsis}
+.gmpill .ico{flex:none}
+.pfc,.lvsr>.pfc{flex:0 0 22px!important;width:22px!important;height:22px!important;min-width:22px;padding:0!important;margin:0}
+.pname .pflag .pfc{margin:0}
+
+/* Dec 28: Edit trips & lived time page uses the same full-width form as Add a trip (was nested in a padded card, scrunched) */
+.tledit-wrap{margin:14px 0 18px}.tledit-wrap .tlehd{display:flex;align-items:center;gap:10px;margin:0 2px 4px}.tledit-wrap .tlehd b{font:900 17px Nunito,sans-serif}
+.tledit-wrap select,.tledit-wrap input[type=number]{background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:700;font-family:'Nunito',sans-serif}
+.tledit-wrap select:focus,.tledit-wrap input:focus{outline:none;border-color:var(--jeff);box-shadow:0 0 0 3px rgba(240,138,126,.18)}
+.tledit-wrap .tle .tlmid input.tlvn{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:0!important}
+.tlpanel .tlunv{display:block;width:100%;margin-top:10px;padding:11px 14px;border:1.5px solid #f1d4cf;border-radius:14px;background:#fff;color:#c0392b;font:800 14px Nunito,sans-serif;cursor:pointer}
+.tlpanel .tlunv:hover{background:#fdf1ef}
+.spop .ptype{display:block;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;line-height:1.1;margin-bottom:1px}
+#gmPill{position:fixed;z-index:20;max-width:180px}#gmPill[hidden]{display:none!important}
+#pkSel .pkdet{flex:1 1 100%;width:100%;min-width:0}#pkSel .pkd{width:100%;box-sizing:border-box}
+.sheet:has(.mehead) .sheethead::after{display:none} /* item 13: header fade must not wash out the profile photo */
+@media (max-width:599px){#rateBadge{top:calc(134px + env(safe-area-inset-top));left:auto;right:12px;transform:none;padding:6px 12px;font-size:12.5px}} /* item 10: phone header counters fill the top row, so the To rate pill sits below the layers row */

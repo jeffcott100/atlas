@@ -76,7 +76,7 @@ function load(){ let d; try{ d=JSON.parse(localStorage.getItem(GRP().id==='frien
 const store=d=>localStorage.setItem(GRP().id==='friends'?CK:CK+'.'+GRP().id,JSON.stringify(d));
 const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const U=id=>(window.SEED_USERS||[]).find(s=>s.id===id)||{id,name:id,color:'#8a8494'};
-function av(id){ const u=U(id); let k=id===window.ATLAS_ME?(localStorage.getItem('atlas.avatar')||u.avatar):u.avatar; if(window.avFix) k=window.avFix(k); return `<span class="av" style="background:${!k?u.color:/^p\d+$/.test(k)&&!(+k.slice(1)>=24&&+k.slice(1)<=29)?'transparent':`color-mix(in srgb, ${u.color} 32%, #fff)`}">${k?`<img class="avi" src="assets/avatars/${k}${/^p\d+$/.test(k)?'.webp?v=16':'.svg'}" alt="">`:E((u.name||'?')[0])}</span>`; }
+function av(id){ const u=U(id); let k=id===window.ATLAS_ME?(localStorage.getItem('atlas.avatar')||u.avatar):u.avatar; if(window.avFix) k=window.avFix(k); return `<span class="av" style="background:${!k?u.color:/^p\d+$/.test(k)&&!(+k.slice(1)>=24&&+k.slice(1)<=29)?'transparent':`color-mix(in srgb, ${u.color} 32%, #fff)`}">${k?`<img class="avi" src="assets/avatars/${k}${/^p\d+$/.test(k)?'.webp?v=17':'.svg'}" alt="">`:E((u.name||'?')[0])}</span>`; }
 const GRP=()=>(window.ATLAS_GROUP&&window.ATLAS_GROUP())||{id:'friends',name:'Explorers Club',members:['jeff','ingrid','mateo','kiri','bao']};
 const EMO=['👍','❤️','😂','😮','😢','🔥','😍','🙌','🎉','👏','🤩','😎','🥳','🤯','👑','✈️','🌍','🏔️','🏖️','🗺️','📍','🦙','🍜','🍕','☕','🍷','🙏','💯','👀','🤔'];
 let TAB='chat';
@@ -116,5 +116,8 @@ function picker(btn){ document.querySelectorAll('.empick').forEach(x=>x.remove()
   p.onclick=ev=>ev.stopPropagation(); setTimeout(()=>document.addEventListener('click',oc,true),0); }
 const sc=()=>document.getElementById('sheet');
 const toBottom=()=>{ const s=sc(); s.scrollTop=s.scrollHeight; requestAnimationFrame(()=>{ s.scrollTop=s.scrollHeight; const i=document.getElementById('chIn'); if(i && matchMedia('(hover:hover)').matches) i.focus(); }); };
+// Auto-post from the app (trip/place saved): one message from me in the friends group chat.
+window.chatPost=function(x){ const d=load(); const tm=new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}); const m={id:'a'+Date.now(),u:window.ATLAS_ME,x,tm,r:{},auto:1}; d.sent.push(m); store(d);
+  if(document.querySelector('#sheetBody .thread')) appendMsg(m,d); };
 window.showChat=function(open){ open(); TAB='chat'; render(); toBottom(); };
 })();

@@ -25,3 +25,15 @@
 - (queued 16:47) Jeff's rating grid shows many blue generic CITY icons (cities he visited that have no CITYIMG entry, e.g. user-added/small cities). Find every city in user places/ratings without a badge and make photo-based badges for them. Report count.
 - (2026-12-23) Count: (a) 1911 non-US park/nature names without a unique badge (NAT_PARKS lists + PLACES nature); (b) 553 Atlas/deck cities without CITYIMG (525 in cities.json, 364 of those previously NOPHOTO). City wave 1: 40 attempted (Wikipedia/Wikidata photo, map/flag images now skipped), runner /tmp/cw/rc.py.
 - (2026-12-23 19:xx) Live: UNESCO/nature 1283/1347 photo webp (64 svg fallback, retry pass: 45 no photo, 20 fetch errors: non-image download/HTML, DecompressionBomb e.g. danube-delta). Cities 3909/4394 in CITYIMG (rest no-photo -> fallback). Fixed: filtered run_cities.py runs had clobbered index.js to 10 entries; write_index now always uses full cities.json.
+
+## 2026-12-27 badge sweep (audit: ~/work-badges/sweep/audit.py + dom.py, regen: regen.py jobs.json)
+- Audited 7,471 badge webps. Missing outline ring: 180 (152 city, 28 place) -> ALL fixed (ring drawn in, re-audit 0 left).
+- Mostly-empty/near-uniform (dominant colour >50% of disc) + Aswan: 16 flagged; regenerated with "landmark fills circle" prompt: 2 done (see regen.log, Aswan first).
+- STILL PENDING: any of the 16 not marked OK in regen.log (re-run regen.py on the rest); Mexico City (mexico-city-0) looks sky-heavy by eye but passes metric -> regenerate; review other low-detail ones with dom 0.4-0.5.
+- Default/generic fills still in place: cities without a CITYIMG entry (~143 of data cities by earlier no-photo lists, see ~/atlas-badges/cities_nophoto_still.txt) and 64 UNESCO/nature on SVG fallback; 1911 non-US parks without unique badge (earlier count). Not addressed this sweep.
+- (2026-12-27 sweep pt2) Empty-badge regen: 12 more OK + Aswan redone tight (top-sky ~1% of disc). All pass ring (cov 1.0) + dom<=0.5 audit (~/work-badges/sweep/chk.py). Ari Atoll redone tight (dom .42).
+  - STILL PENDING group 1: Tutu (VIR), Dadohae Haesang, Gobustan Rock Art -> NOPHOTO, need manual reference photo. Mexico City sky-heavy still to redo.
+  - Group 2: 64 UNESCO/nature SVG fallbacks - not started.
+  - Group 3: cities without photo (~/atlas-badges/cities_nophoto_still.txt) - not started.
+  - Later: 1911 non-US parks without unique badge (unchanged).
+- (2026-12-27 sweep pt3) Mexico City redone (pass, sky .32). Tutu, Dadohae Haesang, Gobustan done from Commons refs (all pass). SVG fallbacks: BADGE_SVG was 26 (not 64); 10 regenerated + removed from set, 16 left (15 NOPHOTO via Wikidata + 'canyon' generic key, skipped) - need manual Commons refs (~/work-badges/sweep/regen_ref.py supports "file" field). Group 3 cities (364 in cities_nophoto_still.txt) not started.
