@@ -141,6 +141,8 @@ input,select{width:100%;background:#fff;border:2px solid var(--line);color:var(-
 .tabs button.on{color:var(--ink)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav) + 60px);z-index:80;background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700}
 .scanbox{display:block;background:#fff;border:2px dashed #e0d6c3;border-radius:18px;padding:22px;text-align:center;cursor:pointer}
+.scanbox,#tlOut,#scanOut{scroll-margin:64px 0 24px}.scanbox b{overflow-wrap:anywhere}.scanbox.busy{pointer-events:none;border-style:solid}.scanbox.bad{border-color:var(--jeff)}.scanbox.done{padding:14px;border-style:solid}
+.impbar{height:8px;margin-top:12px;border-radius:99px;background:var(--line);overflow:hidden}.impbar i{display:block;height:100%;width:2%;border-radius:99px;background:var(--jeff);transition:width .2s}.impmsg{margin-top:10px;font-weight:800;font-size:13px}
 @media (min-width:900px){
   #hint{display:block}
   .sheet,.sheet.full,.sheet.half{left:auto;right:16px;top:90px;bottom:calc(var(--nav) + 16px);width:440px;max-height:none;border-radius:24px;padding-top:16px}
@@ -520,12 +522,6 @@ body:has(#sheet:not(.hidden)) #h2hbar,body:has(#sheet:not(.hidden)) #layers{disp
 .tabs{background:var(--line);border-radius:999px;padding:4px;gap:0;border:none}
 .tabs button{flex:1;border-radius:999px;padding:8px 0;font:800 14px Nunito,sans-serif}
 .tabs button.on{background:#fff;box-shadow:0 2px 6px rgba(80,60,30,.12)}
-.mgroup{display:flex;align-items:center;gap:12px;background:var(--ink);color:#fff;border-radius:22px;padding:14px;text-decoration:none;margin-bottom:6px}
-.mgroup .mtx2 small{color:#ffffffa8}
-.mgav{display:flex;flex:none}
-.mgav .av{width:30px;height:30px;border-radius:50%;overflow:hidden;margin-left:-9px;box-shadow:0 0 0 2px var(--ink);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff}
-.mgav .av:first-child{margin-left:0}
-.mgav .av img{width:100%;height:100%;object-fit:cover}
 .mlbl{font:900 11px Nunito,sans-serif;text-transform:uppercase;letter-spacing:1px;color:var(--soft);margin:16px 4px 8px}
 .mlist{display:flex;flex-direction:column;gap:8px}
 .mitem{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:10px 12px;text-decoration:none;color:var(--ink);box-shadow:0 2px 8px rgba(80,60,30,.06);border:2px solid transparent}
@@ -536,7 +532,7 @@ body:has(#sheet:not(.hidden)) #h2hbar,body:has(#sheet:not(.hidden)) #layers{disp
 .mtx2{flex:1;min-width:0;display:flex;flex-direction:column}
 .mtx2 b{font:900 15px/1.2 Nunito,sans-serif}
 .mtx2 small{font:700 12px/1.25 Nunito,sans-serif;color:var(--soft)}
-.mitem>svg:last-child,.mgroup>svg:last-child{flex:none;opacity:.45}
+.mitem>svg:last-child{flex:none;opacity:.45}
 .mitem .dot{width:12px;height:12px;border-radius:50%;flex:none}
 /* header: visited + flag strip + #1 focus */
 .counters{flex-wrap:wrap;justify-content:flex-end;max-width:min(330px,46vw);row-gap:5px}
@@ -574,7 +570,6 @@ body.sites #siteKey{display:flex;position:fixed;left:50%;transform:translateX(-5
 .tagline{font:700 10.5px/1.2 Nunito,sans-serif;white-space:nowrap;letter-spacing:.1px}
 /* wave: side menu trimmed */
 #menu .mlbl:first-child{margin-top:0}
-#menu .mgroup{margin-bottom:8px}
 /* wave: bottom nav in side-menu style */
 #nav{background:var(--bg);border-top:none;border-radius:26px 26px 0 0;box-shadow:0 -6px 22px rgba(80,60,30,.10);padding:6px 8px env(safe-area-inset-bottom);gap:4px}
 #nav a{gap:2px;color:var(--soft);font:800 10.5px Nunito,sans-serif}
@@ -670,8 +665,8 @@ button.badge.on{border-color:var(--gold)}button.badge:disabled{cursor:default}
 #cmapLeg i.sv{background:var(--ink);color:#fff}#cmapLeg i.sn{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
 @media(max-width:899px){#cmapLeg{left:12px;right:auto;top:calc(76px + env(safe-area-inset-top));bottom:auto;max-width:calc(100vw - 24px)}#cmapLeg .cltap{display:none}}
 /* add-trip form v2 */
-:is(#addBody,#ceBody) .fcard{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:14px 16px 16px;margin:12px 0;box-shadow:0 2px 10px rgba(80,60,30,.05)}
-:is(#addBody,#ceBody) .fcard>label:first-child{margin-top:0;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--soft)}
+:is(#addBody,#ceBody,#ovBody) .fcard{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:14px 16px 16px;margin:12px 0;box-shadow:0 2px 10px rgba(80,60,30,.05)}
+:is(#addBody,#ceBody,#ovBody) .fcard>label:first-child{margin-top:0;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--soft)}
 #addBody select,#addBody input[type=number]{background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:700;font-family:'Nunito',sans-serif}
 #addBody select:focus,#addBody input:focus{outline:none;border-color:var(--jeff);box-shadow:0 0 0 3px rgba(240,138,126,.18)}
 #addBody .frow{display:flex;gap:8px}#addBody .frow>*{flex:1;min-width:0}
@@ -782,7 +777,7 @@ body.incountry #cmapKey{display:block}
 .pchips .pcard[hidden]{display:none}
 
 .tlhow{margin:10px 2px 4px;font-size:13px;color:var(--soft)}.tlhow summary{font-weight:800;cursor:pointer;color:var(--ink)}.tlhow ol{margin:6px 0 0;padding-left:18px;line-height:1.45}
-.tlr .tlp{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 0 30px}.tlr .tlp .pcard:not(.on){background:#fff;opacity:.7}
+.tlr .tlp{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 0 30px;padding:0;max-height:none;overflow:visible}.tlr .tlhome{margin:6px 0 0 30px;font-weight:700}.tlr .tlall{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:4px 12px;font:800 12.5px Nunito,sans-serif;cursor:pointer}#tlOut:not(:empty),#scanOut:not(:empty){padding-bottom:44px}.tlr .tlp .pcard:not(.on){background:#fff;opacity:.7}
 /* batch 2026-12-19 */
 .chero .banner{max-height:none;aspect-ratio:3/2}
 .chero .fwrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -1148,12 +1143,12 @@ body.sites #siteKey{flex-direction:column!important;align-items:center!important
 @media(min-width:900px){.sheet:has(.chero) .sheethead,.sheet.full:has(.chero) .sheethead{padding:4px 4px 4px 12px}}
 
 /* Add a trip > Places visited: same layout as the country panel lists (no centred flag-card styles) */
-:is(#addBody,#ceBody) .fcard.fpl{text-align:left;cursor:auto;padding:14px 0 0;background:none;border:none;box-shadow:none}
-:is(#addBody,#ceBody) .fcard.fpl>label:first-child{padding-left:4px}
-:is(#addBody,#ceBody) .fpl .pcards b{display:revert;font-size:inherit;margin:0;white-space:normal}
-:is(#addBody,#ceBody) .fpl input[type=search]{background:#fff}
-:is(#addBody,#ceBody) .fpl .pgrp .gl{white-space:nowrap}:is(#addBody,#ceBody) .fpl .pgrp summary{padding-left:12px;padding-right:10px;gap:6px}
-@media(max-width:420px){:is(#addBody,#ceBody) .fpl .pgrp summary{padding-left:10px;padding-right:8px;gap:5px;font-size:14px}}
+:is(#addBody,#ceBody,#ovBody) .fcard.fpl{text-align:left;cursor:auto;padding:14px 0 0;background:none;border:none;box-shadow:none}
+:is(#addBody,#ceBody,#ovBody) .fcard.fpl>label:first-child{padding-left:4px}
+:is(#addBody,#ceBody,#ovBody) .fpl .pcards b{display:revert;font-size:inherit;margin:0;white-space:normal}
+:is(#addBody,#ceBody,#ovBody) .fpl input[type=search]{background:#fff}
+:is(#addBody,#ceBody,#ovBody) .fpl .pgrp .gl{white-space:nowrap}:is(#addBody,#ceBody,#ovBody) .fpl .pgrp summary{padding-left:12px;padding-right:10px;gap:6px}
+@media(max-width:420px){:is(#addBody,#ceBody,#ovBody) .fpl .pgrp summary{padding-left:10px;padding-right:8px;gap:5px;font-size:14px}}
 .nunx{font:800 9px Nunito;font-style:normal;text-transform:uppercase;letter-spacing:.04em;color:#8a6d1f;background:#fdf3d7;border-radius:6px;padding:1px 5px;margin-left:2px}
 .lcr{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;color:#fff;vertical-align:-3px;margin-right:4px;flex:none}
 .lcr svg{width:10px;height:10px}
@@ -1641,8 +1636,6 @@ body.gearopen #mapGear{box-shadow:0 0 0 2px #111,0 2px 10px rgba(80,60,30,.18)!i
 .tle .lvym{margin:0}.tle .lvym input{flex:0 0 72px;width:72px}
 .tle .tlerr{margin:8px 2px 0;color:#c0392b;font:800 13px Nunito,sans-serif}
 .pkd .tle{margin-top:4px}
-.tiles.t5{grid-template-columns:repeat(5,1fr);padding:14px 6px}
-@media (max-width:560px){.tiles.t5 small{font-size:10px;line-height:1.2}.tiles.t5 b{font-size:16px}}
 .tlpanel{margin:14px 0}.tlpanel .tledit{display:block;width:100%;text-align:center;text-decoration:none;box-sizing:border-box}
 /* trip count: one clean field, number + 'trip(s)' inline (no nested input box) */
 .tle .tlmid input.tlvn,#addBody .tle .tlmid input.tlvn,.tle .tlmid input.tlvn:focus{border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:0!important;width:2.4em;flex:none;height:auto}
@@ -1700,8 +1693,8 @@ body.gearopen #mapGear{box-shadow:0 0 0 2px #111,0 2px 10px rgba(80,60,30,.18)!i
 .onbsw input{width:18px;height:18px;accent-color:var(--jeff)}
 /* 12-28 map-first flow */
 .onbdots i{width:18px}
-body.onbmap #globe{display:block!important;top:26px;left:10px;right:10px;bottom:calc(318px + env(safe-area-inset-bottom));border-radius:20px}
-body.onbmap #sheet.onbmapsheet{top:auto;bottom:0;height:calc(310px + env(safe-area-inset-bottom));max-height:none;padding:10px 14px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden;border-radius:22px 22px 0 0}
+body.onbmap #globe{display:block!important;top:26px;left:10px;right:10px;bottom:calc(var(--nav) + 324px)!important;border-radius:20px}
+body.onbmap #sheet.onbmapsheet{top:auto;bottom:var(--nav);height:316px;max-height:none;padding:10px 14px 14px;display:flex;flex-direction:column;overflow:hidden;border-radius:22px 22px 0 0}
 .onbmapsheet h2{font-size:20px}.onbmapsheet .sub{font-size:12.5px}.onbmapsheet .onbdots,.onbmapsheet .pkstep{margin-bottom:2px}
 .onbmh{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}
 .onbcnt{flex:none;min-width:58px;text-align:center;background:#fff;border-radius:14px;padding:4px 8px;box-shadow:0 3px 10px rgba(80,60,30,.1)}
@@ -1712,7 +1705,7 @@ body.onbmap #sheet.onbmapsheet{top:auto;bottom:0;height:calc(310px + env(safe-ar
 .onbres2:not(:empty){max-height:132px;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 4px 14px rgba(60,50,40,.12);padding:2px 4px;margin-top:6px}
 .onbmapsheet:has(.onbres2:not(:empty)) .onbsel{display:none}
 .onbsel{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;overflow:auto;margin:8px 0 4px}
-.onbchip{display:flex;align-items:center;gap:5px;border:none;background:#fff;border-radius:999px;padding:4px 9px 4px 4px;font:800 12.5px Nunito,sans-serif;box-shadow:0 2px 6px rgba(80,60,30,.1);animation:onbin .25s ease}
+.onbchip{display:flex;align-items:center;gap:5px;border:none;background:#fff;border-radius:999px;padding:4px 9px 4px 4px;font:800 12.5px Nunito,sans-serif;box-shadow:0 2px 6px rgba(80,60,30,.1)}
 .onbchip img{width:18px;height:18px;border-radius:50%}.onbchip i{font-style:normal;color:var(--soft);font-size:10px}
 @keyframes onbin{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 .onbpop{position:fixed;z-index:30;pointer-events:none;transform:translate(-50%,-50%);animation:onbfly .9s ease forwards}
@@ -1731,20 +1724,21 @@ body.onbmap #sheet.onbmapsheet{top:auto;bottom:0;height:calc(310px + env(safe-ar
 .fr2 select{border:2px solid var(--line);border-radius:12px;padding:9px 10px;font:800 14px Nunito,sans-serif;background:#fff;width:100%}
 .onbf2{display:flex;align-items:center;gap:6px;font:700 13px Nunito,sans-serif;color:var(--soft)}.onbf2 .pkn{width:70px}.onbf2 select{width:auto;flex:1}
 .onbstp{display:flex;align-items:center;gap:8px}.onbstp button{width:38px;height:38px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:900;font-size:18px}.onbstp b{min-width:24px;text-align:center;font-size:18px}.onbstp em{font-style:normal;color:var(--soft);font-weight:700}
-.onbcur small{display:block;font-weight:600;color:var(--soft);font-size:11.5px}
 .onbnote{font-size:12px}
 @media (min-width:900px){
  /* 12-28 Jeff: lived picker lives in the usual right-hand panel; map stays full and tappable on the left */
- body.onbmap #globe{top:0;left:0;right:0;bottom:0;border-radius:0}
- body.onbmap #sheet.onbmapsheet{top:90px;bottom:16px;left:auto;right:16px;width:460px;height:auto;padding:20px 24px 16px;border-radius:24px}
+ body.onbmap #globe{top:0;left:0;right:0;bottom:0!important;border-radius:0}
+ body.onbmap #sheet.onbmapsheet{top:90px;bottom:calc(var(--nav) + 16px);left:auto;right:16px;width:460px;height:auto;padding:20px 24px 16px;border-radius:24px}
  .onbres2:not(:empty){max-height:300px}
  #sheet.onbdeck{max-width:520px;margin:0 auto}
 }
 .onbmapsheet #sheetBody,.onbdeck #sheetBody{flex:1;min-height:0;display:flex;flex-direction:column}
 .onbmapsheet .grab,.onbmapsheet .close,.onbdeck .close{display:none}
 .onbcard .obr{display:flex;gap:8px}.onbcard .obr select{flex:1}.onbdeck .obf{gap:10px}
-/* 12-28: onboarding map step shows only the map + panel: no gear, Friends pill, All/Me chips, legend or bottom nav on top of it */
-body.onbmap #mapGear,body.onbmap #gmPill,body.onbmap #baseToggle,body.onbmap #legend,body.onbmap #nav,body.onbmap #hint,body.onbmap #rateBadge,body.onbmap #pcard,body.onbmap #hflags,body.onbmap #siteKey{display:none!important}
+/* 12-29 Jeff: gear, Friends pill and All/Me chips stay put through every onboarding step on desktop (display only, a tap would leave the flow). Phones have no room above the short map, so they stay hidden there */
+@media (max-width:899px){ body.onbmap #mapGear,body.onbmap #gmPill,body.onbmap #legend{display:none!important} }
+body.onbing #mapGear,body.onbing #gmPill,body.onbmap #mapGear,body.onbmap #gmPill,body.onbmap #legend{pointer-events:none}
+body.onbmap #baseToggle,body.onbmap #hint,body.onbmap #rateBadge,body.onbmap #pcard,body.onbmap #hflags,body.onbmap #siteKey{display:none!important}
 .onbft .btn:disabled{opacity:.45;cursor:not-allowed}
 /* Dec 28: onboarding intro line + born step on the map */
 .onbborn .obf{margin-top:8px}
@@ -1769,15 +1763,11 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
 @media (max-width:899px){
  body.onbmap #sheet.onbmapsheet .sheethead{display:none} /* empty strip on these steps; it pushed the lived footer off the bottom */
  /* lived step: panel grows to fit two full rows of picked chips above the footer; two chips always fit per row, more picks scroll */
- body.onbmap #sheet.onbmapsheet:has(.onbsel){height:auto;min-height:calc(364px + env(safe-area-inset-bottom))}
+ body.onbmap #sheet.onbmapsheet:has(.onbsel){height:auto;min-height:370px}
  .onbmapsheet .onbsel{flex:none;height:60px}
  .onbmapsheet .onbchip{max-width:calc(50% - 3px);min-width:0}.onbmapsheet .onbchip img,.onbmapsheet .onbchip i{flex:none}
  .onbmapsheet .onbchip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .onbcards .onbprog{margin:2px 0 6px}
- .onbcards .onbcard{gap:5px;padding:8px 12px;margin:0}
- .onbcards .onbcard .fr2{gap:3px}.onbcards .onbcard .adbtn{min-height:34px;padding-top:4px;padding-bottom:4px}
- .onbcards .onbcard .fr2:has(.oly){flex-direction:row;align-items:center;gap:8px}.onbcards .onbcard .fr2:has(.oly) .adw{flex:1;min-width:0}
- .onbcards .onbcur small{display:inline;margin-left:6px}
 }
 /* Dec 28 (Jeff): onboarding country flags are true circles; picked countries carry an x that removes them */
 .onbchip .pfc{flex:0 0 18px!important;width:18px!important;height:18px!important;min-width:18px}
@@ -1793,21 +1783,76 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
 .onbborn .obf .cdd.has>.cddb{padding-right:12px}
 .onbborn .obf>.cddx{position:static;transform:none;flex:0 0 34px;width:34px;height:34px}.onbborn .obf:has(.cdd.has)>.cddx{display:flex}
 
-/* Dec 29: visited cards = the lived cards, with place chips */
-.ovpl{display:flex;flex-wrap:wrap;gap:6px}
-.ovp{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font:800 12.5px Nunito,sans-serif;color:inherit;cursor:pointer;max-width:100%}
-.ovp.on{background:var(--jeff);border-color:var(--jeff);color:#fff}
+/* Dec 29: visited cards = the lived cards + the trip panel's places section; only the card scrolls, never a list inside it */
+#ovBody .pchips{max-height:none;overflow:visible}#ovBody .fcard.fpl{margin:0}
+:is(#addBody,#ceBody,#ovBody) .cres .cr{position:static;width:auto;height:auto;box-shadow:none} /* .fcard .cr is the crown badge: it stacked every city result in one corner */
 /* one-row field: label left, short answer right */
 .fr2n{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
 .fr2n .adw{flex:0 0 130px;min-width:0}
 @media (max-width:899px){
  /* cards grow to show every field; on a short phone the card scrolls and the footer stays put */
- body.onbmap #sheet.onbmapsheet.onbcards{height:auto;min-height:calc(310px + env(safe-area-inset-bottom));max-height:66dvh}
- .onbcards .ovpl{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px;padding:0 12px 2px;scrollbar-width:none}
- .onbcards .ovpl::-webkit-scrollbar{display:none}
- .onbcards .onbcard .ovp{flex:none;max-width:none;white-space:nowrap;min-height:32px;padding:4px 10px}
+ body.onbmap #sheet.onbmapsheet.onbcards{height:auto;min-height:316px;max-height:66dvh}
 }
-/* Dec 29: trips outside of living there, one row on the lived card */
 
-.fr2n .oout{width:84px;flex:none;text-align:center;margin:0}
-@media (max-width:899px){.onbcards .fr2n .oout{height:34px;padding:4px 8px}}
+/* Dec 29: feedback and delete account */
+.fbf textarea{display:block;width:100%;box-sizing:border-box;min-height:104px;resize:vertical;background:#fff;border:2px solid var(--line);color:var(--ink);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px;line-height:1.45}
+.fbf textarea:focus,#delT:focus{outline:none;border-color:var(--jeff)}
+.fbrow{display:flex;justify-content:space-between;gap:12px;margin-top:6px}
+.fbn{flex:none;margin-left:auto;font-size:12px;font-weight:700;color:var(--soft);font-variant-numeric:tabular-nums}
+.fberr{font-size:13px;line-height:1.4;font-weight:700;color:#b3261e;text-wrap:balance}
+.fbf .btn{margin-top:10px}.fbf .btn:disabled,#delF .btn:disabled{opacity:.45;cursor:not-allowed}
+.fbok{outline:none}.fbok .linkbtn{background:none;border:0;padding:8px 0 0;font:inherit;font-size:13px;font-weight:700;color:var(--ink);text-decoration:underline;cursor:pointer}
+.dela{font-size:14.5px;line-height:1.5;margin:8px 0 14px;overflow-wrap:anywhere;text-wrap:pretty}
+.delc ul{margin:8px 0 0;padding-left:20px}.delc li{font-size:14px;line-height:1.45;margin-bottom:4px;text-wrap:pretty}
+#delF .fberr{min-height:18px;margin-top:8px}#delF .btn{margin-top:10px}
+#delF .delb{background:#b3261e;box-shadow:0 4px 12px rgba(179,38,30,.25)}
+
+/* Dec 29: circle flags in every list, card, menu, and dropdown (map labels and the big page-top flag stay rectangles) */
+.cfl{display:inline-flex;flex:none;width:var(--fs,22px);height:var(--fs,22px);border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.12);background:#fff;vertical-align:middle;line-height:0;align-self:center}
+.cfl.cfl .fimg.fimg{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;border-radius:0!important;box-shadow:none!important;display:block!important;margin:0!important;border:0;transform:none}
+.sxfl .cfl{width:14px;height:14px}
+.bstf{width:18px!important;height:18px!important;border-radius:50%!important;object-fit:cover}
+/* Places I've lived: "I live here now" sits on the years + months row */
+.lvl .lvym .lvcur{margin:0 0 0 auto;white-space:nowrap}
+@media (max-width:560px){.lvl .lvym{gap:4px;font-size:12px}.lvl .lvym input[type=number]{flex:0 0 46px;width:46px;padding-left:4px;padding-right:4px;text-align:center}.lvl .lvym .lvcur{gap:5px;font-size:12px}.lvl .lvym .lvcur input{flex:0 0 18px;width:18px}}
+.lvl .lvym .lvcur input{flex:0 0 18px;width:18px}
+.fr2n label{text-wrap:balance}
+/* Country stats row: columns sized to their labels, spare room shared evenly, so nothing wraps */
+.tiles.tstat{grid-template-columns:repeat(4,auto);padding:14px 6px}.tiles.tstat.n3{grid-template-columns:repeat(3,auto)}.tiles.tstat.n2{grid-template-columns:repeat(2,1fr)}
+.tstat .tile b,.tstat .tile small{white-space:nowrap}.tstat .tile small{display:block}
+.tstat .tu{font-style:normal;font-size:12px;font-weight:800;color:var(--soft)}
+@media (max-width:560px){.tiles.tstat{padding:14px 2px}.tstat .tile{padding:2px 3px}.tstat .tile b{font-size:17px}.tstat .tile small{font-size:9.5px;letter-spacing:.2px}.tstat .tu{font-size:11px}}
+/* Profile header: quiet Settings link; save results under the form */
+.pfhd{display:flex;align-items:center;justify-content:space-between;gap:12px}.pfhd h2{margin:0}
+.pfset{display:inline-flex;align-items:center;gap:6px;flex:none;color:var(--ink);text-decoration:none;font:800 13px Nunito,sans-serif;padding:8px 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff}
+.acmsg{font:700 13px/1.4 Nunito,sans-serif;text-wrap:pretty;overflow-wrap:anywhere}.acmsg:not(:empty){margin:12px 0 0}.acmsg.good{color:#23733a}.acmsg.bad{color:#b3261e}.acmsg.bad div:first-child:not(:last-child){color:#23733a}
+#menu .mfg{margin-top:10px}
+
+/* Dec 29: onboarding lived and visited cards = the add/edit country panel (.tledit-wrap .tle), only the outer spacing is theirs */
+.onbcards .onbcard{gap:0;margin:0;padding:0 2px 2px}
+.onbcards .onbcard .tlehd{margin:0 2px 4px}
+.onbcards .onbcard .tle{margin-top:0}.onbcards .onbcard .fcard.tlsec{margin:6px 0 4px}
+.onbcard .obnote{font:600 12px/1.35 Nunito,sans-serif;color:var(--soft);margin:-2px 0 6px}
+@media (min-width:900px){ .onbmapsheet .onbsel{scrollbar-gutter:stable} } /* a scrollbar showing up never rewraps the pills */
+
+/* Dec 29: 8-step tour. The map's own controls keep working behind it, everything else waits. */
+#tour .tourc{overflow-y:auto}#tour p,.onbcard .tll1{text-wrap:balance}
+#tour[data-step],#tour.tappop{pointer-events:none}#tour[data-step] .tourc,#tour.tappop .tourc{pointer-events:auto}
+#tour[data-step] .tourdots i.on{width:18px}
+body.touring #nav,body.touring #nav *,body.touring #top,body.touring #top *,body.touring #globe,body.touring #globe *{pointer-events:none!important}
+body.touring #siteKey,body.touring #siteKey *{pointer-events:auto!important}
+#layers.tourhi{border-radius:999px}
+#legend.tourhi{background:none;box-shadow:none!important;border-radius:0}
+.tourring{position:fixed;z-index:9001;pointer-events:none;border-radius:999px;box-shadow:0 0 0 4px #fff,0 0 0 8px var(--jeff,#f0705f)}
+#tour.tappop{background:rgba(45,42,50,.28)}#tour.tappop .dnlist{max-height:34vh}
+
+/* Dec 29: step 5 import options (the importer's own box, small) and its review */
+.ovimp{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.ovimp .scanbox{margin:0;display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:44px;box-sizing:border-box;padding:8px 10px;border-radius:14px;font-size:14px;line-height:1.25}
+.ovimp .scanbox.busy,.ovimp .scanbox.bad,.ovimp .scanbox:has(.impmsg){grid-column:1/-1;display:block;padding:10px 14px}
+.ovimp .scanbox.bad>div:first-child{display:none}.ovimp .scanbox .impmsg{margin-top:4px}
+.ovimp:has(.busy) .scanbox:not(.busy){display:none}
+.ovpriv{flex:none;margin-top:6px;font-size:12px;text-wrap:balance}.onbvis .tlhow{flex:none;margin:4px 2px 0;font-size:12.5px}
+.onbmapsheet:has(.onbres2:not(:empty)) :is(.ovimp,.ovpriv,.tlhow){display:none}
+.onbrev .ovrv{flex:1 1 auto;display:block;overflow-y:auto;min-height:0;padding-bottom:8px}.onbrev .ovrv h3{margin-top:6px}
+@media (max-width:899px){ body.onbmap #sheet.onbmapsheet.onbvis{max-height:78dvh;overflow-y:auto} body.onbmap #sheet.onbmapsheet.onbrev{max-height:82dvh} }
