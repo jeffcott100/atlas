@@ -1832,7 +1832,7 @@ body.onbmap #sheet.onbborn:has(.cddp:not(.hidden)){overflow:visible}
 .onbcards .onbcard{gap:0;margin:0;padding:0 2px 2px}
 .onbcards .onbcard .tlehd{margin:0 2px 4px}
 .onbcards .onbcard .tle{margin-top:0}.onbcards .onbcard .fcard.tlsec{margin:6px 0 4px}
-.onbcard .obnote{font:600 12px/1.35 Nunito,sans-serif;color:var(--soft);margin:-2px 0 6px}
+.tle .obnote{font:600 12px/1.35 Nunito,sans-serif;color:var(--soft);margin:-2px 0 6px}
 @media (min-width:900px){ .onbmapsheet .onbsel{scrollbar-gutter:stable} } /* a scrollbar showing up never rewraps the pills */
 
 /* Dec 29: 8-step tour. The map's own controls keep working behind it, everything else waits. */
@@ -1856,3 +1856,73 @@ body.touring #siteKey,body.touring #siteKey *{pointer-events:auto!important}
 .onbmapsheet:has(.onbres2:not(:empty)) :is(.ovimp,.ovpriv,.tlhow){display:none}
 .onbrev .ovrv{flex:1 1 auto;display:block;overflow-y:auto;min-height:0;padding-bottom:8px}.onbrev .ovrv h3{margin-top:6px}
 @media (max-width:899px){ body.onbmap #sheet.onbmapsheet.onbvis{max-height:78dvh;overflow-y:auto} body.onbmap #sheet.onbmapsheet.onbrev{max-height:82dvh} }
+
+/* Dec 30 (Jeff): phone onboarding. One tall map behind every step, short sheets that drag down, Back / Next always in reach */
+.obscroll{display:contents}
+.tle[data-m=b] .lvo,.tle:not([data-m=b]) .lvb{display:none}
+@media (max-width:899px){
+ body.onbmap #globe{bottom:calc(var(--nav) + 10px)!important}
+ body.onbmap #sheet.onbmapsheet:is(*,.onbcards,.onbvis,.onbrev,:has(.onbsel)){height:auto;min-height:0;max-height:66dvh;overflow:hidden;padding:0 14px 12px}
+ body.onbmap #sheet.onbmapsheet.onbst{max-height:58dvh}
+ .onbmapsheet .grab{display:block;flex:none;width:100%;height:20px;margin:0;background:none;border-radius:0;position:relative;cursor:grab;touch-action:none}
+ .onbmapsheet .grab::before{content:'';position:absolute;left:50%;top:8px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#cfc6b6}
+ .onbmapsheet :is(.pkstep,h2){touch-action:none;user-select:none;-webkit-user-select:none}
+ .onbmapsheet .obscroll{display:flex;flex-direction:column;flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+ .onbmapsheet .obscroll>*{flex:none}
+ .onbmapsheet.obdrag .obscroll{flex:1 1 0}
+ .onbmapsheet.oblow .obscroll{visibility:hidden}
+ .onbmapsheet .onbft{flex:none}
+ .onbcards .obscroll .onbcard,.onbrev .obscroll .ovrv{flex:none;overflow:visible}
+ .onbcards .obscroll .onbprog{position:sticky;top:0;z-index:2;background:var(--bg);margin:0;padding:2px 0 6px}
+ body.onbmap #sheet.onbmapsheet.onbborn:has(.cddp:not(.hidden)),.onbborn:has(.cddp:not(.hidden)) .obscroll{overflow:visible}
+ .onbmapsheet:not(.onbvis) .onbsel{flex-wrap:nowrap;height:38px;margin:8px 0 0;padding:2px 2px 6px;overflow-x:auto;overflow-y:hidden;align-items:center}
+ .onbmapsheet:not(.onbvis) .onbchip{flex:none;max-width:200px}
+ .onbst .pfav{margin:6px 0 8px}.onbst .pfav .av{width:64px;height:64px;font-size:26px}
+ .onbcards .tllv .tll1{margin:9px 0 5px}.onbcards .onbcard .fcard.tllv{padding:12px 16px 14px}.onbcards .onbcard .tlehd{margin-bottom:0}
+ /* Lived box: Current home sits in the top right corner */
+ .tle .tllv{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px}
+ .tle .tllv>*{grid-column:1/-1;min-width:0}
+ .tle .tllv>.tlh{grid-column:1;grid-row:1;align-self:center;margin:0}
+ .tle .tllv>.fcheck.tlcurl{grid-column:2;grid-row:1;justify-self:end;margin:0!important;gap:8px}
+ .tle .tllv .tlcurl b{font-size:13.5px}.tle .tllv .tlcurl small{font-size:11px;line-height:1.25}
+}
+
+/* Dec 30 (Jeff): end of onboarding celebration, and the bubbles that ask for a country's details */
+#celebrate .onbdn{display:flex;flex-direction:column;align-items:center;justify-content:center;width:132px;height:132px;border-radius:50%;background:var(--jeff,#f0705f);color:#fff;border:5px solid #fff;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:pop .7s cubic-bezier(.3,1.6,.5,1) both}
+#celebrate .onbdn b{font:700 54px/1 Fredoka,Nunito,sans-serif}#celebrate .onbdn small{font:800 14px/1.2 Nunito,sans-serif}
+#celebrate .onbdh{font-size:28px;line-height:1.15;max-width:380px;margin:20px auto 16px;text-wrap:balance}
+#celebrate .onbdf{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;max-width:276px;margin:0 auto 22px}
+#celebrate .onbdf .pfc{flex:none!important;width:32px!important;height:32px!important}#celebrate .onbdf em{font:800 14px Nunito,sans-serif;color:var(--ink);min-width:32px}
+#detbubs{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden;border-radius:inherit}
+.detbub{position:absolute;left:0;top:0;display:flex;align-items:stretch;height:36px;background:#fff;border:2px solid var(--jeff,#f0705f);border-radius:999px;box-shadow:0 4px 14px rgba(60,50,40,.22);pointer-events:auto;white-space:nowrap}
+.detbub button{border:0;background:none;color:var(--ink);cursor:pointer;display:flex;align-items:center;padding:0}
+.detbub .dbo{gap:6px;padding:0 2px 0 5px;font:800 13px Nunito,sans-serif}.detbub .dbo .pfc{width:22px;height:22px;flex:none}
+.detbub .dbx{width:30px;justify-content:center;font:900 12px Nunito,sans-serif;color:var(--soft)}
+.detbub i{position:absolute;left:var(--tx,50%);bottom:-8px;width:12px;height:12px;margin-left:-8px;background:#fff;border:solid var(--jeff,#f0705f);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.detbub.dn i{bottom:auto;top:-8px;border-width:2px 0 0 2px}
+.detbub>span,.detbub>button{position:relative;z-index:1}
+
+/* Dec 30: phone map icons (places to rate, countries to finish, friends) and the panel each one opens */
+.sheet.onbcards #sheetBack{display:none!important}
+#mdock{display:none}
+.rtcat em{font-style:normal;opacity:.65;margin-left:2px}.rttot{color:var(--ink)}
+@media (max-width:599px){
+  #mdock{position:fixed;left:20px;bottom:calc(var(--mapb,170px) + 20px);z-index:20;display:flex;gap:10px;pointer-events:none}
+  .mdi{position:relative;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 2px 10px rgba(80,60,30,.22);cursor:pointer;pointer-events:auto}
+  .mdi em{position:absolute;top:-5px;right:-6px;min-width:20px;height:20px;box-sizing:border-box;padding:0 5px;border-radius:999px;border:2px solid #fff;background:var(--jeff,#f0705f);color:#fff;font:800 11px/16px Nunito,sans-serif;text-align:center}
+  .mdi[aria-expanded=true]{box-shadow:0 0 0 2px var(--ink),0 2px 10px rgba(80,60,30,.22)}
+  #gmPill{width:38px;height:38px;padding:0;border:0;border-radius:50%;box-sizing:border-box;justify-content:center;background:#fff;color:var(--ink);box-shadow:0 2px 10px rgba(80,60,30,.18)}
+  #gmPill span{display:none}#gmPill .ico{width:19px;height:19px}#gmPill[aria-expanded=true]{box-shadow:0 0 0 2px var(--ink),0 2px 10px rgba(80,60,30,.18)}
+  #mdPop{position:fixed;left:16px;right:16px;bottom:calc(var(--mapb,170px) + 74px);z-index:45;background:#fff;color:var(--ink);border-radius:20px;padding:12px 14px 14px;box-shadow:0 8px 28px rgba(80,60,30,.26);display:flex;flex-direction:column;max-height:min(46vh,380px);box-sizing:border-box;animation:rpIn2 .16s ease-out}
+  #mdPop.mdp-grp{bottom:auto;right:auto;width:min(300px,calc(100vw - 32px))}
+  @keyframes rpIn2{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .mdh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}.mdh b{font:600 17px Fredoka,sans-serif;overflow-wrap:anywhere}
+  .mdx{width:34px;height:34px;flex:none;border:0;border-radius:50%;background:#f4efe6;color:var(--ink);font:900 13px Nunito,sans-serif;cursor:pointer}
+  .mdl{overflow-y:auto;min-height:0;margin-top:6px;overscroll-behavior:contain}
+  .mdc{display:flex;align-items:center;gap:6px;font:800 12px Nunito,sans-serif;color:var(--soft);padding:8px 2px 2px}
+  .mdr{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:5px 2px;border:0;border-bottom:1px solid var(--line,#eee);background:none;color:var(--ink);font:800 14px Nunito,sans-serif;text-align:left;cursor:pointer}
+  .mdr>img,.mdr>.pfc{width:30px;height:30px;flex:none;border-radius:50%;object-fit:cover}.mdr>span:not(.pfc){flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.2}
+  .mdr small{display:block;font:700 11.5px Nunito,sans-serif;color:var(--soft)}.mdr i{flex:none;font-style:normal;font-size:12.5px;color:var(--soft)}
+  #mdPop .btn{flex:none;margin:10px 0 0;width:100%;box-sizing:border-box;text-align:center;text-decoration:none}
+  #mdPop .gavs{margin-top:10px;overflow-y:auto;min-height:0}
+}
